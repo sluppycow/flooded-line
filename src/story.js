@@ -1,0 +1,38 @@
+// Radio-only story: squelch + static + beeps with typed text (no voice, no TTS).
+import { RADIO } from './audio.js';
+const $ = (id) => document.getElementById(id);
+export class Radio {
+  constructor() { this.q = []; this.cur = null; this.gap = 0; }
+  say(who, text, opts = {}) { this.q.push({ who, text, ...opts }); }
+  clear() { this.q = []; if (this.cur) { RADIO.close(); this.cur = null; } $('radio').classList.add('hidden'); }
+  get busy() { return !!this.cur || this.q.length > 0; }
+  update(dt) {
+    if (!this.cur) { this.gap -= dt; if (this.gap > 0 || !this.q.length) return; this.cur = this.q.shift(); this.cur.t = 0; this.cur.shown = 0; RADIO.open(); $('radio').classList.remove('hidden'); $('rWho').textContent = this.cur.who; $('rText').textContent = ''; return; }
+    const c = this.cur; c.t += dt; const startDelay = 0.25; const cps = 40;
+    const n = Math.min(c.text.length, Math.floor(Math.max(0, c.t - startDelay) * cps));
+    if (n > c.shown) { if (Math.floor(n / 3) > Math.floor(c.shown / 3)) RADIO.blip(); c.shown = n; $('rText').textContent = c.text.slice(0, n); }
+    const hold = Math.max(2.0, c.text.length / 16) + (c.hold || 0);
+    if (n >= c.text.length && c.t > startDelay + c.text.length / cps + hold) { RADIO.close(); c.done && c.done(); this.cur = null; this.gap = 0.45; if (!this.q.length) setTimeout(() => { if (!this.cur) $('radio').classList.add('hidden'); }, 400); }
+  }
+}
+export const LINES = {
+  intro: [['DISPATCH', 'Agent, this is Dispatch, Harlow Line command. Radio check, over.'], ['AGENT (YOU)', 'Loud and clear. I\'m in the Harlow St service room.'], ['DISPATCH', 'The river wall failed at 01:50. Three transit workers are still down there. Find them and walk them out to Ferris Ave. FEMA is holding it as a safe haven.'], ['DISPATCH', 'The first recovery team went quiet at the washout. Something in the water. Keep your light on and your weapon up.']],
+  platform: [['DISPATCH', 'Last ping from the station agent\'s handheld was this platform. Maria Okafor. Check behind the benches.']],
+  survivor1Hint: [['UNKNOWN', '...is someone there? ...please...', { hold: 0.5 }]],
+  maria: [['MARIA OKAFOR', 'You\'re real... oh God. Something pulled Carl into the water. It came up from the tracks.'], ['AGENT (YOU)', 'Stay behind me and stay close. Don\'t go near the water edge.'], ['DISPATCH', 'Good work. Head down the end stairs into the downtown tunnel. Car 4417 derailed in there. Jonah Reyes was the conductor.']],
+  tunnel1: [['DISPATCH', 'Water\'s knee-deep in the downtown tunnel. Anything moving under it that isn\'t you, shoot it.']],
+  deepWarn: [['DISPATCH', 'Track bed washed out ahead. Way too deep to wade. Take the maintenance ladder up to the catwalk.']],
+  cp1: [['DISPATCH', 'Emergency box is still on the network. I\'ve got your position. Checkpoint logged.']],
+  train: [['DISPATCH', 'That\'s 4417. Off the rails and on its side a little. Reyes was last seen inside.']],
+  jonah: [['JONAH REYES', 'Don\'t shine that in my eyes... okay. Okay. I\'ve been hearing it on the roof. Scratching. For hours.'], ['DISPATCH', 'Pump Station 4 is next. The floodgate on the far side is the only way through to Ferris.']],
+  cp2: [['DISPATCH', 'Checkpoint logged. Dev Patel runs that pump room. If anyone can open the floodgate, it\'s him.']],
+  pumpRoom: [['DISPATCH', 'Stairs up to the mezzanine on your left. The gate release is on the control panel.']],
+  dev: [['DEV PATEL', 'Manual release is on the panel by the stairs. Pull it and the gate takes a minute to grind open.'], ['DEV PATEL', 'And agent... stay away from the sump. Something big lives down there.']],
+  lever: [['DISPATCH', 'Gate\'s moving. ...Agent, I\'m reading movement in the sump. Something big. Get clear!']],
+  gateOpen: [['DEV PATEL', 'Gate\'s open! Go, go, go!']],
+  cp3: [['DISPATCH', 'Checkpoint logged. Ferris Ave is four hundred metres straight ahead. Lights will be on.']],
+  surge: [['DISPATCH', 'Agent, the upstream wall just gave out. There\'s a surge coming down the tunnel behind you. RUN. Don\'t stop for anything.']],
+  havenArrive: [['SGT. OKOYE (FEMA)', 'Lights on you! Agent, get them through the gate. We\'ve got you!']],
+  noSurvivors: [['DISPATCH', 'You\'re clear, agent. ...I\'m sorry about the others.']],
+  lockerHint: [['DISPATCH', 'Your field locker is behind you. Grab what you need, then the door to the platform.']],
+};

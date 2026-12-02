@@ -1,0 +1,5 @@
+notes/dl/
+node_modules/
+*.blend
+*.blend1
+.DS_Store

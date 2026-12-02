@@ -1,0 +1,17 @@
+<!doctype html><html><body style="margin:0;background:#222"><script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(800,600);document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.add(new THREE.HemisphereLight(0xffffff,0x444444,2));const d=new THREE.DirectionalLight(0xffffff,2);d.position.set(2,3,4);s.add(d);
+const c=new THREE.PerspectiveCamera(35,800/600,0.1,50);c.position.set(0,1,5);c.lookAt(0,0.9,0);
+new GLTFLoader().load('../../assets/models/agent_rig.glb',g=>{const m=g.scene;s.add(m);
+ const info={anims:g.animations.map(a=>a.name+':'+a.duration.toFixed(2))};m.traverse(o=>{if(o.isMesh)(info.meshes=info.meshes||[]).push([o.name,o.isSkinnedMesh,o.geometry.attributes.position.count,(Array.isArray(o.material)?o.material:[o.material]).map(x=>x.name),o.geometry.groups.length]);});
+ const box=new THREE.Box3().setFromObject(m);info.box=[box.min.toArray(),box.max.toArray()];
+ const b={};m.traverse(o=>{if(o.isBone)b[o.name]=o;});m.updateMatrixWorld(true);
+ const p=n=>{const v=new THREE.Vector3();b[n.replace(/\./g,'')].getWorldPosition(v);return v.toArray().map(x=>+x.toFixed(3));};
+ info.bones={head:p('DEF-head'),handR:p('DEF-hand.R'),uaR:p('DEF-upper_arm.R'),faR:p('DEF-forearm.R'),hips:p('DEF-hips'),footL:p('DEF-foot.L')};
+ const mx=new THREE.AnimationMixer(m);const name=location.hash.slice(1)||'Pistol_Idle_Loop';mx.clipAction(g.animations.find(a=>a.name==name)).play();mx.update(0.3);m.updateMatrixWorld(true);
+ info.bonesAnim={handR:p('DEF-hand.R'),uaR:p('DEF-upper_arm.R')};
+ m.rotation.y=+location.search.slice(1)||0; 
+ r.render(s,c);window.info=info;window.done=true;},undefined,e=>{console.log('LOADERR '+e.message+' '+e.stack);window.done=true;});
+</script></body></html>

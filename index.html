@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Flooded Line</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23000%22/%3E%3Cpath d=%22M0 11h16v5H0z%22 fill=%22%23234%22/%3E%3Ccircle cx=%228%22 cy=%226%22 r=%222%22 fill=%22%23e8b04a%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="grain"></div>
+<div id="letterbox"><div class="lb top"></div><div class="lb bot"></div></div>
+<div id="fade"></div>
+
+<!-- boot / splash -->
+<div id="boot" class="screen">
+  <div class="bootInner">
+    <div class="logo">FLOODED<span>LINE</span></div>
+    <div id="bootBar"><i></i></div>
+    <div id="bootMsg">Loading assets...</div>
+    <button id="splashGo" class="btn big hidden">TAP TO BEGIN</button>
+    <div class="hint" id="bootHint">Headphones recommended</div>
+  </div>
+</div>
+
+<!-- main menu -->
+<div id="menu" class="screen hidden">
+  <div class="menuCol">
+    <div class="logo small">FLOODED<span>LINE</span></div>
+    <div class="tag">FBI Field Recovery &mdash; Harlow Line, 02:41</div>
+    <button id="mContinue" class="btn hidden">CONTINUE</button>
+    <button id="mPlay" class="btn">NEW OPERATION</button>
+    <button id="mLoadout" class="btn">LOADOUT</button>
+    <button id="mChar" class="btn">CUSTOMIZE CHARACTER</button>
+    <button id="mSettings" class="btn">SETTINGS</button>
+    <button id="mCredits" class="btn">CREDITS</button>
+    <div id="menuSave" class="mini"></div>
+  </div>
+</div>
+
+<!-- settings -->
+<div id="settings" class="screen panel hidden">
+  <div class="panelBox">
+    <h2>SETTINGS</h2>
+    <div class="grid" id="setGrid"></div>
+    <div class="row"><button id="sBack" class="btn">BACK</button><button id="sReset" class="btn ghost">RESET</button></div>
+  </div>
+</div>
+
+<!-- loadout -->
+<div id="loadout" class="screen side hidden">
+  <div class="sideBox">
+    <h2>LOADOUT</h2>
+    <div class="sub">Field locker &mdash; choose what you carry down.</div>
+    <div class="lgroup"><h3>PRIMARY</h3><div id="loPrimary" class="cards"></div></div>
+    <div class="lgroup"><h3>SIDEARM</h3><div id="loSidearm" class="cards"></div></div>
+    <div class="lgroup"><h3>UTILITY SLOT 1</h3><div id="loG1" class="cards small"></div></div>
+    <div class="lgroup"><h3>UTILITY SLOT 2</h3><div id="loG2" class="cards small"></div></div>
+    <div class="row"><button id="loBack" class="btn">DONE</button></div>
+  </div>
+</div>
+
+<!-- character -->
+<div id="character" class="screen side hidden">
+  <div class="sideBox">
+    <h2>CHARACTER CUSTOMIZATION</h2>
+    <div class="sub">Special Agent &mdash; Field Recovery Team</div>
+    <div id="chOpts"></div>
+    <div class="row"><button id="chBack" class="btn">DONE</button></div>
+  </div>
+</div>
+
+<!-- credits -->
+<div id="credits" class="screen panel hidden">
+  <div class="panelBox scroll">
+    <h2>CREDITS</h2>
+    <div id="creditsBody"></div>
+    <div class="row"><button id="crBack" class="btn">BACK</button></div>
+  </div>
+</div>
+
+<!-- pause -->
+<div id="pause" class="screen panel hidden">
+  <div class="panelBox narrow">
+    <h2>PAUSED</h2>
+    <button id="pResume" class="btn">RESUME</button>
+    <button id="pCheckpoint" class="btn">RESTART CHECKPOINT</button>
+    <button id="pSettings" class="btn">SETTINGS</button>
+    <button id="pControls" class="btn">CONTROLS</button>
+    <button id="pQuit" class="btn ghost">QUIT TO MENU</button>
+    <div id="controlsHelp" class="mini hidden"></div>
+  </div>
+</div>
+
+<!-- death -->
+<div id="dead" class="screen panel hidden">
+  <div class="panelBox narrow">
+    <h2 class="red">SIGNAL LOST</h2>
+    <div id="deadMsg" class="sub"></div>
+    <button id="dRetry" class="btn">RETRY FROM CHECKPOINT</button>
+    <button id="dQuit" class="btn ghost">QUIT TO MENU</button>
+  </div>
+</div>
+
+<!-- ending -->
+<div id="ending" class="screen panel hidden">
+  <div class="panelBox narrow">
+    <h2>SAFE HAVEN</h2>
+    <div id="endStats" class="sub"></div>
+    <button id="eMenu" class="btn">MAIN MENU</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div id="hudTL">
+    <div class="bar"><b>HEALTH</b><div class="meter"><i id="hpFill"></i></div></div>
+    <div class="bar"><b>LIGHT</b><div class="meter amber"><i id="batFill"></i></div></div>
+    <div id="survivors">SURVIVORS <span id="survN">0</span>/<span id="survT">3</span></div>
+  </div>
+  <div id="hudBR">
+    <div id="wName">PISTOL</div>
+    <div id="wAmmo"><span id="aMag">15</span><small>/<span id="aRes">30</span></small></div>
+    <div id="gadgets"><span id="g1">-</span><span id="g2">-</span></div>
+  </div>
+  <div id="objective"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="cpNote" class="hidden">CHECKPOINT SAVED</div>
+  <div id="dmg"></div>
+</div>
+
+<!-- radio -->
+<div id="radio" class="hidden">
+  <div class="rHead"><span class="led"></span><span id="rWho">DISPATCH</span><span class="ch">CH 4 &middot; 460.875</span></div>
+  <div id="rText"></div>
+</div>
+
+<!-- cutscene caption -->
+<div id="caption" class="hidden"></div>
+<div id="skipHint" class="hidden">Hold <b id="skipKey">SPACE</b> to skip</div>
+
+<!-- crosshair (PC) -->
+<div id="cross" class="hidden"></div>
+
+<!-- touch controls -->
+<div id="touch">
+  <div id="stickL" class="stick"><div class="knob"></div></div>
+  <div id="stickR" class="stick aim"><div class="knob"></div><div class="ring"></div></div>
+  <button id="tJump" class="tb">JUMP</button>
+  <button id="tCrouch" class="tb">CROUCH</button>
+  <button id="tReload" class="tb">RELOAD</button>
+  <button id="tUse" class="tb">USE</button>
+  <button id="tSwap" class="tb">SWAP</button>
+  <button id="tLight" class="tb">LIGHT</button>
+  <button id="tG1" class="tb sm">G1</button>
+  <button id="tG2" class="tb sm">G2</button>
+  <button id="tRun" class="tb sm">RUN</button>
+  <button id="tPause" class="tb sm">II</button>
+</div>
+
+<div id="rotate"><div><div class="phoneIcon"></div>Rotate your phone to landscape</div></div>
+<div id="err" class="hidden"></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

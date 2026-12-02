@@ -1,0 +1,9 @@
+<html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const W=1200,H=800;const r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);r.setScissorTest(true);document.body.appendChild(r.domElement);const s=new THREE.Scene();s.background=new THREE.Color(0x6a6a6a);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(1,2,2);s.add(dl);
+const q=new URLSearchParams(location.search);new GLTFLoader().load(q.get('f'),g=>{s.add(g.scene);const b=new THREE.Box3().setFromObject(g.scene);const c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3());window.info={size:sz.toArray(),center:c.toArray(),names:[]};g.scene.traverse(o=>{if(o.isMesh)window.info.names.push(o.name+':'+(o.geometry.index?o.geometry.index.count/3:o.geometry.attributes.position.count/3))});
+const R=Math.max(sz.x,sz.y,sz.z)*1.6;const cam=new THREE.PerspectiveCamera(30,(W/2)/(H/2),R/100,R*10);
+[[0,0,1],[1,0,0],[0.7,0.3,0.7],[0,0,-1]].forEach((d,i)=>{const v=new THREE.Vector3(...d).normalize();cam.position.copy(c).addScaledVector(v,R*1.9);cam.lookAt(c);const x=(i%2)*W/2,y=(1-Math.floor(i/2))*H/2;r.setViewport(x,y,W/2,H/2);r.setScissor(x,y,W/2,H/2);r.render(s,cam);});window.done=1;});
+</script></body></html>

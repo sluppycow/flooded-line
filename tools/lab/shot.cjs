@@ -1,0 +1,3 @@
+const puppeteer=require('/tmp/pw/node_modules/puppeteer-core');
+(async()=>{const [f,out]=process.argv.slice(2);const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();await p.setViewport({width:1200,height:800});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('http://127.0.0.1:8140/tools/lab/view2.html?f='+encodeURIComponent(f));await p.waitForFunction('window.done',{timeout:120000});console.log(JSON.stringify(await p.evaluate('window.info')).slice(0,1500));await p.screenshot({path:out,type:'jpeg',quality:88});await b.close();})();

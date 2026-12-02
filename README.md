@@ -1,0 +1,31 @@
+# Flooded Line
+
+A 2.5D side-view survival-horror shooter that runs in the browser (Three.js r170, no build step).
+You play an FBI field-recovery agent sent down the flooded Harlow Line at 02:41 to find three survivors
+and escort them through the tunnels to the FEMA shelter at **Ferris Ave — the SAFE HAVEN**.
+
+**Play:** https://sluppycow.github.io/flooded-line/
+
+## Features
+- Photoreal PBR subway (Poly Haven / ambientCG CC0 textures and props), wet reflective floors, murky water you wade and swim through,
+  drifting volumetric haze, flickering fluorescents, distant shadows crossing far tunnels, debris, litter, fallen ceiling panels and overturned benches.
+- Flashlight with real-time shadows and a volumetric beam. Zero camera or screen shake.
+- Walk, run, crouch, jump, climb ladders, wade, swim and interact. Pistol and pump shotgun with full reloads, slide/pump cycling,
+  muzzle rise and recovery, ejected casings and shells, and no weapon clipping (the gun tips to high-ready at walls).
+- Monsters: drowned lurkers that burst out of the water, ceiling crawlers, gaunt stalkers that watch from the dark and rush you,
+  drowned-rat swarms, tunnel spiders that ambush from side passages, and the brute in the pump-station sump.
+- Radio-only story (text with recorded squelch, static and beeps — no voice), cutscenes, checkpoints, saves and an ending that counts who you saved.
+- Real recorded sound effects only (CC0 / CC-BY: The Free Firearm Sound Library, Mike Koenig, freesound.org CC0, OpenGameArt, Wikimedia Commons) through a tunnel convolution reverb.
+- Main menu with **Customize Character** (mask, filter colour, jacket, head, gloves, skin tone), Loadout and Settings (graphics quality defaults to **Low**).
+- Auto-detects desktop vs phone: twin-stick touch controls, safe-area insets, landscape rotate prompt.
+
+## Controls
+**PC:** A/D move · Shift run · C crouch · Space jump · W/S climb · mouse aim · left click fire · R reload · E interact · Q swap weapon · F flashlight · 1/2 utility · Esc pause · hold Space to skip cutscenes.
+
+**Phone (landscape):** left stick move (up/down at ladders) · right stick aim, push to the edge to fire · JUMP · CROUCH · RELOAD · USE (hold to skip cutscenes) · SWAP · LIGHT · G1/G2 utility · RUN toggle.
+
+## Run locally
+Any static server works, e.g. `python3 -m http.server 8140` in this folder, then open http://127.0.0.1:8140/.
+
+## Credits
+See [CREDITS.md](CREDITS.md). Code library: three.js (MIT). All assets are CC0 or CC-BY; CC-BY items (the Rosswet Mobile monster mesh and several sounds) are attributed there.

@@ -1,0 +1,8 @@
+<html><body style="margin:0"><script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(1000,600);document.body.appendChild(r.domElement);const s=new THREE.Scene();s.background=new THREE.Color(0x777777);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;const c=new THREE.PerspectiveCamera(30,1000/600,0.01,10);
+const q=new URLSearchParams(location.search);const L=new GLTFLoader();let n=0;const files=q.get('f').split(',');
+files.forEach((f,i)=>L.load(f,g=>{g.scene.position.x=i*0.0;s.add(g.scene);if(++n===files.length){c.position.set(+q.get('x')||0.45,0.1,+q.get('z')||0.08);c.lookAt(0,0.04,0.07);r.render(s,c);window.done=1;}}));
+</script></body></html>

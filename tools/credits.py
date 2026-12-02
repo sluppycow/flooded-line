@@ -1,0 +1,35 @@
+# Generates CREDITS.md and src/credits_html.js from asset metadata.
+import json
+S=json.load(open('assets/sfx/sources.json'))
+PH_MODELS=[('Service Pistol (reference)','service_pistol','Mateusz Sadek'),('Mounted Fluorescent Lights','mounted_fluorescent_lights','Ulan Cabanilla'),('Wet Floor Sign 01','WetFloorSign_01','Fran Calvente'),('Metal Trash Can','metal_trash_can',''),('Power Box 01','power_box_01',''),('Korean Fire Extinguisher 01','korean_fire_extinguisher_01',''),('Cardboard Box 01','cardboard_box_01',''),('Security Light','security_light',''),('Caged Hanging Light','caged_hanging_light','Ulan Cabanilla'),('Utility Box 02','utility_box_02',''),('Fire Alarm','fire_alarm',''),('Plastic Crate 03','plastic_crate_03',''),('Water Manhole Cover','water_manhole_cover',''),('Barrel 01','Barrel_01',''),('Ammo Box','ammo_box',''),('Medical Box','medical_box',''),('Metal Toolbox','metal_toolbox',''),
+ ('Trash Bag','trashbag',''),('Painted Wooden Bench','painted_wooden_bench',''),('Cement Bag','cement_bag',''),('Old Tyre','old_tyre',''),('Rusted Can','can_rusted',''),('Plastic Gallon Bottle','plastic_bottle_gallon',''),('Vintage Suitcase','vintage_suitcase',''),('Concrete Road Barrier','concrete_road_barrier','Amal Kumar'),('Wooden Crate 01','wooden_crate_01',''),('Rubber Boots','rubber_boots',''),('Plastic Monobloc Chair 01','plastic_monobloc_chair_01',''),('Compost Bags','compost_bags',''),('Old Gas Mask (GP-5 hood base)','old_gas_mask','Michał Wiśniewski')]
+PH_TEX=['long_white_tiles','dirty_concrete','concrete_wall_006','worn_tile_floor','gravel_floor_02','rusty_metal_02','rusty_painted_metal','metal_grate_rusty','green_metal_rust','dark_brick_wall','rubber_tiles','concrete_layers','painted_metal_shutter','blue_metal_plate','rough_concrete','rust_coarse_01']
+md=["# Credits — Flooded Line","","Made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio script, procedural meshes (FAST helmet, vests, train interior, tunnels, debris) and canvas-generated textures (signage, graffiti, litter, grime, skin) are original to this project and released with it.","",
+"## Code library","- [three.js](https://threejs.org) r170 — MIT License, © three.js authors.","",
+"## Characters and animation","- Player and survivor body/skeleton and all humanoid animation clips: **Universal Animation Library** and **Universal Base Characters** by [Quaternius](https://quaternius.com) — CC0 1.0.","",
+"## MyChief asset pack (assembled for this game)","- Gear: polymer-17 pistol (base mesh by locarem, OpenGameArt, CC0; reworked by MyChief), compact weapon light, 12 ga pump shotgun, hard-cap knee pads, GP gas mask (from Poly Haven *Old Gas Mask*, CC0) — CC0 1.0.",
+"- Monsters: **Drowned swimmer** (water lurker) and **Gaunt** (stalker) — “[Thin Zombie](https://opengameart.org/content/thin-zombie-awake-zombie-asset)” by **Rosswet Mobile**, **CC-BY 3.0**; re-textured, with extra CC0 Quaternius UAL animations, by MyChief.",
+"- The brute, ceiling crawler and survivors are built in-game on Quaternius UBC/UAL bodies (CC0). (MyChief's CC0 *Giant Mutant* brute was evaluated in-game and not used.)",
+"- Animated **rat** and **giant spider** — Quaternius via [poly.pizza](https://poly.pizza), CC0 1.0.",
+"- Textures *mychief-subway-tile-wet, concrete-grimy, rust-steel, rusty-plate, floor-wet* (Poly Haven bases, CC0), *catwalk-grate* (ambientCG MetalWalkway008 by Lennart Demes, CC0), *water-murky* (procedural, CC0).","",
+"## Poly Haven models (CC0 1.0) — https://polyhaven.com"]
+for n,slug,a in PH_MODELS: md.append(f"- [{n}](https://polyhaven.com/a/{slug})"+(f" — {a}" if a else ""))
+md+=["","## Textures (CC0 1.0)","- Poly Haven: "+", ".join(f"[{t}](https://polyhaven.com/a/{t})" for t in PH_TEX)+".","- [ambientCG](https://ambientcg.com): fabric, cordura, denim, leather, rubber and carbon PBR sets used on clothing and gear (CC0 1.0).","",
+"## Sound effects (all real recordings)","Every sound is a real recording — no synthesized gunshots, monsters or radio tones. Gun recordings were made outdoors and get a tunnel convolution reverb in-engine. Files were trimmed, peak-normalised and re-encoded to MP3; some are pitch-shifted, filtered or lightly saturated. The radio story is text only, with recorded walkie-talkie squelch and static (no voice acting or TTS).","",
+"### MyChief sound pack (sourced for this game; CC0 / CC-BY)"]
+MC=json.load(open('assets/sfx/sources_mychief.json')); G={}
+for r in MC: G.setdefault((r['title'],r['url'],r['author'],r['license']),[]).append(r['key'])
+for (t,u,a,l),ks in G.items(): md.append(f"- “[{t}]({u})” by **{a}** — {l} — used for {', '.join('`'+k+'`' for k in ks)}")
+md+=["","### freesound.org recordings (CC0 1.0)","No attribution required; credited with thanks. Downloaded as freesound HQ previews.",""]
+for s_ in S: md.append(f"- `{s_['key']}` — “{s_['title']}” by **{s_['user']}** — [freesound #{s_['id']}]({s_['url']}) — {s_['license'].replace('Creative Commons 0','CC0 1.0')}")
+open('CREDITS.md','w').write("\n".join(md)+"\n")
+# HTML for the in-game credits panel
+import html,re
+def mdlink(t): return re.sub(r'\[([^\]]+)\]\(<?([^)>]+(?:\([^)]*\)[^)>]*)?)>?\)', r'<a href="\2" target="_blank">\1</a>', html.escape(t, quote=False).replace('**','')).replace('`','')
+out=[]; 
+for line in md[2:]:
+  if line.startswith('## '): out.append('<h3>'+html.escape(line[3:])+'</h3>')
+  elif line.startswith('- '): out.append('<p>'+mdlink(line[2:])+'</p>')
+  elif line.strip(): out.append('<p>'+mdlink(line)+'</p>')
+open('src/credits_html.js','w').write('// generated by tools/credits.py\nexport const CREDITS_HTML = '+json.dumps('\n'.join(out))+';\n')
+print(len(md),'lines')

@@ -1,0 +1,33 @@
+import * as THREE from 'three';
+import { A, loadAll } from './assets.js';
+import { buildLevel, L, waterAt, groundAt } from './level.js';
+import { initRender, R, updateLights, setFlashlight, render, resize } from './render.js';
+import { initInput, In, consume, clearPressed, applyTouchStyle } from './input.js';
+import { initAudio, updateAudio, AU } from './audio.js';
+import { initFX, updateFX, fx } from './fx.js';
+import { Player } from './player.js';
+import { settings } from './save.js';
+import { Game } from './game.js';
+
+const $ = (id) => document.getElementById(id);
+window.THREE = THREE; window.DEBUG_ERR = location.search.includes('test'); { const pq = new URLSearchParams(location.search).get('palm'); if (pq) window.PALM = pq.split(',').map(Number); }
+window.addEventListener('error', (e) => { const el = $('err'); el.classList.remove('hidden'); el.textContent += (e.message || e) + (window.DEBUG_ERR && e.error ? ' @ ' + e.error.stack : '') + '\n'; });
+window.addEventListener('unhandledrejection', (e) => { const el = $('err'); el.classList.remove('hidden'); el.textContent += 'Promise: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason) + '\n'; });
+async function boot() {
+  const canvas = $('c'); initInput(canvas); applyTouchStyle();
+  initRender(canvas); A.maxAniso = Math.min(settings.quality === 'low' ? 2 : 8, R.renderer.capabilities.getMaxAnisotropy());
+  await loadAll(settings.quality, (k) => { $('bootBar').firstElementChild.style.width = Math.round(k * 100) + '%'; });
+  $('bootMsg').textContent = 'Building tunnels...'; await new Promise((r) => setTimeout(r, 30));
+  buildLevel(R.scene, settings.quality); initFX(R.scene);
+  const game = new Game(); window.__game = game; await game.init();
+  $('bootMsg').textContent = 'Ready'; window.gameReady = true;
+  const q = new URLSearchParams(location.search);
+  if (q.get('test')) { game.testStart(q); $('boot').classList.add('hidden'); }
+  else { $('splashGo').classList.remove('hidden'); $('bootHint').textContent = In.phone ? 'Landscape · headphones recommended' : 'Headphones recommended';
+    const go = () => { initAudio(); $('boot').classList.add('hidden'); game.toMenu(); };
+    $('splashGo').addEventListener('click', go, { once: true }); }
+  let last = performance.now();
+  const loop = (t) => { const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)) * (window.TS ?? 1); last = t; game.frame(dt); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+boot();

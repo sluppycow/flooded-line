@@ -1,0 +1,40 @@
+// Survivors: wait in hiding until found, then follow the agent's exact path (breadcrumb trail), cower near creatures.
+import * as THREE from 'three';
+import { Human } from './agent.js';
+import { cloneModel } from './assets.js';
+import { waterAt, L } from './level.js';
+import { SFX } from './audio.js';
+import { fx } from './fx.js';
+export class Survivor {
+  constructor(scene, spec, idx) {
+    this.spec = spec; this.id = spec.id; this.name = spec.name; this.idx = idx; this.x = spec.x; this.y = spec.y; this.hp = 60; this.dead = false; this.following = false; this.safe = false; this.order = 0;
+    this.h = new Human('survivor', { outfit: spec.outfit }); scene.add(this.h.root); this.facing = -1; this.yaw = -Math.PI / 2; this.vx = 0; this.stepT = 0; this.cower = false;
+    this.h.play(spec.pose === 'sit' ? 'Sitting_Idle_Loop' : 'Crouch_Idle_Loop'); this.inv = 0; this.place();
+    if (spec.pose === 'sit') { const c = cloneModel('plastic_crate_03'); const bb = new THREE.Box3().setFromObject(c); const hgt = bb.max.y - bb.min.y || 0.3; c.scale.setScalar(0.4 / hgt); c.position.set(spec.x + 0.3, spec.y - bb.min.y * 0.4 / hgt, -0.38); c.rotation.y = 0.1; scene.add(c); }
+  }
+  hurt(d, fromX) { if (this.dead || this.inv > 0 || this.safe) return false; this.hp -= d; this.inv = 0.9; SFX.hurt(); this.h.play('Hit_Chest', { once: true, fade: 0.05 }); this.hitT = 0.35; fx.ichor(new THREE.Vector3(this.x, this.y + 1.2, 0), Math.sign(this.x - (fromX ?? this.x)), 0.3, 0.6);
+    if (this.hp <= 0) { this.dead = true; this.following = false; this.h.play('Death01', { once: true, fade: 0.1 }); this.onDeath && this.onDeath(this); } return true; }
+  place() { const r = this.h.root; this.yaw += ((this.facing > 0 ? Math.PI / 2 : -Math.PI / 2) - this.yaw) * 0.2; if (this.climb) this.yaw = Math.PI; r.position.set(this.x, this.y, -0.35 - this.order * 0.15); r.rotation.y = this.yaw; r.updateMatrixWorld(true); }
+  update(dt, g) {
+    this.inv = Math.max(0, this.inv - dt); const h = this.h; const P = g.player;
+    if (Math.abs(this.x - P.x) > 35 && !this.following) { h.root.visible = false; return; } h.root.visible = true;
+    if (this.dead) { h.update(dt); this.place(); return; }
+    if (this.hitT) { this.hitT = Math.max(0, this.hitT - dt); }
+    if (this.following && !this.safe) {
+      // threat check
+      let threat = null; for (const e of g.enemies) if (!e.dead && e.visible && Math.abs(e.x - this.x) < 3.5 && Math.abs(e.y - this.y) < 2.5) threat = e;
+      const want = 1.3 + this.order * 1.0; const idx = Math.min(P.trail.length - 1, Math.round(want / 0.15)); const tp = P.trail[idx] || { x: P.x, y: P.y };
+      const dx = tp.x - this.x, dy = tp.y - this.y; const d = Math.hypot(dx, dy);
+      if (threat && !this.climb && d < 4) { this.cower = true; this.facing = Math.sign(threat.x - this.x) || this.facing; if (!this.hitT) h.play('Crouch_Idle_Loop', { fade: 0.15 }); }
+      else {
+        this.cower = false; const wd = Math.max(0, waterAt(this.x) - this.y); const maxs = (d > 4 ? 4.4 : 3.6) * (1 - Math.min(1, wd) * 0.45);
+        const step = Math.min(d, maxs * dt); if (d > 0.02) { this.x += dx / d * step; this.y += dy / d * step; }
+        const spd = step / dt; this.climb = tp.ladder && Math.abs(dy) > 0.01 && Math.abs(dx) < 0.1;
+        if (Math.abs(dx) > 0.03) this.facing = Math.sign(dx);
+        if (!this.hitT) { if (this.climb) h.play('Walk_Loop', { speed: Math.sign(dy) * 0.8 }); else if (spd > 2.6) h.play('Jog_Fwd_Loop', { speed: spd / 4 }); else if (spd > 0.25) h.play('Walk_Loop', { speed: spd / 1.6 }); else h.play(this.nervous ? 'Idle_Loop' : 'Idle_Loop'); }
+        if (spd > 0.4) { this.stepT -= dt * spd / 1.3; if (this.stepT <= 0) { this.stepT = 0.5; const s = wd > 0.05 ? 'water' : 'concrete'; SFX.step(this.x, this.y, s, spd > 2.6); if (wd > 0.05) fx.ripple(this.x, waterAt(this.x), 0.5); } }
+      }
+    }
+    h.update(dt); this.place();
+  }
+}
