@@ -193,6 +193,20 @@ export function fitHuman(h, gender) {
   h.U = U; h.skel = skeleton; h.bodyMeshes = []; h.bindM = h.model.matrixWorld.clone();
   return U;
 }
+// v7: MyChief gear GLBs skinned to ubc_male's skeleton (same bone names + bind pose) -> baked into the same canonical skeleton order as the body.
+// push: grow the garment along its normals (metres) so it sits over our cloth shells instead of clipping through them.
+const gearCache = {};
+export function gearGeo(U, name, push = 0) {
+  const ck = U.gender + '|' + name + '|' + push; if (gearCache[ck]) return gearCache[ck];
+  const g = A.models[name]; if (!g) return null; g.scene.updateMatrixWorld(true); const out = [];
+  g.scene.traverse((mesh) => { if (!mesh.isSkinnedMesh) return;
+    const geo = mesh.geometry.clone(); geo.applyMatrix4(mesh.matrixWorld); geo.scale(U.k, U.k, U.k); if (!geo.attributes.normal) geo.computeVertexNormals();
+    if (push) { const P = geo.attributes.position, N = geo.attributes.normal; for (let i = 0; i < P.count; i++) P.setXYZ(i, P.getX(i) + N.getX(i) * push, P.getY(i) + N.getY(i) * push, P.getZ(i) + N.getZ(i) * push); P.needsUpdate = true; }
+    const si = geo.attributes.skinIndex; const ni = new Uint16Array(si.count * 4);
+    for (let i = 0; i < si.count; i++) for (let c = 0; c < 4; c++) { const key = mapName(mesh.skeleton.bones[si.getComponent(i, c)].name) || 'hips'; let oi = ORDER.indexOf(key); if (oi < 0) { ORDER.push(key); oi = ORDER.length - 1; } ni[i * 4 + c] = oi; }
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(ni, 4)); out.push({ geo, mat: mesh.material }); });
+  return gearCache[ck] = out;
+}
 export function addSkinned(h, geo, mat, { shadow = true, order = 0 } = {}) {
   const m = new THREE.SkinnedMesh(geo, mat); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.renderOrder = order;
   h.model.add(m); h.model.updateMatrixWorld(true); m.bind(h.skel, h.bindM || m.matrixWorld); h.bodyMeshes.push(m); return m;

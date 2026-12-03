@@ -1,0 +1,3 @@
+const puppeteer=require('/tmp/pw/node_modules/puppeteer-core');
+(async()=>{const [f,out,cx,cy,hw,st]=process.argv.slice(2);const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage();await p.setViewport({width:1400,height:500});p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto(`http://127.0.0.1:8140/tools/lab/sidex.html?f=${encodeURIComponent(f)}&cx=${cx}&cy=${cy}&hw=${hw}&st=${st||0.1}`);await p.waitForFunction('window.done',{timeout:120000});await p.screenshot({path:out,type:'jpeg',quality:90});await b.close();})();

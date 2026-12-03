@@ -1,0 +1,10 @@
+<html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search);const W=1400,H=500;const r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);document.body.appendChild(r.domElement);const s=new THREE.Scene();s.background=new THREE.Color(0x707070);
+const pm=new THREE.PMREMGenerator(r);s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(1,2,3);s.add(dl);
+const cx=+q.get('cx'),cy=+q.get('cy'),hw=+q.get('hw');const hh=hw*H/W;const cam=new THREE.OrthographicCamera(cx-hw,cx+hw,cy+hh,cy-hh,0.01,50);cam.position.set(cx,cy,5);
+const mk=(x0,y0,x1,y1,c)=>{const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x0,y0,1),new THREE.Vector3(x1,y1,1)]);s.add(new THREE.Line(g,new THREE.LineBasicMaterial({color:c})));};
+const st=+q.get('st')||0.1;for(let x=-2;x<=2;x+=st){mk(x,-2,x,2,Math.abs(x)<1e-6?0xff0000:(Math.round(x/st)%5==0?0x00ffff:0xffff00));}for(let y=-2;y<=2;y+=st){mk(-2,y,2,y,Math.abs(y)<1e-6?0xff0000:(Math.round(y/st)%5==0?0x00ffff:0xffff00));}
+new GLTFLoader().load(q.get('f'),g=>{g.scene.rotation.y=Math.PI/2;s.add(g.scene);r.render(s,cam);window.done=1;});
+</script></body></html>

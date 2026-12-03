@@ -1,0 +1,68 @@
+/* HELL PIPE - loading + title screen (game-boy-ui.css)  v7
+   Drop-in for #boot. Load AFTER src/style.css. No external requests.
+   Solid #0b1214 background; the only image is the HELL PIPE logotype. */
+#boot.gbui{--gb-amber:#f0963a;--gb-ink:#e9eef0;--gb-dim:#8a949b;--gb-bg:#0b1214;
+  position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:var(--gb-bg);overflow:hidden;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  opacity:1;transition:opacity .45s ease}
+#boot.gbui.gb-leaving{opacity:0;pointer-events:none}
+
+/* ---- foreground content ---- */
+.gbui .gb-col{position:relative;z-index:2;text-align:center;width:min(92vw,900px);display:flex;flex-direction:column;align-items:center}
+.gbui .gb-kicker{font-size:11px;letter-spacing:.32em;color:var(--gb-dim);text-transform:uppercase;height:0;opacity:0;overflow:hidden;white-space:nowrap;transition:opacity 1.2s .6s,height .4s .4s,margin .4s .4s}
+.gbui[data-state=title] .gb-kicker{opacity:1;height:14px;margin-bottom:22px}
+/* HELL PIPE logotype: crisp alpha webp. The two E's are corroded metal (no drips, no glow). */
+.gbui .gb-logo{position:relative;margin:0;width:clamp(240px,min(66vw,95vh),520px);transition:width .8s ease;line-height:0}
+.gbui[data-state=title] .gb-logo{width:clamp(280px,min(86vw,125vh),820px)}
+.gbui .gb-logo img{display:block;width:100%;height:auto;-webkit-user-drag:none}
+.gbui .gb-rule{width:min(60%,300px);height:2px;margin:clamp(14px,3vh,28px) 0 0;background:linear-gradient(90deg,transparent,#d8281f 25%,#d8281f 75%,transparent);opacity:0;transform:scaleX(.3);transition:opacity 1s .5s,transform 1.2s .5s}
+.gbui[data-state=title] .gb-rule{opacity:.9;transform:none}
+
+/* progress bar (ids kept from the original boot screen) */
+.gbui .gb-load{width:min(100%,500px);transition:opacity .5s,max-height .6s,margin .6s;max-height:80px;margin-top:clamp(18px,4.5vh,38px)}
+.gbui[data-state=title] .gb-load{opacity:0;max-height:0;margin-top:0;overflow:hidden}
+.gbui #bootBar{height:2px;margin:0 0 12px;background:rgba(255,255,255,.12);position:relative;overflow:visible}
+.gbui #bootBar i{display:block;height:100%;width:0;background:var(--gb-amber);transition:width .25s ease-out;position:relative}
+.gbui #bootBar i::after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#ffd9a0}
+.gbui .gb-row{display:flex;justify-content:space-between;gap:12px;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:var(--gb-dim)}
+.gbui #bootMsg{text-align:left}
+.gbui #bootPct{font-variant-numeric:tabular-nums}
+
+/* tap to begin */
+.gbui .gb-go{display:block;margin-top:clamp(20px,5vh,40px);min-width:min(78vw,300px);padding:16px 26px;background:rgba(10,14,16,.5);border:1px solid rgba(233,238,240,.28);
+  color:var(--gb-ink);font:700 15px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.38em;padding-left:calc(26px + .38em);cursor:pointer;border-radius:2px;
+  animation:gb-pulse 2.6s ease-in-out infinite;touch-action:manipulation}
+.gbui .gb-go:hover,.gbui .gb-go:focus-visible{border-color:var(--gb-amber);color:#fff;outline:none;background:rgba(48,34,10,.55)}
+.gbui .gb-go:focus-visible{outline:2px solid var(--gb-amber);outline-offset:3px}
+@keyframes gb-pulse{0%,100%{border-color:rgba(233,238,240,.22)}50%{border-color:rgba(232,176,74,.7)}}
+.gbui .gb-hint{margin-top:18px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gb-dim)}
+.gbui .gb-foot{position:absolute;z-index:2;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:.3em;color:rgba(138,148,155,.55);text-transform:uppercase;opacity:0;transition:opacity 1.4s 1s}
+.gbui[data-state=title] .gb-foot{opacity:1}
+/* press flash */
+.gbui.gb-starting .gb-col{animation:gb-press .35s ease-out forwards}
+@keyframes gb-press{to{opacity:0;transform:scale(1.04)}}
+.gbui.gb-starting::after{content:"";position:absolute;inset:0;background:var(--gb-bg);opacity:0;animation:gb-black .4s .05s ease-in forwards;z-index:3}
+@keyframes gb-black{to{opacity:.85}}
+
+/* ---- small / landscape phones ---- */
+@media (max-height:520px){
+  .gbui .gb-logo{width:clamp(200px,min(52vw,78vh),420px)}
+  .gbui[data-state=title] .gb-logo{width:clamp(240px,min(70vw,100vh),600px)}
+  .gbui .gb-go{padding:12px 22px;margin-top:14px}
+  .gbui .gb-hint{margin-top:10px}
+  .gbui .gb-rule{margin-top:10px}
+  .gbui .gb-foot{display:none}
+  .gbui[data-state=title] .gb-kicker{margin-bottom:12px}
+}
+@media (max-width:420px){
+  .gbui .gb-kicker{letter-spacing:.2em;font-size:10px}
+  .gbui .gb-hint{letter-spacing:.12em;font-size:11px}
+}
+
+/* ---- reduced motion: no pulse or press flash; short crossfade only ---- */
+@media (prefers-reduced-motion:reduce){
+  .gbui *,.gbui::after{animation:none!important}
+  .gbui .gb-kicker,.gbui .gb-foot,.gbui .gb-rule,.gbui .gb-load,.gbui .gb-logo{transition:opacity .3s!important}
+  .gbui .gb-go{border-color:rgba(232,176,74,.6)}
+  .gbui .gb-logo{transition:none}
+}

@@ -1,6 +1,6 @@
-# Credits — Flooded Line
+# Credits — HELL PIPE
 
-Made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio script, procedural meshes (FBI ball cap, vests, train interior, tunnels, debris) and canvas-generated textures (signage, graffiti, litter, grime, skin) are original to this project and released with it.
+HELL PIPE (formerly Flooded Line) — made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio script, procedural meshes (FBI ball cap, vests, train interior, tunnels, debris) and canvas-generated textures (signage, graffiti, litter, grime, skin) are original to this project and released with it.
 
 ## Code library
 - [three.js](https://threejs.org) r170 — MIT License, © three.js authors.
@@ -158,3 +158,30 @@ Door creaks, crowbar prying, shoulder barges and wood breaking for the service d
 - `fd_breath_m` — “Scared Male Heavy Breathing” by **casiba842** — [freesound #554307](https://freesound.org/people/casiba842/sounds/554307/) — CC0 1.0
 - `fd_stepmetal1–4` — “FOLEY_Footsteps_Metal_002.wav” by **conleec** — [freesound #149454](https://freesound.org/people/conleec/sounds/149454/) — CC0 1.0
 - `fd_stepgravel1–4` — “Footsteps Dirt Gravel” by **PotatokingXII** — [freesound #352870](https://freesound.org/people/PotatokingXII/sounds/352870/) — CC0 1.0
+
+### Guns added in v7
+- **.44 Magnum revolver** — “[Detective Special Revolver](https://opengameart.org/content/detective-special-revolver)” by **LonesomeDucky** (OpenGameArt) — CC0 1.0 — PBR-textured; barrel lengthened and thickened into a heavy .44 profile, split into frame / crane / cylinder parts for the swing-out reload, light clamp added here. Modified from the original.
+- **12ga double-barrel (sawed-off)** — “[Double Barrel Shotgun](https://opengameart.org/content/double-barrel-shotgun)” by **rareboy** (OpenGameArt) — CC0 1.0 — mesh only (its textures were not used); scaled to a real 0.6 m and re-skinned with Poly Haven [American Walnut Veneer](https://polyhaven.com/a/american_walnut_veneer) (CC0) and blued steel.
+- **.32 machine pistol (vz. 61 pattern)** — “[Submachine Gun (Scorpion-inspired)](https://opengameart.org/content/submachine-gun-scorpion-inspired)” by **Kutejnikov** (OpenGameArt) — **CC BY 4.0** ([licence](https://creativecommons.org/licenses/by/4.0/)) — modified by MyChief (split into parts, PBR conversion); Picatinny rail section + weapon light added here.
+- Weapon-light mounts on every gun (Picatinny rail sections, barrel rings/clamps, the double-barrel strap clamp) are built in-game.
+- Gunshots: “[The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)” (CC0) — Carl Gustav m/45 9mm SMG (`ffsl_smg1`–`3`) for the machine pistol, Winchester Model 12 12ga (`ffsl_db1`–`2`) for the double-barrel. Magnum: real .357 Magnum revolver recordings from freesound (CC0, see below), pitched down 8% for the heavier .44.
+- `fs_mag44_2` — “357 Magnum Revolver Gunshot with Tail” by **Shark_Anthony** — [freesound #683175](https://freesound.org/people/Shark_Anthony/sounds/683175/) — CC0 1.0
+- `fs_mag44_1` — “357 Magnum Revolver Gunshot” by **Shark_Anthony** — [freesound #683186](https://freesound.org/people/Shark_Anthony/sounds/683186/) — CC0 1.0
+- `fs_mag44_3, fs_mag44_4` — “357Mag.wav” by **Jon285** — [freesound #49512](https://freesound.org/people/Jon285/sounds/49512/) — CC0 1.0
+- `fs_rev_open, fs_rev_load` — “Clean Revolver Reload” by **Dredile** — [freesound #177863](https://freesound.org/people/Dredile/sounds/177863/) — CC0 1.0
+- `fs_rev_eject` — “22lr Revolver ejecting bullets from cylinder” by **serøutōnin--deprivəd** — [freesound #693125](https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/693125/) — CC0 1.0
+- `fs_rev_shut` — “A .22LR Revolver being reloaded individually with bullets // cylinder shut at the end” by **serøutōnin--deprivəd** — [freesound #881371](https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/881371/) — CC0 1.0
+- `fs_brk_open, fs_brk_close` — “Single Barreled Shotgun Loading.wav” by **sentryx86** — [freesound #52202](https://freesound.org/people/sentryx86/sounds/52202/) — CC0 1.0
+- `fs_smg_out, fs_smg_in, fs_smg_bolt` — “Uzi submachine gun being reloaded while empty. Full sequence” by **serøutōnin--deprivəd** — [freesound #677160](https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/677160/) — CC0 1.0
+
+### Player gear added in v7 (MyChief v7 cosmetics, fitted + skinned to the Quaternius UBC body)
+- Plate carrier: “Tactical Vest (male)” by **Mindfront**, MakeHuman community (http://www.makehumancommunity.org/node/848) — **CC BY 4.0** — refit, re-weighted, mesh panels filled (MyChief); decimated + re-tinted here.
+- Tactical boots: “Shoes Biker Boots (male)” by **Mindfront**, MakeHuman community (http://www.makehumancommunity.org/node/624) — **CC BY** — refit (MyChief).
+- GP-5 rubber hood (optional mask): “Gas Mask” (Soviet GP-5) by **Mathias_Gredal**, MakeHuman community (http://www.makehumancommunity.org/node/2715) — **CC BY**, based on “[Russian GP-5 Gas Mask - (Filter Damaged)](https://sketchfab.com/3d-models/russian-gp-5-gas-mask-filter-damaged-a4cea22eddbf4e3fa7dd8d622642e635)” by **frankthefish / MattOades** — **CC BY 4.0** — refit (MyChief), re-tinted here.
+- Cargo pants: “Cargo Pants” by **Cortu** (http://www.makehumancommunity.org/node/2798) — CC0. Short gloves: “Gloves short” by **MargaretToigo** (http://www.makehumancommunity.org/node/1852) — CC0. Fitting rig: MPFB2 / MakeHuman (CC0).
+
+### Survivors (v7)
+- Survivor civilians (station agent, conductor, pump engineer; plus elder and teen variants built): built by **Game Boy** with MakeHuman/MPFB from CC0 assets by the MakeHuman team, MargaretToigo, jujube, Elvaerwyn, Cortu and OnlyTheGhosts (makehumancommunity.org, CC0 1.0); animation from Quaternius Universal Animation Library (CC0 1.0), retargeted plus scared / limp / cower variants by Game Boy (CC0). T-shirt logo print painted out here.
+
+### Title / loading screen and site art (v7)
+- HELL PIPE logotype, loading + title screen, social image and icons by **Game Boy** (made for this game; Anton typeface, SIL OFL 1.1; corroded-metal fill texture sourced by Game Boy).

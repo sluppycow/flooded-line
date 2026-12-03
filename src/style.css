@@ -163,4 +163,4 @@ body.touch #objective{top:auto;bottom:calc(152px*var(--ts) + 80px + var(--sab));
 #mgPips{margin-top:7px;font-size:16px;letter-spacing:.4em;min-height:18px;color:#cfc}
 #mgHint{margin-top:3px;font-size:10px;opacity:.75}
 #mgBtn{position:absolute;right:6vw;bottom:10vh;width:150px;height:150px;border-radius:50%;background:rgba(30,32,30,.75);border:2px solid rgba(255,255,255,.4);color:#eee;font:700 20px Helvetica,Arial;letter-spacing:.12em}
-#mgBack{position:absolute;left:4vw;top:4vh;padding:12px 18px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);color:#ddd;font:600 12px Helvetica,Arial;letter-spacing:.15em}
+#mgBack{position:absolute;left:3vw;top:30vh;padding:12px 18px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);color:#ddd;font:600 12px Helvetica,Arial;letter-spacing:.15em}

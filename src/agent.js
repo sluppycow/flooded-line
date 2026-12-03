@@ -8,18 +8,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { R } from './render.js';
 import { A } from './assets.js';
 import * as CT from './ctex.js';
-import { fitHuman, addSkinned, shellGeo, texMat, decalMat, laces, printTex, skinMat, hairGeo, girthGeo } from './body.js';
+import { fitHuman, addSkinned, shellGeo, texMat, decalMat, laces, printTex, skinMat, hairGeo, girthGeo, gearGeo } from './body.js';
 
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c48e6a', '#a26c48', '#7a4c30', '#4e3020'];
 export const SKIN_MUL = ['#ffffff', '#e6c4ac', '#c4977a', '#9a6a4c', '#6e4630', '#4a2e1e'];
 export const CHAR_OPTIONS = {
-  mask: [['gp5', 'GP-5 + side filter'], ['m50', 'Twin-filter (M50)'], ['full', 'Full-face visor']],
+  mask: [['gp5', 'GP-5 + side filter'], ['m50', 'Twin-filter (M50)'], ['full', 'Full-face visor'], ['hood', 'GP-5 rubber hood (no cap)']],
   filter: [['black', 'Black', '#1b1c1d'], ['olive', 'Olive', '#4c5232'], ['tan', 'Tan', '#9c8662'], ['yellow', 'Hazard yellow', '#c9a82a'], ['red', 'Red band', '#8e2a20']],
-  jacket: [['raid', '"FBI" raid jacket'], ['vest', 'Tactical vest'], ['parka', 'Rain shell']],
+  jacket: [['raid', '"FBI" raid jacket'], ['vest', 'Plate carrier + navy combat shirt'], ['ranger', 'Plate carrier + ranger-green shirt'], ['parka', 'Rain shell']],
   head: [['cap', 'FBI cap'], ['none', 'No cap']],
-  gloves: [['black', 'Black', '#18191a'], ['tan', 'Coyote', '#8a7254'], ['olive', 'Olive', '#6a7444'], ['none', 'None (bare hands)', null]],
+  gloves: [['black', 'Black', '#18191a'], ['tan', 'Coyote', '#8a7254'], ['olive', 'Olive', '#6a7444'], ['short', 'Short leather', '#141414'], ['none', 'None (bare hands)', null]],
 };
 const clipCache = {};
+// trouser legs tucked into boots: drop triangles entirely below the boot collar so they cannot z-fight through the shaft
+const _tuck = {}; function tuckGeo(geo, y0, ck) { if (_tuck[ck]) return _tuck[ck]; const g = geo.clone(); const P = g.attributes.position; const ix = g.index; if (!ix) return g; const keep = [];
+  for (let t = 0; t < ix.count; t += 3) { const a = ix.getX(t), b = ix.getX(t + 1), c = ix.getX(t + 2); if (P.getY(a) < y0 && P.getY(b) < y0 && P.getY(c) < y0) continue; keep.push(a, b, c); } g.setIndex(keep); return _tuck[ck] = g; }
 function clip(name) { return A.anims.find((a) => a.name === name); }
 const ARM_RE = /(upper_arm|forearm|hand|f_|thumb|shoulder)/;
 // filtered clip variants: 'lower' = everything except arms, 'arms' = arms/fingers only
@@ -83,6 +86,10 @@ export class Human {
     addSkinned(this, geo, sk);
     if (!hideFace) for (const e of U.extras) { const m = e.mat.clone(); if (m.map) { m.alphaTest = 0.4; m.transparent = false; } addSkinned(this, e.geo, m, { shadow: false }); }
   }
+  // v7 MyChief garment skinned to the body skeleton; tweak(mat) -> material (cached per key)
+  wearGLB(name, push = 0, key = name, tweak = null, tuck = null) { let parts = gearGeo(this.U, name, push); if (!parts) return null; const ms = [];
+    if (tuck) { const tp = gearGeo(this.U, tuck, 0); let top = -9; if (tp) for (const { geo } of tp) { geo.computeBoundingBox(); top = Math.max(top, geo.boundingBox.max.y); } if (top > -9) parts = parts.map((pp) => ({ mat: pp.mat, geo: tuckGeo(pp.geo, top - 0.035, key + '|' + tuck) })); }
+    for (const { geo, mat } of parts) { const mk = '_gm_' + key; let mm = mat; if (tweak) { mm = mat.userData[mk] || (mat.userData[mk] = tweak(mat.clone())); } ms.push(addSkinned(this, geo, mm)); } return ms; }
   shell(name, mat, opts) { const g = shellGeo(this.U, name); return addSkinned(this, g, mat, opts); }
   // ---------------- agent ----------------
   dressAgent(look) {
@@ -93,28 +100,28 @@ export class Human {
     const L = { mask: 'gp5', filter: 'black', jacket: 'raid', head: 'cap', gloves: 'black', skin: 2, ...look };
     const R = this.rest; const J = this.U.J;
     // --- materials (PBR, CC0 ambientCG / Poly Haven) ---
-    const navy = texMat('acg_cloth', 0x4a5d8c, { rep: 26, ns: 0.7 }), shirtM = texMat('acg_cloth', 0x6a6e72, { rep: 26 }), parka = texMat('acg_cordura', 0x7a947a, { rep: 30, rough: 0.5, ns: 0.4, key: 'parka' }); if (!parka.userData.fixed) { parka.userData.fixed = 1; parka.color.multiplyScalar(1.9); parka.roughnessMap = null; parka.roughness = 0.8; parka.metalness = 0; parka.needsUpdate = true; }
+    const navy = texMat('acg_cloth', 0x4a5d8c, { rep: 26, ns: 0.7 }), shirtM = texMat('acg_cloth', 0x3e4c6c, { rep: 30, ns: 0.9, key: 'cshirt' }), rangerM = texMat('acg_cloth', 0x5c6448, { rep: 30, ns: 0.9, key: 'rshirt' }), parka = texMat('acg_cordura', 0x7a947a, { rep: 30, rough: 0.5, ns: 0.4, key: 'parka' }); if (!parka.userData.fixed) { parka.userData.fixed = 1; parka.color.multiplyScalar(1.9); parka.roughnessMap = null; parka.roughness = 0.8; parka.metalness = 0; parka.needsUpdate = true; }
     const pantsM = texMat('acg_cloth', 0xb8a888, { rep: 22, ns: 1.8, rough: 0.95, key: 'pants' }), vestM = texMat('acg_cloth', 0x6e7458, { rep: 34, ns: 1.0, key: 'vest' });
     const leather = texMat('acg_leather', 0x8a8070, { rep: 10, rough: 0.8, key: 'boot' }), rubber = texMat('acg_rubber', 0x777777, { rep: 10, rough: 0.7, key: 'pad' });
     const gcol = (CHAR_OPTIONS.gloves.find((g) => g[0] === L.gloves) || [])[2];
     const glove = gcol ? texMat('acg_cordura', new THREE.Color(gcol).multiplyScalar(1.6).getHex(), { rep: 48, rough: 0.9, ns: 0.7, key: 'glove' + L.gloves }) : null; if (glove) { glove.roughnessMap = null; glove.roughness = 0.88; glove.needsUpdate = true; }
     const balaM = texMat('acg_cloth', 0x3a3c40, { rep: 30, key: 'bala' });
-    const torso = L.jacket === 'raid' ? navy : L.jacket === 'parka' ? parka : shirtM;
+    const torso = L.jacket === 'raid' ? navy : L.jacket === 'parka' ? parka : L.jacket === 'ranger' ? rangerM : shirtM;
+    const GEAR = !window.OLDGEAR; const BOOTS = GEAR && !!A.models.mc_boots; const SHORTG = L.gloves === 'short' && GEAR && !!A.models.mc_gloves_s;
     // --- body + clothing shells ---
-    this.bodyBase(SKIN_MUL[L.skin] || SKIN_MUL[2], true, (window.SHOWHEAD ? (gcol ? /^(hand_|index|middle|ring|pinky|thumb)/ : null) : gcol ? /^(Head|hand_|index|middle|ring|pinky|thumb)/ : /^Head/));
-    this.shell('pants', pantsM); if (!A.models.mc_knee) this.shell('kneestrap', texMat('acg_cloth', 0x1b1c1a, { rep: 40, ns: 1.2, key: 'web' }));
-    for (const sd of ['L', 'R']) { if (A.models.mc_knee && !window.OLDKNEE) { const K = J['shin' + sd]; const kp = A.models.mc_knee.scene.clone(true); const KS = window.KS || [1.42, 1.0, 1.45]; kp.scale.set(KS[0] * (sd === 'R' ? -1 : 1), KS[1], KS[2]); kp.position.set(K.x, K.y + (window.KY ?? 0.0), K.z + (window.KZ ?? 0.005)); this.attach(kp, 'shin' + sd); } else this.attach(buildKneeCap(this.U, sd), 'shin' + sd); } this.shell('boots', leather);
-    this.shell('lace', decalMat(laces(), { rough: 0.8 }));
-    this.shell('jacket', torso); if (glove) this.shell('gloves', glove);
-    if (L.jacket !== 'parka') this.shell('vest', vestM);
+    { const hp = []; if (!window.SHOWHEAD) hp.push('Head'); if (gcol) hp.push('hand_', 'index', 'middle', 'ring', 'pinky', 'thumb'); if (BOOTS) hp.push('foot_', 'ball_'); this.bodyBase(SKIN_MUL[L.skin] || SKIN_MUL[2], true, hp.length ? new RegExp('^(' + hp.join('|') + ')') : null); }
+    if (GEAR && A.models.mc_pants) this.wearGLB('mc_pants', 0.003, 'pants', (m) => { m.color.setScalar(1.45); return m; }, BOOTS ? 'mc_boots' : null); else this.shell('pants', pantsM); if (!A.models.mc_knee) this.shell('kneestrap', texMat('acg_cloth', 0x1b1c1a, { rep: 40, ns: 1.2, key: 'web' }));
+    for (const sd of ['L', 'R']) { if (A.models.mc_knee && !window.OLDKNEE) { const K = J['shin' + sd]; const kp = A.models.mc_knee.scene.clone(true); const KS = window.KS || [1.42, 1.0, 1.45]; kp.scale.set(KS[0] * (sd === 'R' ? -1 : 1), KS[1], KS[2]); kp.position.set(K.x, K.y + (window.KY ?? 0.0), K.z + (window.KZ ?? 0.005)); this.attach(kp, 'shin' + sd); } else this.attach(buildKneeCap(this.U, sd), 'shin' + sd); } if (BOOTS) this.wearGLB('mc_boots', 0.006, 'boots', (m) => { m.roughness = Math.max(m.roughness, 0.55); return m; }); else { this.shell('boots', leather); this.shell('lace', decalMat(laces(), { rough: 0.8 })); }
+    this.shell('jacket', torso); if (SHORTG) this.wearGLB('mc_gloves_s', 0.0015, 'gloves_s'); else if (glove) this.shell('gloves', glove);
+    const MCV = GEAR && L.jacket !== 'parka' && !!A.models.mc_vest; if (MCV) this.wearGLB('mc_vest', 0.017, 'vest', (m) => { m.color.set(0x5f6553); m.roughness = 0.92; m.metalness = 0; return m; }); else if (L.jacket !== 'parka') this.shell('vest', vestM);
     this.shell('belt', texMat('acg_leather', 0x18120e, { rep: 6, rough: 0.55, key: 'belt' }));
     if (!window.OLDMASK && A.models.mc_mask) this.shell('balaneck', balaM); else this.shell('bala', balaM);
     this.shell('cuff', torso); this.attach(buildCollar(this.U, torso), 'spine003');
     // --- gas mask: rubber hood + moulded faceblank grown from the face (closed, no cut edges) ---
     const head = R['head']; const hc = new THREE.Vector3(head.x, head.y + 0.105, head.z + 0.03);
     const rubberM = texMat('acg_rubber', 0x2a2a2a, { rep: 14, rough: 0.86, ns: 0.6, key: 'maskrub' });
-    this._fastTab = null; const MCM = !window.OLDMASK && A.models.mc_mask; if (MCM) { const mm = buildGP(this.U, L); mm.updateMatrixWorld(true); { const f = mm.userData.fit; const hm = []; mm.traverse((o) => { if (o.userData.gpHood) hm.push(o); }); const C = new THREE.Vector3(f.hcx, head.y + 0.104, f.hcz); this._fastTab = hoodTable(hm, C); this._fastBrow = f.lensTop + (window.HBROW ?? 0.012) - C.y; } this.attach(mm, 'head'); mm.traverse((o) => { if (o.userData.gpHood) o.receiveShadow = false; }); this.gpMask = mm; }
-    if (!MCM) this.shell('maskface', rubberM);
+    this._fastTab = null; const HOOD = L.mask === 'hood' && !!A.models.mc_gp5; const MCM = !HOOD && !window.OLDMASK && A.models.mc_mask; if (HOOD) this.wearGLB('mc_gp5', 0.0045, 'gp5', (m) => { m.color.set(0x5a5f5e); m.roughness = 0.8; return m; }); if (MCM) { const mm = buildGP(this.U, L); mm.updateMatrixWorld(true); { const f = mm.userData.fit; const hm = []; mm.traverse((o) => { if (o.userData.gpHood) hm.push(o); }); const C = new THREE.Vector3(f.hcx, head.y + 0.104, f.hcz); this._fastTab = hoodTable(hm, C); this._fastBrow = f.lensTop + (window.HBROW ?? 0.012) - C.y; } this.attach(mm, 'head'); mm.traverse((o) => { if (o.userData.gpHood) o.receiveShadow = false; }); this.gpMask = mm; }
+    if (!MCM && !HOOD) this.shell('maskface', rubberM);
     const fcol = new THREE.Color((CHAR_OPTIONS.filter.find((f) => f[0] === L.filter) || [0, 0, '#1b1c1d'])[2]);
     const fmat = new THREE.MeshStandardMaterial({ color: fcol, roughness: 0.5, metalness: 0.45 }); const lens = glassMat();
     const darkM = new THREE.MeshStandardMaterial({ color: 0x0c0c0c, roughness: 0.45, metalness: 0.5 });
@@ -123,7 +130,7 @@ export class Human {
       if (!best) best = new THREE.Vector3(x, y, head.z + 0.09); else { best.x = x; best.y = y; } return { p: best, n: c ? n.normalize() : new THREE.Vector3(0, 0, 1) }; };
     const onFace = (obj, x, y, lift = 0, tilt = 0, nrm = null) => { const sp = surf(x, y); if (nrm) sp.n.copy(nrm).normalize(); if (window.DBGF) console.warn('face', x, y, sp.p.toArray().map((a) => a.toFixed(3)).join(','), sp.n.toArray().map((a) => a.toFixed(2)).join(',')); obj.position.copy(sp.p).addScaledVector(sp.n, lift); obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sp.n); if (tilt) obj.rotateX(tilt); this.attach(obj, 'head'); return obj; };
     const ey = head.y + 0.094;
-    if (!MCM) {
+    if (!MCM && !HOOD) {
     if (L.mask === 'full') { const v = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 12, -Math.PI * 0.27, Math.PI * 0.54, Math.PI * 0.4, Math.PI * 0.2), lens); const vg = new THREE.Group(); v.position.z = -0.1; vg.add(v); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.0045, 6, 40, Math.PI * 0.56), rubberM); rim.rotation.z = Math.PI * 0.22; vg.add(rim); onFace(vg, 0, ey, 0.004); rim.visible = false; }
     else for (const sx of [-1, 1]) { const lg = new THREE.Group(); const glass = new THREE.Mesh(new THREE.SphereGeometry(0.065, 28, 8, 0, Math.PI * 2, 0, 0.43), lens); glass.rotation.x = Math.PI / 2; glass.position.z = -0.065 * Math.cos(0.43) + 0.001; lg.add(glass);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0275, 0.0042, 10, 32), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.35, metalness: 0.7 })); lg.add(rim); const seal = new THREE.Mesh(new THREE.TorusGeometry(0.0315, 0.005, 8, 32), rubberM); seal.position.z = -0.004; lg.add(seal); onFace(lg, sx * 0.037, ey - 0.002, -0.002, 0, new THREE.Vector3(sx * 0.32, 0.02, 0.95)); }
@@ -156,7 +163,9 @@ export class Human {
     // --- headgear: FBI ball cap grown from the GP-5 hood surface (or bare hood) ---
     if (L.head === 'cap' && this._fastTab) { const cg = buildCap(this._fastTab, { brow: this._fastBrow + (L.mask === 'full' ? 0.016 : 0) }); this.attach(cg, 'head'); this.cap = cg; }
     // --- torso gear: plate-carrier pouches, FBI patches, radio, holster ---
-    const s3 = J.spine003; const fz = s3.z + 0.15 + 0.035, bz = s3.z - 0.155 - 0.045;
+    const s3 = J.spine003; let fz = s3.z + 0.15 + 0.035, bz = s3.z - 0.155 - 0.045;
+    if (MCV) { /* patches sit on the MyChief carrier's real surface */ const vg0 = gearGeo(this.U, 'mc_vest', 0.017); let f = -9, b = 9; for (const { geo } of vg0) { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+        if (Math.abs(x + 0.065) < 0.05 && Math.abs(y - (s3.y + 0.06)) < 0.03) f = Math.max(f, z); if (Math.abs(x) < 0.1 && Math.abs(y - (s3.y - 0.02)) < 0.05) b = Math.min(b, z); } } if (f > -9) fz = f + 0.001; if (b < 9) bz = b - 0.001; }
     const pm = decalMat(printTex('FBI'), { rough: 0.6 });
     if (L.jacket !== 'parka') {
       const vg = new THREE.Group(); const pouchM = vestM;
@@ -165,6 +174,7 @@ export class Human {
       // radio rides in the third front pouch (flush with the pouch row), short stub antenna
       const rad = new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.12, 0.036, 2, 0.006), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5 })); rad.position.set(0.08, s3.y - 0.14, fz + 0.012); const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.005, 0.06, 6), rad.material); ant.position.set(0.095, s3.y - 0.05, fz + 0.012); const rp = pouch(0.07, 0.07, 0.044); rp.position.set(0.08, s3.y - 0.17, fz + 0.012); vg.add(rad, ant, rp);
       const patchF = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.058), pm); patchF.position.set(-0.065, s3.y + 0.06, fz + 0.002); const patchB = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.13), pm); patchB.position.set(0, s3.y - 0.02, bz - 0.002); patchB.rotation.y = Math.PI; vg.add(patchF, patchB);
+      if (MCV) for (const c of vg.children) if (c !== patchF && c !== patchB) c.visible = false; /* the carrier model has its own pouches + radio pouch; keep the mag-pouch anchor for the reload reach */
       this.attach(vg, 'spine003');
     }
     if (L.jacket === 'raid' || L.jacket === 'parka') { const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.03), pm); sl.position.set(-(Math.abs(J.upper_armL.x) + 0.08), J.upper_armL.y + 0.065, J.upper_armL.z); sl.rotation.x = -Math.PI / 2; sl.rotation.z = Math.PI; this.attach(sl, 'upper_armR'); }

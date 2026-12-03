@@ -159,12 +159,13 @@ export class Player {
       if (lh) { const pt = new THREE.Vector3(lh.x, lh.y, (Math.random() - 0.5) * 0.4); if (p < 3) { fx.spark(pt, lh.nx, lh.ny, lh.mat); SFX.impact(lh.x, lh.y, lh.mat); } if (p === 0 && Math.random() < 0.5) fx.tracer(mz, pt); }
     }
     // casing ejection (pump guns eject on the pump stroke)
-    if (!W.shell) this.eject(); else this.pumpT = 0.0001;
+    if (W.cyl && this.gun.model.parts.cylSpin) { const sp = this.gun.model.parts.cylSpin; sp.userData.target = (sp.userData.target || 0) + Math.PI / 3; }
+    if (W.noEject) { /* revolver / break-action: hulls stay in the gun until the reload */ } else if (!W.shell) this.eject(); else this.pumpT = 0.0001;
     ctx.alert && ctx.alert(this.x, this.y, 28);
   }
   eject() { const m = this.gun.model, W = this.gun.W; const ep = m.group.localToWorld(m.eject.clone()); const up = new THREE.Vector3(-this.aimDir.y, this.aimDir.x, 0).multiplyScalar(this.facing);
     fx.casing(ep, new THREE.Vector3(up.x * 1.5 - this.aimDir.x * 1.2, 2.2 + Math.random(), (this.facing > 0 ? 1 : -1) * (0.6 + Math.random() * 0.6)), W.casing); }
-  startReload() { const g = this.gun; this.reload = { t: 0, empty: g.mag === 0, shells: 0, phase: 0, stop: false }; if (!g.W.shell) { SFX.magOut(this.x, this.y + 1.2); } else if (g.W.bolt) SFX.bolt(this.x, this.y + 1.2); }
+  startReload() { const g = this.gun; this.reload = { t: 0, empty: g.mag === 0, shells: 0, phase: 0, stop: false, spent: g.W.mag - g.mag }; if (g.W.cyl || g.W.brk) { /* foley is timed in tickReload */ } else if (g.W.smgFx) SFX.smgOut(this.x, this.y + 1.2); else if (!g.W.shell) { SFX.magOut(this.x, this.y + 1.2); } else if (g.W.bolt) SFX.bolt(this.x, this.y + 1.2); }
   tickReload(dt) {
     const r = this.reload, g = this.gun, W = g.W; r.t += dt; if (window.RT_FREEZE !== undefined) r.t = window.RT_FREEZE * (W.shell ? W.reload : W.reload + (r.empty ? W.rack : 0)); const m = g.model;
     if (W.shell) {
@@ -174,10 +175,19 @@ export class Player {
       if (r.pumping) { r.pt = (r.pt || 0) + dt; if (r.pt > 0.12 && !r.pumped) { r.pumped = true; (W.bolt ? SFX.bolt : SFX.pump).call(SFX, this.x, this.y + 1.2); } if (r.pt > W.pump) this.reload = null; }
       return;
     }
+    if (W.cyl || W.brk) { // revolver: swing out, punch the ejector (all hulls fall), reload, close · double-barrel: break, hulls pop out, two shells, snap shut
+      const k = r.t / W.reload, X = this.x, Y = this.y + 1.2;
+      if (!r.opened && k > 0.04) { r.opened = true; (W.cyl ? SFX.revOpen : SFX.brkOpen).call(SFX, X, Y); }
+      if (!r.ejected && k > (W.cyl ? 0.2 : 0.18)) { r.ejected = true; if (W.cyl) SFX.revEject(X, Y); const n = Math.max(W.cyl ? 1 : 0, r.spent); const ep = m.group.localToWorld(m.eject.clone());
+        for (let i = 0; i < n; i++) setTimeout(() => fx.casing(ep.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.02, 0, (Math.random() - 0.5) * 0.02)), new THREE.Vector3((Math.random() - 0.5) * 0.4, W.cyl ? -0.6 - Math.random() * 0.5 : 1.4 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4 + (W.brk ? -0.5 * this.facing : 0)), W.casing), i * (W.cyl ? 35 : 60)); }
+      if (!r.loaded && k > (W.cyl ? 0.52 : 0.45)) { r.loaded = true; if (W.cyl) SFX.revLoad(X, Y); else { SFX.shellIn(X, Y); setTimeout(() => SFX.shellIn(X, Y), 380); } const need = W.mag - g.mag; const take = Math.min(need, g.reserve); g.mag += take; g.reserve -= take; }
+      if (!r.closed && k > 0.85) { r.closed = true; (W.cyl ? SFX.revShut : SFX.brkClose).call(SFX, X, Y); }
+      if (k >= 1) this.reload = null; return;
+    }
     const dur = W.reload + (r.empty ? W.rack : 0); const k = r.t / dur;
     if (k > 0.18 && !r.dropped) { r.dropped = true; if (m.parts.mag) { const wp = m.parts.mag.getWorldPosition(new THREE.Vector3()); m.parts.mag.visible = false; const mm = m.parts.mag.clone(); mm.visible = true; mm.scale.copy(m.parts.mag.getWorldScale(new THREE.Vector3())); fx.mag(wp, new THREE.Vector3(this.vx * 0.5, -0.5, 0.2 * this.facing), mm); } }
-    if (k > 0.62 && !r.inserted) { r.inserted = true; if (m.parts.mag) m.parts.mag.visible = true; SFX.magIn(this.x, this.y + 1.2); const need = W.mag - g.mag; const take = Math.min(need, g.reserve); g.mag += take; g.reserve -= take; }
-    if (r.empty && k > 0.86 && !r.racked) { r.racked = true; SFX.slide(this.x, this.y + 1.2); }
+    if (k > 0.62 && !r.inserted) { r.inserted = true; if (m.parts.mag) m.parts.mag.visible = true; (W.smgFx ? SFX.smgIn : SFX.magIn).call(SFX, this.x, this.y + 1.2); const need = W.mag - g.mag; const take = Math.min(need, g.reserve); g.mag += take; g.reserve -= take; }
+    if (r.empty && k > 0.86 && !r.racked) { r.racked = true; (W.smgFx ? SFX.smgBolt : SFX.slide).call(SFX, this.x, this.y + 1.2); }
     if (k >= 1) this.reload = null;
   }
   gadgetInput(dt, ctx) {
@@ -240,6 +250,9 @@ export class Player {
     m.group.position.copy(m.grip).negate(); m.group.updateMatrixWorld(true);
     // slide / pump animation
     if (m.parts.slide) { const st = W.rate - this.cool; const cyc = this.cool > 0 ? (st < 0.022 ? st / 0.022 : Math.max(0, 1 - (st - 0.022) / 0.05)) : 0; const back = Math.max(cyc, (g.mag === 0 && !r) ? 1 : 0); const rkk = r ? r.t / (W.reload + (r.empty ? W.rack : 0)) : 0; const rk = r && r.empty && (rkk < 0.86 || (rkk > 0.88 && rkk < 0.93)) ? 1 : 0; m.parts.slide.position.x = m.parts.slide.userData.x0 - Math.max(back, rk) * 0.03; }
+    { const rr = this.reload && (W.cyl || W.brk) ? this.reload.t / W.reload : -1; const swk = rr < 0 ? 0 : rr < 0.12 ? rr / 0.12 : rr < 0.8 ? 1 : rr < 0.9 ? 1 - (rr - 0.8) / 0.1 : 0; const ease = swk * swk * (3 - 2 * swk);
+      if (m.parts.cylSwing) m.parts.cylSwing.rotation.x = 1.2 * ease; if (m.parts.brk) m.parts.brk.rotation.z = -0.62 * ease;
+      if (m.parts.cylSpin) { const sp = m.parts.cylSpin; sp.rotation.x += ((sp.userData.target || 0) - sp.rotation.x) * Math.min(1, dt * 28); } }
     let pump = 0; if (W.shell) { if (this.pumpT) { this.pumpT += dt; const k = this.pumpT / W.pump; if (k > 0.25 && !this.pumpEj) { this.pumpEj = true; (W.bolt ? SFX.bolt : SFX.pump).call(SFX, this.x, this.y + 1.3); this.eject(); } pump = Math.sin(Math.min(1, k) * Math.PI); if (k >= 1) { this.pumpT = 0; this.pumpEj = false; } } if (r && r.pumping) pump = Math.sin(Math.min(1, (r.pt || 0) / W.pump) * Math.PI); if (W.bolt) { let open = 0; if (this.pumpT) { const k = Math.min(1, this.pumpT / W.pump); open = Math.min(smooth(k / 0.3), 1 - smooth((k - 0.62) / 0.38)); } if (r) open = r.pumping ? 1 - smooth((r.pt || 0) / W.pump) : 1; this.boltOpen = open; const lift = smooth(open / 0.3), back = smooth((open - 0.3) / 0.7); m.parts.pump.rotation.x = -lift * 1.05; m.parts.pump.position.x = m.parts.pump.userData.x0 - back * 0.075; } else m.parts.pump.position.x = m.parts.pump.userData.x0 - pump * 0.085; }
     // hands: palm-centred poses with finger curls (degrees per joint)
     const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(gr.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(gr.quaternion), side = new THREE.Vector3(0, 0, 1).applyQuaternion(gr.quaternion);

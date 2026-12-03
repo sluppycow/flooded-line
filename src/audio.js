@@ -185,6 +185,8 @@ const POOL = {
   hit: ['mc_hit01', 'mc_hit02', 'mc_hit03', 'bite'], death: ['mc_death01', 'mc_death02', 'mc_death03', 'mc_death04'],
   screech: ['fs_screech', 'scream', 'mc_screech2'], roar: ['roar', 'roar_attack'],
   stepWet: ['mc_wade1', 'mc_wade2'], mstepWet: ['mc_mstepwet1', 'mc_mstepwet2'],
+  mag44: ['fs_mag44_1', 'fs_mag44_2', 'fs_mag44_3', 'fs_mag44_4'], smg: ['ffsl_smg1', 'ffsl_smg2', 'ffsl_smg3'], dbl: ['ffsl_db1', 'ffsl_db2'],
+  revOpen: ['fs_rev_open'], revEject: ['fs_rev_eject'], revLoad: ['fs_rev_load'], revShut: ['fs_rev_shut'], brkOpen: ['fs_brk_open'], brkClose: ['fs_brk_close'], smgOut: ['fs_smg_out'], smgIn: ['fs_smg_in'], smgBolt: ['fs_smg_bolt'],
   barge: ['fd_barge1', 'fd_barge2'], doorBreak: ['fd_break1', 'fd_break2'], splinter: ['fd_splinter1', 'fd_splinter2'], stepMetal: ['fd_stepmetal1', 'fd_stepmetal2', 'fd_stepmetal3', 'fd_stepmetal4'], stepGravel: ['fd_stepgravel1', 'fd_stepgravel2', 'fd_stepgravel3', 'fd_stepgravel4'], whimper: ['fd_whimper_f', 'fd_whimper_m'], sbreath: ['fd_breath_f', 'fd_breath_m'],
   splash: ['mc_splash01', 'mc_splash02', 'mc_splash03', 'mc_splash04', 'splash'], splashS: ['mc_splashs01', 'mc_splashs02', 'mc_splashs03', 'slosh'],
 };
@@ -210,6 +212,10 @@ Object.assign(SFX, {
   gun(kind, x, y) { const sg = kind === 'shotgun'; /* real recordings (The Free Firearm Sound Library, CC0): rifle = Mosin-Nagant 7.62x54R, steel = Walther PPQ 9mm, ar = AR-15 5.56 */
     if (kind === 'rifle') { playPool('rifle', x, y, { vol: 1.0, rate: 1, wet: 1.4, off: 0 }); return; }
     if (kind === 'ar') { playPool('ar', x, y, { vol: 0.95, rate: 1, wet: 1.3, off: 0 }); return; }
+    /* v7: mag44 = .357 Magnum revolver (freesound CC0, pitched down 8%), smg = Carl Gustav m/45 9mm SMG (FFSL), dbl = Winchester Model 12 12ga (FFSL) */
+    if (kind === 'mag44') { playPool('mag44', x, y, { vol: 1.05, rate: 1, wet: 1.45, off: 0 }); return; }
+    if (kind === 'smg') { playPool('smg', x, y, { vol: 0.85, rate: 1, wet: 1.2, off: 0, dur: 0.6 }); return; }
+    if (kind === 'dbl') { playPool('dbl', x, y, { vol: 1.05, rate: 1, wet: 1.4, off: 0 }); return; }
     if (kind === 'steel') { playPool('steel', x, y, { vol: 0.95, rate: 1, wet: 1.25, off: 0 }); return; }
     playPool(sg ? 'shotgun' : 'pistol', x, y, { vol: sg ? 1.0 : 0.9, rate: 1, wet: 1.25 }); },
   bolt(x, y) { playPool('slide', x, y, { vol: 0.9, wet: 0.3, rate: 0.62, dur: 0.45 }); setTimeout(() => playPool('pump', x, y, { vol: 0.6, wet: 0.3, rate: 1.5, dur: 0.3 }), 230); },
@@ -289,4 +295,10 @@ Object.assign(SFX, {
   doorBreak(x, y) { playPool('doorBreak', x, y, { vol: 1, wet: 0.8, off: 0 }); },
   whimper(x, y, female) { play(female ? 'fd_whimper_f' : 'fd_whimper_m', x, y, { vol: 0.55, wet: 0.35 }); },
   sbreath(x, y, female) { play(female ? 'fd_breath_f' : 'fd_breath_m', x, y, { vol: 0.4, wet: 0.3, dur: 3 }); },
+});
+Object.assign(SFX, { // v7 reload foley (real recordings, freesound CC0)
+  revOpen(x, y) { playPool('revOpen', x, y, { vol: 0.9, wet: 0.25 }); }, revEject(x, y) { playPool('revEject', x, y, { vol: 0.95, wet: 0.3, dur: 1.5 }); },
+  revLoad(x, y) { playPool('revLoad', x, y, { vol: 0.9, wet: 0.25 }); }, revShut(x, y) { playPool('revShut', x, y, { vol: 1, wet: 0.3 }); },
+  brkOpen(x, y) { playPool('brkOpen', x, y, { vol: 0.95, wet: 0.3 }); }, brkClose(x, y) { playPool('brkClose', x, y, { vol: 1, wet: 0.3 }); },
+  smgOut(x, y) { playPool('smgOut', x, y, { vol: 0.85, wet: 0.25 }); }, smgIn(x, y) { playPool('smgIn', x, y, { vol: 0.95, wet: 0.25 }); }, smgBolt(x, y) { playPool('smgBolt', x, y, { vol: 0.95, wet: 0.3 }); },
 });
