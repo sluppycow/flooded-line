@@ -13,7 +13,7 @@ and escort them through the tunnels to the FEMA shelter at **Ferris Ave — the 
 - Walk, run, crouch, jump, climb ladders, wade, swim and interact. Pistol and pump shotgun with full reloads, slide/pump cycling,
   muzzle rise and recovery, ejected casings and shells, and no weapon clipping (the gun tips to high-ready at walls).
 - Monsters: drowned lurkers that burst out of the water, ceiling crawlers, gaunt stalkers that watch from the dark and rush you,
-  drowned-rat swarms, tunnel spiders that ambush from side passages, and the brute in the pump-station sump.
+  tunnel spiders that ambush from side passages, and the brute in the pump-station sump.
 - Radio-only story (text with recorded squelch, static and beeps — no voice), cutscenes, checkpoints, saves and an ending that counts who you saved.
 - Real recorded sound effects only (CC0 / CC-BY: The Free Firearm Sound Library, Mike Koenig, freesound.org CC0, OpenGameArt, Wikimedia Commons) through a tunnel convolution reverb.
 - Main menu with **Customize Character** (mask, filter colour, jacket, head, gloves, skin tone), Loadout and Settings (graphics quality defaults to **Low**).

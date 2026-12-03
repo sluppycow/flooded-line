@@ -40,3 +40,11 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Crawlers (ceiling + water): src/crawl.js procedural all-fours locomotion (planted hands/feet driven by distance travelled, no sliding). They only rise (animation clip) during an attack, then ease back to crawling. Water crawler half-submerged (water ~0.4-0.55 m deep there). Ceiling crawler crawls upside down on the ceiling.
 - Bug fixed: enemies.js damage line was swallowed by a // comment (enemies could not be hurt).
 - Known flaws: crawl gait only tuned visually in swiftshader; attack rise/return is a quick pose blend; hit boxes follow bones.
+
+## v3 (Dec 2)
+- AUDIO (iPhone silent): Web Audio is muted by the iPhone ring/silent switch unless the page is in a 'playback' audio session. initAudio() now starts a silent looping <audio> element + navigator.audioSession.type='playback', creates/resumes the context inside the gesture and plays a 1-sample silent buffer; every later touch/click retries until the context is 'running' (also after iOS interruptions); a 'SOUND OFF - TAP TO ENABLE' chip appears if it is not running. tools/audiocheck.cjs checks (headless Chrome): context state after a click, decoded buffers, bad HTTP responses.
+- Guard: SFX pool lookup no longer throws when a voice sample is not decoded yet (that crashed the frame loop once).
+- RATS removed: spawns, model (mc_rat.glb), sounds (mx_rat*), voice entry, credits.
+- FLOORING: water now only in 5 short zones (66-92, 130-148, 166-198, 224-244 + the haven pit); everything else is dry: concrete slabs beside the track, ballast, cracked-concrete decals, wet stains, puddles, litter, rubble, props. Surge water starts dry and still rises on the event. Lurkers moved into the water zones.
+- Menu: the T-posed monster was an enemy that was never hidden (code hid e.root, enemies use e.h.root). Fixed; menu camera moved to the dry stretch (MENU_X 214).
+- Note: v2 menu screenshots were taken in test mode by mistake (run.sh default query); replaced by v3 shots.

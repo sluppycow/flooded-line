@@ -11,7 +11,7 @@ md=["# Credits — Flooded Line","","Made for Aidyn Shippey (@sluppycow). Game c
 "- Monsters: **Drowned swimmer** (water lurker) and **Gaunt** (stalker) — “[Thin Zombie](https://opengameart.org/content/thin-zombie-awake-zombie-asset)” by **Rosswet Mobile**, **CC-BY 3.0**; re-textured, with extra CC0 Quaternius UAL animations, by MyChief.",
 "- Main monster (**Tall Gaunt**): based on “[Thin Zombie](https://opengameart.org/content/thin-zombie-awake-zombie-asset)” by **Rosswet Mobile**, **CC-BY 3.0**; modified, re-textured and re-animated (incl. CC0 Quaternius UAL animations) by MyChief. Its sounds are processed from: “[Monster or beast sounds](https://opengameart.org/content/monster-or-beast-sounds)” by pauliuw (CC0); “[Horror Sound Effects Library](https://opengameart.org/content/horror-sound-effects-library)” by Little Robot Sound Factory (www.littlerobotsoundfactory.com), **CC-BY 3.0**; “[Goblin Breathing](https://opengameart.org/content/goblin-breathing)” by spookymodem, **CC-BY 3.0**; “[Ghost Breath](https://opengameart.org/content/ghost-breath)” by qubodup (CC0); “[Scary Monster](https://opengameart.org/content/scary-monster)” by copyc4t, **CC-BY 3.0**; “[Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)” by Fantozzi (CC0); water step sounds from Yo Frankie! (Blender Foundation), uploaded by Lamoot, **CC-BY 3.0**.",
 "- The brute, ceiling crawler and survivors are built in-game on Quaternius UBC/UAL bodies (CC0). (MyChief's CC0 *Giant Mutant* brute was evaluated in-game and not used.)",
-"- Animated **rat** and **giant spider** — Quaternius via [poly.pizza](https://poly.pizza), CC0 1.0.",
+"- Animated **giant spider** — Quaternius via [poly.pizza](https://poly.pizza), CC0 1.0.",
 "- Textures *mychief-subway-tile-wet, concrete-grimy, rust-steel, rusty-plate, floor-wet* (Poly Haven bases, CC0), *catwalk-grate* (ambientCG MetalWalkway008 by Lennart Demes, CC0), *water-murky* (procedural, CC0).","",
 "## Poly Haven models (CC0 1.0) — https://polyhaven.com"]
 for n,slug,a in PH_MODELS: md.append(f"- [{n}](https://polyhaven.com/a/{slug})"+(f" — {a}" if a else ""))
@@ -29,7 +29,6 @@ md+=["","### Monster voice sets (freesound.org, CC0 1.0)","Each monster has its 
 "| Gaunt (stalker) | zombie moans / groans | dragging shuffle + low groan | MyChief attack snarls |",
 "| Ceiling crawler | tongue-clicks | fast clicks + chitter | high screech |",
 "| Giant spider | insect chittering | rapid chitter | hiss + chitter burst |",
-"| Rats | squeaks | chattering squeaks | squeal |",
 "| Brute | deep growls | slow growl + heavy stomp | roars + deep growl |",""]
 for s_ in json.load(open('assets/sfx/sources_monsters.json')): md.append(f"- `{s_['key']}` — “{s_['title']}” by **{s_['user']}** — [freesound #{s_['id']}]({s_['url']}) — {s_['license'].replace('Creative Commons 0','CC0 1.0')}")
 open('CREDITS.md','w').write("\n".join(md)+"\n")

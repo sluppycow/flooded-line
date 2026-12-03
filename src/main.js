@@ -4,7 +4,7 @@ import { buildLevel, L, waterAt, groundAt } from './level.js';
 import * as CT from './ctex.js';
 import { initRender, R, updateLights, setFlashlight, render, resize, initReflect } from './render.js';
 import { initInput, In, consume, clearPressed, applyTouchStyle } from './input.js';
-import { initAudio, updateAudio, AU } from './audio.js';
+import { initAudio, updateAudio, AU, audioState } from './audio.js';
 import { initFX, updateFX, fx } from './fx.js';
 import { Player } from './player.js';
 import { settings } from './save.js';
@@ -27,6 +27,8 @@ async function boot() {
   else { $('splashGo').classList.remove('hidden'); $('bootHint').textContent = In.phone ? 'Landscape · headphones recommended' : 'Headphones recommended';
     const go = () => { initAudio(); $('boot').classList.add('hidden'); game.toMenu(); };
     $('splashGo').addEventListener('click', go, { once: true }); }
+  // 'tap to enable sound' chip: shown only while the audio context is not running (iOS interruption / silent unlock failure)
+  if (!q.get('test')) { const chip = document.createElement('button'); chip.id = 'soundTap'; chip.textContent = 'SOUND OFF \u2014 TAP TO ENABLE'; chip.style.cssText = 'position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99999;display:none;padding:10px 16px;background:#14100c;color:#e3a45a;border:1px solid #e3a45a;font:600 12px/1 monospace;letter-spacing:.14em;border-radius:3px'; document.body.appendChild(chip); chip.addEventListener('click', () => initAudio()); setInterval(() => { const st = audioState(); chip.style.display = (!$('boot').classList.contains('hidden') || st === 'running') ? 'none' : 'block'; }, 700); }
   let last = performance.now();
   const loop = (t) => { const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)) * (window.TS ?? 1); last = t; game.frame(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);

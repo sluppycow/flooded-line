@@ -1,4 +1,4 @@
-// Non-human creatures from the MyChief pack: drowned-rat swarms and the tunnel spider.
+// Non-human creatures from the MyChief pack: the tunnel spider.
 // Skinned GLBs (own Walk/Run/Attack/Death clips), re-skinned with a wet mottled creature material and smoothed normals.
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -8,7 +8,7 @@ const groundAt = (x, y, t) => groundAt0(x, y, t, true);
 import { SFX } from './audio.js';
 import { fx } from './fx.js';
 import * as CT from './ctex.js';
-const BST = { rat: { hp: 14, speed: 1.5, dmg: 5, reach: 0.55, r: 0.18, scale: 2.4, model: 'mc_rat' }, spider: { hp: 150, speed: 1.0, dmg: 16, reach: 1.1, r: 0.42, scale: 1.35, model: 'mc_spider' } };
+const BST = { spider: { hp: 150, speed: 1.0, dmg: 16, reach: 1.1, r: 0.42, scale: 1.35, model: 'mc_spider' } };
 const smoothCache = new Map();
 // smooth the faceted low-poly normals: average face normals over vertices sharing a position (keeps skinning attributes untouched)
 function smooth(geo) { if (smoothCache.has(geo)) return smoothCache.get(geo); const g = geo.clone(); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; const acc = new Map();
@@ -18,8 +18,7 @@ function smooth(geo) { if (smoothCache.has(geo)) return smoothCache.get(geo); co
 let mats = null;
 function beastMats() {
   if (mats) return mats; const sk = CT.skinTex('crawler'); const t = sk.clone(); t.repeat.set(4, 4); t.needsUpdate = true;
-  mats = { rat: new THREE.MeshPhysicalMaterial({ color: 0x6a625a, map: t, roughness: 0.55, clearcoat: 0.5, clearcoatRoughness: 0.4, sheen: 0.6, sheenColor: new THREE.Color(0x30302c) }),
-    ratPink: new THREE.MeshPhysicalMaterial({ color: 0x8a6660, roughness: 0.4, clearcoat: 0.7 }),
+  mats = {
     spider: new THREE.MeshPhysicalMaterial({ color: 0x4a443c, map: t, roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.25 }),
     eye: new THREE.MeshStandardMaterial({ color: 0x3a0806, roughness: 0.1, emissive: 0x2a0400 }) };
   return mats;

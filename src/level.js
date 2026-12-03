@@ -163,7 +163,7 @@ function floaters() {
     else { const nm = kind; const o = prop(nm, 0, 0, 0, nm === 'plastic_crate_03' ? 1.25 : nm === 'cardboard_box_01' ? 1.5 : 1.15, mr() * 0.5 - 0.25); o.removeFromParent(); const bb = new THREE.Box3().setFromObject(o); o.position.y = -bb.max.y; o.position.x = -(bb.max.x + bb.min.x) / 2; o.position.z = -(bb.max.z + bb.min.z) / 2; w = Math.max(0.9, bb.max.x - bb.min.x); grp.add(o); grp.position.set(x, top, z); }
     grp.rotation.y = (mr() - 0.5) * 0.35; G.add(grp); add(grp, x - w / 2 + 0.05, x + w / 2 - 0.05, wy, top, mr() * 6.28); return w; };
   const kinds = ['pallet', 'pallet', 'wooden_crate_01', 'plastic_crate_03', 'door', 'foam', 'cardboard_box_01', 'pallet'];
-  for (const [xa, xb] of [[49.5, 100.5], [130, 150], [153, 166.5], [185.5, 206], [209, 247], [253, 285]]) { const wy = waterAt(xa + 1) || 0.5; let x = xa + 1.2; while (x < xb - 1) { const w = mk(kinds[Math.floor(mr() * kinds.length)], x, wy); x += w + 0.55 + mr() * 0.75; } }
+  for (const [xa, xb] of [[67, 91.5], [131, 147.5], [167, 197.5], [225, 243.5], [253, 285]]) { const wy = waterAt(xa + 1) || 0.5; let x = xa + 1.2; while (x < xb - 1) { const w = mk(kinds[Math.floor(mr() * kinds.length)], x, wy); x += w + 0.55 + mr() * 0.75; } }
 }
 export function updateBobs(t) { if (!L.bobs) return; for (const b of L.bobs) { const dy = Math.sin(t * 0.9 + b.ph) * 0.028 + Math.sin(t * 1.7 + b.ph * 2) * 0.01; b.s.y0 = b.s.y1 = b.base + dy; b.obj.position.y = b.base + dy; b.obj.rotation.z = Math.sin(t * 0.7 + b.ph) * 0.012; } }
 let T1cG = 5.6, my_G = 3.6; let ms = 12345; const mr = () => (ms = (ms * 16807) % 2147483647) / 2147483647;
@@ -286,6 +286,24 @@ function mess() {
   // blood (dried smears / drag marks; wall smears with a handprint) near the encounters
   for (const [x, y, z, w, n] of [[15.2, 1.1, -1.4, 2.4, 0], [33.5, 1.1, -0.6, 2.8, 2], [47.8, 0.96, -3.2, 2.2, 4], [65.5, 0.96, -3.1, 2.6, 1], [86.2, 0.96, -3.1, 2.4, 3], [108.2, 1.055, 0.2, 2.6, 0], [121.7, 1.055, -0.5, 2.4, 2], [176.5, 3.6, 0.1, 2.6, 1], [214.5, 0.96, -3.1, 2.4, 0], [238.8, 0.96, -3.0, 2.6, 2]]) floorBlood(x, y, z, w, n);
   for (const [x, y, w, n] of [[19.6, 1.9, 1.5, 1], [43.0, 2.2, 1.4, 3], [57.4, 1.9, 1.5, 5], [90.6, 1.8, 1.4, 1], [126.2, 2.1, 1.4, 3], [182.5, 4.7, 1.5, 5], [229.8, 1.8, 1.4, 1]]) wallBlood(x, y, w, n);
+  // ---- PASS 4 (v3): FLOORING. Most of the level is dry, solid floor: cracked concrete / tile, ballast, wet patches, puddles, grime, debris.
+  const floorDecal = (tex, x, y, z, w, d) => { const m = decal(tex, x, y + 0.006, z, w, d, { rx: -Math.PI / 2, rough: 0.8 }); m.rotation.z = mr() * 6.28; return m; };
+  const dryFloor = (xa, xb, y, o = {}) => {
+    const len = xb - xa; const zA = o.zA ?? -3.0, zB = o.zB ?? 2.0;
+    if (o.slab) { box(xa, xb, y - 0.02, y + 0.045, ZB, -1.75, M.dirtyConc, 2); box(xa, xb, y - 0.02, y + 0.045, 1.55, ZF + 1.0, M.dirtyConc, 2); }
+    for (let x = xa + 1; x < xb - 0.5; x += 2.2 + mr() * 2.2) { const z = o.slab ? (mr() < 0.6 ? -3.4 + mr() * 1.5 : 1.7 + mr() * 1.6) : zA + mr() * (zB - zA); floorDecal(CT.cracks(Math.floor(mr() * 6)), x, y + (o.slab ? 0.045 : 0), z, 2.2 + mr() * 2.2, 2.2 + mr() * 1.8); }
+    for (let x = xa + 0.5; x < xb - 1; x += 3.5 + mr() * 3.5) stainF(x, y, zA + mr() * (zB - zA), 2.4 + mr() * 3.2, 1.4 + mr() * 1.8, Math.floor(mr() * 5));
+    for (let x = xa + 1.5; x < xb - 1.5; x += (o.puddleGap ?? 5.5) + mr() * 5) puddle(x, y, zA + 0.3 + mr() * (zB - zA - 0.6), 1.3 + mr() * 2.4, 0.8 + mr() * 1.3, Math.floor(mr() * 4));
+    litter(xa, xb, y, zA, zB, Math.round(len * 7)); shards(xa, xb, y, zA, zB, Math.round(len * 1.6), o.shard || M.rough);
+    for (let x = xa + 1; x < xb - 1; x += 2.6 + mr() * 3.2) rubble(x, y, zA + 0.4 + mr() * (zB - zA - 0.8), 0.3 + mr() * 0.5, 9, 0.07);
+    const props = o.props || ['can_rusted', 'plastic_bottle_gallon', 'trashbag', 'cardboard_box_01', 'rubber_boots'];
+    heap(xa + 0.5, xb - 0.5, y, -1.2, 1.0, Math.round(len * 0.7), props);
+    for (let x = xa + 2; x < xb - 2; x += 5 + mr() * 5) { if (x > 207 && x < 222) continue; /* keep the menu backdrop camera clear */ const k = ['Barrel_01', 'wooden_crate_01', 'plastic_crate_03', 'old_tyre', 'cement_bag', 'metal_trash_can'][Math.floor(mr() * 6)]; propR(k, x, y, -3.0 + mr() * 1.2, k === 'Barrel_01' ? 1 : 1.15, (mr() - 0.5) * 0.3, mr() * 6.28, (mr() - 0.5) * 0.2); }
+    for (let x = xa + 3; x < xb - 3; x += 7 + mr() * 6) floorBlood(x, y, -1.8 + mr() * 2.4, 1.4 + mr(), Math.floor(mr() * 6));
+  };
+  /* platforms */ dryFloor(4, 45.5, 1.1, { zA: -2.9, zB: 1.7, shard: M.tileWall, puddleGap: 7 }); dryFloor(252.5, 285, 1.1, { zA: -2.9, zB: 1.7, shard: M.tileWall, puddleGap: 7 });
+  /* dry track-bed stretches (gravel floor at y=0) */ for (const [a, b] of [[49.6, 66], [92, 101], [101, 105.5], [129, 130], [148, 151], [198, 207], [207, 224], [244, 249.5]]) dryFloor(a, b, 0.0, { puddleGap: 4.5, slab: true });
+  /* pump station concrete floor */ dryFloor(151, 166, 0.0, { puddleGap: 4, slab: true });
   // ---- tunnels: heaps on the track bed / flotsam / walkway clutter
   heap(48, 100, 0.0, -2.8, 2.6, 22, null, 0.5); heap(48, 100, 0.96, ZB + 0.05, ZB + 0.75, 14); litter(47, 101, 0.5, ZB + 0.6, 2.8, 150, true);
   heap(102, 150, 0.0, -2.8, 2.8, 14, null, 0.45); heap(130, 150, 0.96, ZB + 0.05, ZB + 0.75, 5); litter(101, 151, 0.45, ZB + 0.6, 2.8, 90, true); heap(106, 126, 1.05, -1.0, 1.0, 12, ['trashbag', 'vintage_suitcase', 'rubber_boots', 'cardboard_box_01', 'plastic_bottle_gallon']);
@@ -380,7 +398,7 @@ export function buildLevel(scene, quality) {
   wall(74, -2.4, 2.25, { deep: true, mat: 'concrete' }); wall(90, -2.4, 2.25, { deep: true, mat: 'concrete' });
   L.deeps.push({ x0: 74, x1: 90 });
   ceil(46, 101, T1c - 0.3);
-  water(47, 101, 0.5);
+  water(66, 92, 0.5); /* v3: deep water only in a few short crawler zones */
   foreground(46, 101, { step: 8.5, off: 4, top: T1c });
   // catwalk at 3.2 (grating + rails + hangers), ladders at 71.5 and 92.4
   const cw = 3.2; box(70.6, 93.4, cw - 0.06, cw, -0.55, 0.55, M.grate, 1.2); for (const rz of [-0.55, 0.55]) { box(70.6, 93.4, cw + 1.0, cw + 1.05, rz - 0.025, rz + 0.025, M.steel, 1); box(70.6, 93.4, cw + 0.5, cw + 0.53, rz - 0.015, rz + 0.015, M.steel, 1); }
@@ -392,7 +410,7 @@ export function buildLevel(scene, quality) {
   decal(CT.textPanel(['DANGER', '~DEEP WATER — WASHOUT'], { w: 512, h: 220, bg: '#f2c22c', fg: '#111', border: '#111', stripe: true }), 72.6, 1.7, ZB + 0.03, 1.2, 0.52);
   for (const [x, f] of [[52, 0], [60, 0.5], [68, 0], [78, 0.3], [86, 0], [96, 0.7]]) { const l = bulb(x, T1c - 0.3, -0.8, { i: 5.5, dist: 8, flicker: f }); }
   fluo(82, cw + 1.9, 0, { i: 4, dist: 6, flicker: 0.9 });
-  crossPassage(57, 0.9, { water: 0.5 }); crossPassage(98.5, 0.9, { sig: 0x22ff66, water: 0.5 });
+  crossPassage(57, 0.9); crossPassage(98.5, 0.9, { sig: 0x22ff66 });
   [[63, 4], [88, 5]].forEach(([x, n]) => decal(CT.graffiti(n), x, 2.4, ZB + 0.03, 2.6, 1.3));
   prop('Barrel_01', 64.5, -0.25, 1.2, 1, 0.5); prop('Barrel_01', 66.2, 0, -1.8, 1, 1.2);
   box(65.2, 66.6, 0, 0.75, -0.5, 0.5, M.ply, 1); surf(65.2, 66.6, 0.75, 0.75, 'wood', { oneWay: true });
@@ -402,7 +420,7 @@ export function buildLevel(scene, quality) {
 
   // ===== Tunnel 2 x 101..151 with derailed train car 108.5..126.5 =====
   tunnelShell(101, 151, 4.9); trackBed(101, 151); surf(101, 105.5, 0, 0, 'gravel', { solidBelow: true }); surf(129, 151, 0, 0, 'gravel', { solidBelow: true }); ceil(101, 151, 4.6);
-  water(101, 108.6, 0.42); water(126.4, 151, 0.45);
+  water(130, 148, 0.45);
   foreground(101, 151, { step: 9, off: 5, top: 4.9, skip: (x) => x > 107 && x < 128 });
   buildTrainCar(108.5, 126.5);
   surf(105.5, 108.5, 0, 1.05, 'metal', { solidBelow: true }); surf(108.5, 126.5, 1.05, 1.05, 'rubber', { solidBelow: true }); surf(126.5, 129, 1.05, 0, 'metal', { solidBelow: true }); ceil(108.5, 126.5, 3.25);
@@ -418,7 +436,7 @@ export function buildLevel(scene, quality) {
   box(167.6, 168, -3.4, 0, ZB, ZF, M.dirtyConc, 2); box(184, 184.4, -3.4, 0, ZB, ZF, M.dirtyConc, 2);
   surf(151, 168, 0, 0, 'concrete', { solidBelow: true }); surf(168, 184, -3.0, -3.0, 'concrete'); surf(184, 207, 0, 0, 'concrete', { solidBelow: true });
   wall(168, -3.4, 2.3, { deep: true }); wall(184, -3.4, 2.3, { deep: true }); L.deeps.push({ x0: 168, x1: 184 });
-  ceil(151, 207, Pc - 0.6); water(151, 207, 0.55);
+  ceil(151, 207, Pc - 0.6); water(166, 198, 0.55);
   // pumps + big pipes along the back
   for (const px of [162, 172, 194]) { cyl(px, 1.0, -2.4, 0.8, 2.0, 'y', M.blue, 16, 2); cyl(px, 2.3, -2.4, 0.5, 0.6, 'y', M.steel, 14); cyl(px, 4.6, -2.4, 0.3, 4.2, 'y', M.rust, 12); }
   for (const [y, r] of [[6.9, 0.45], [5.6, 0.3]]) { const g = new THREE.CylinderGeometry(r, r, 56, 16); g.rotateZ(Math.PI / 2); g.translate(179, y, -2.6); add(g, M.rust); }
@@ -443,7 +461,7 @@ export function buildLevel(scene, quality) {
   decal(CT.textPanel(['PUMP STATION 4', '~HARLOW LINE · NYCT 1931'], { w: 512, h: 200, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234' }), 158, 5.5, ZB + 0.03, 2.2, 0.86);
   // ===== Escape tunnel x 207..250 =====
   tunnelShell(207, 251, 4.9); trackBed(207, 249); surf(207, 248, 0, 0, 'gravel', { solidBelow: true }); ceil(207, 249, 4.6);
-  L.surge = water(205.3, 249, 0.4, { surge: true });
+  water(224, 244, 0.4); L.surge = water(205.3, 249, -1.0, { surge: true });
   foreground(207, 251, { step: 8, off: 3, top: 4.9 });
   for (const [x, f] of [[212, 0], [221, 0.6], [230, 0], [239, 0.4], [246, 0]]) bulb(x, 4.6, -0.8, { i: 5, dist: 8, flicker: f });
   crossPassage(226, 0.9, { water: 0.4 }); decal(CT.graffiti(7), 234, 2.2, ZB + 0.03, 2.6, 1.3);
@@ -469,19 +487,16 @@ export function buildLevel(scene, quality) {
   // ===== interactions / story triggers / spawns =====
   L.triggers.push({ id: 'platform', x: 6, once: true }, { id: 'survivor1Hint', x: 26, once: true }, { id: 'tunnel1', x: 50, once: true }, { id: 'deepWarn', x: 69, once: true }, { id: 'cp1', x: 101.5, once: true, cp: 1 }, { id: 'train', x: 105, once: true }, { id: 'trainInside', x: 110, once: true }, { id: 'cp2', x: 151.5, once: true, cp: 2 }, { id: 'pumpRoom', x: 154, once: true }, { id: 'cp3', x: 208, once: true, cp: 3 }, { id: 'surge', x: 213, once: true });
   L.spawns = [
-    { type: 'lurker', x: 60, y: 0 }, { type: 'lurker', x: 97, y: 0 }, { type: 'crawler', x: 84, y: T1c - 0.35, ceil: true },
-    { type: 'crawler', x: 116, y: 3.2, ceil: true }, { type: 'lurker', x: 135, y: 0 }, { type: 'crawler', x: 143, y: 4.55, ceil: true },
-    { type: 'lurker', x: 165, y: 0 }, { type: 'brute', x: 176, y: -3.0, dormant: true },
-    { type: 'crawler', x: 222, y: 4.55, ceil: true }, { type: 'crawler', x: 238, y: 4.55, ceil: true }, { type: 'lurker', x: 230, y: 0 },
-    // more varied encounters: drowned-rat swarms, gaunt stalkers that watch from the dark and rush in, tunnel spiders that burst out of side passages
-    ...[0, 1, 2].map((i) => ({ type: 'rat', x: 42.5 + i * 0.7, y: ry, z: -0.6 + i * 0.5 })),
+    { type: 'lurker', x: 86, y: 0 }, { type: 'crawler', x: 84, y: T1c - 0.35, ceil: true },
+    { type: 'crawler', x: 116, y: 3.2, ceil: true }, { type: 'lurker', x: 141, y: 0 }, { type: 'crawler', x: 143, y: 4.55, ceil: true },
+    { type: 'lurker', x: 172, y: 0 }, { type: 'brute', x: 176, y: -3.0, dormant: true },
+    { type: 'crawler', x: 222, y: 4.55, ceil: true }, { type: 'crawler', x: 238, y: 4.55, ceil: true }, { type: 'lurker', x: 238, y: 0 },
+    // more varied encounters: gaunt stalkers that watch from the dark and rush in, tunnel spiders that burst out of side passages
     { type: 'stalker', x: 64, y: 0 },
     { type: 'spider', x: 117, y: 0, hide: true, trig: 5.5, z: -2.2 },
-    ...[0, 1, 2, 3, 4].map((i) => ({ type: 'rat', x: 157 + i * 0.6, y: 0, z: -0.8 + i * 0.4 })),
     { type: 'stalker', x: 199, y: 0 },
     ...[72, 138, 194, 232, 266].map((x) => ({ type: 'wcrawler', x, y: 0 })),
     { type: 'spider', x: 226, y: 0, hide: true, trig: 6, z: -2.2 },
-    ...[0, 1, 2, 3].map((i) => ({ type: 'rat', x: 243.5 + i * 0.6, y: 0, z: -0.5 + i * 0.35 })),
   ];
   L.survivorSpots = [
     { id: 'maria', name: 'Maria Okafor', role: 'station agent', x: 33.5, y: ry, pose: 'sit', outfit: 0 },

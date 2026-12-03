@@ -1,7 +1,7 @@
 // Game orchestrator: states, camera, HUD, interactions, checkpoints, story, cutscenes.
 import * as THREE from 'three';
 import { L, waterAt, groundAt, updateBobs } from './level.js';
-const MENU_X = 225;
+const MENU_X = 214;
 import { R, updateLights, setFlashlight, render } from './render.js';
 import { In, consume, clearPressed } from './input.js';
 import { updateAudio, SFX, AU, initAudio } from './audio.js';
@@ -31,7 +31,7 @@ export class Game {
     this.enemies = []; this.survivors = []; this.pickups = []; this.flares = []; this.radio.clear();
     this.flags = save ? { ...save.flags } : {}; this.cp = save ? save.cp : 0; const cpX = L.checkpoints[this.cp].x;
     for (const t of L.triggers) t.done = save ? t.x < cpX + 0.5 || (save.trig || []).includes(t.id) : false;
-    for (const sp of L.spawns) { if (sp.x < cpX - 2 && !(sp.type === 'brute' && !this.flags.bruteDead && cpX < 184)) continue; if (sp.type === 'brute' && this.flags.bruteDead) continue; const e = (sp.type === 'rat' || sp.type === 'spider') ? new Beast(R.scene, sp) : new Enemy(R.scene, sp); this.enemies.push(e); if (sp.type === 'brute') { this.brute = e; if (this.flags.lever && !this.flags.gateOpen) e.wake(); } }
+    for (const sp of L.spawns) { if (sp.x < cpX - 2 && !(sp.type === 'brute' && !this.flags.bruteDead && cpX < 184)) continue; if (sp.type === 'brute' && this.flags.bruteDead) continue; const e = (sp.type === 'spider') ? new Beast(R.scene, sp) : new Enemy(R.scene, sp); this.enemies.push(e); if (sp.type === 'brute') { this.brute = e; if (this.flags.lever && !this.flags.gateOpen) e.wake(); } }
     L.survivorSpots.forEach((sp, i) => { const st = save && save.surv && save.surv[sp.id]; if (st === 'dead') return; const s = new Survivor(R.scene, sp, i); s.onDeath = (s2) => this.survivorDied(s2); this.survivors.push(s); if (st === 'follow') { s.following = true; } });
     let order = 0; for (const s of this.survivors) if (s.following) s.order = order++;
     L.pickupSpots.forEach((sp, i) => { if (save && (save.taken || []).includes(i)) return; this.pickups.push(this.makePickup(sp, i)); });
@@ -68,11 +68,12 @@ export class Game {
   toMenu() {
     this.state = 'menu'; UIm.menuSaveInfo(); UIm.show('menu'); $('hud').classList.add('hidden'); $('cross').classList.add('hidden'); $('touch').classList.remove('on'); this.radio.clear(); document.body.classList.remove('cine'); $('caption').classList.add('hidden'); $('skipHint').classList.add('hidden');
     this.resetWorld(null); this.P.dead = false; this.P.holster = false; this.P.cine = false; this.P.cineAnim = false; this.P.controlLock = false; this.P.hp = 100; { const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); } this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.P.battery = 100; this.P.setLoadout(); this.P.h.root.visible = true; this.P.anim = null;
-    for (const e of this.enemies) { if (e.root) e.root.visible = false; } this.menuT = 0; $('fade').style.opacity = 0; if (!In.phone) setTimeout(() => { const b = $('mContinue').classList.contains('hidden') ? $('mPlay') : $('mContinue'); if (this.state === 'menu') b.focus({ preventScroll: true }); }, 60);
+    this.hideEnemies(); this.menuT = 0; $('fade').style.opacity = 0; if (!In.phone) setTimeout(() => { const b = $('mContinue').classList.contains('hidden') ? $('mPlay') : $('mContinue'); if (this.state === 'menu') b.focus({ preventScroll: true }); }, 60);
   }
   openLoadout(from) { this.loadoutFrom = from; this.state = from === 'locker' ? 'locker' : 'loadout'; UIm.buildLoadout(() => { this.P.setLoadout(this.state === 'locker' ? this.P.state() : null); }); UIm.show('loadout'); if (from !== 'locker') { this.P.place(-4.6, 1.1); } this.prevState = from; $('hud').classList.add('hidden'); $('touch').classList.remove('on'); }
   closeLoadout() { if (this.loadoutFrom === 'locker') { UIm.hideAll(); this.state = 'play'; $('hud').classList.remove('hidden'); if (In.phone) $('touch').classList.add('on'); } else { this.toMenu(); } }
-  openChar() { this.state = 'char'; UIm.buildCharacter(() => this.P.redress()); UIm.show('character'); const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.charSpin = 0; }
+  hideEnemies() { for (const e of this.enemies) { const r = (e.h && e.h.root) || e.root; if (r) r.visible = false; } }
+  openChar() { this.hideEnemies(); this.state = 'char'; UIm.buildCharacter(() => this.P.redress()); UIm.show('character'); const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.charSpin = 0; }
   // customize screen: same dark flooded backdrop as the menu; a dim cold key from the camera side and a weak amber rim so the gear reads without lifting the room
   charLights(on) { if (!R.rim) { R.rim = new THREE.PointLight(0xe3a45a, 0, 6, 1.5); R.scene.add(R.rim); } const P = this.P;
     if (!on) { R.rim.intensity = 0; return; }

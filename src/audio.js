@@ -16,10 +16,27 @@ function makeImpulse(ctx, sec, decay) { // long concrete-tunnel reverb with earl
   }
   return b;
 }
+// ---- iOS/Safari unlock -------------------------------------------------------------------------------------
+// 1) Web Audio is muted by the iPhone ring/silent switch unless the page is in a 'playback' audio session: we start a silent
+//    looping <audio> element and (iOS 17+) set navigator.audioSession.type = 'playback'.
+// 2) The context must be created/resumed INSIDE a real gesture (touchend / pointerup / click). We try on every gesture until it runs
+//    and again whenever iOS interrupts it (phone call, tab switch, lock screen).
+let silentEl = null;
+function silentWav() { const n = 800, sr = 8000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b); const W = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  W(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); W(8, 'WAVE'); W(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); W(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
+function playbackSession() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  try { if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.preload = 'auto'; silentEl.setAttribute('playsinline', ''); silentEl.setAttribute('webkit-playsinline', ''); }
+    if (silentEl.paused) { const pr = silentEl.play(); if (pr && pr.catch) pr.catch(() => {}); } } catch (e) {}
+}
+export function audioState() { return AU.ctx ? AU.ctx.state : 'none'; }
+function kick() { const ctx = AU.ctx; if (!ctx) return; try { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); const b = ctx.createBuffer(1, 1, 22050), s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(0); } catch (e) {} }
 export function initAudio() {
-  if (AU.ctx) { if (AU.ctx.state !== 'running') AU.ctx.resume(); return; }
+  playbackSession();
+  if (AU.ctx) { if (AU.ctx.state !== 'running') kick(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  const ctx = AU.ctx = new C();
+  const ctx = AU.ctx = new C(); ctx.onstatechange = () => { if (ctx.state !== 'running' && AU.unlocked) AU.unlocked = false; else if (ctx.state === 'running') AU.unlocked = true; }; kick();
   AU.master = ctx.createGain(); AU.master.connect(ctx.destination);
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(AU.master);
   AU.sfx = ctx.createGain(); AU.amb = ctx.createGain(); AU.radio = ctx.createGain();
@@ -131,7 +148,7 @@ export const RADIO = {
 // Each monster type has its own idle / approach / attack set (+ cadence and pitch) so the player can tell what is coming and from which side.
 //   lurker  = drowned swimmer : bubbling, gurgling breath, splashing wade      stalker = gaunt     : zombie moans, dragging shuffle
 //   crawler = ceiling crawler : tongue-clicks, chitter, high screech           spitter = spider    : insect chitter, hiss
-//   swarm   = rats            : squeaks, chatter                               brute   = brute     : deep growls, heavy stomp
+//   brute   = brute     : deep growls, heavy stomp
 const V = (k, o = {}) => ({ k, ...o });
 const VOICES = {
   lurker: { idle: [V('mx_bubbling', { vol: 1.14, rate: 0.82, lp: 2200, dur: 2.4, wet: 1 }), V('mc_growl01', { vol: 0.55, rate: 0.74, lp: 1500, dur: 2.2, wet: 1 })],
@@ -146,9 +163,7 @@ const VOICES = {
   spitter: { idle: [V('mx_insect', { vol: 2.21, rate: 1.05, dur: 1.2, slice: true, hp: 600 }), V('mx_insect2', { vol: 1.18, rate: 0.9, dur: 0.4 })],
     approach: [V('mx_chitter', { vol: 1.23, rate: 1.4, dur: 0.5, slice: true, hp: 600 }), V('mx_insect2', { vol: 1.1, rate: 1.15, dur: 0.3 })], every: 0.55,
     attack: [V('mx_hiss', { vol: 1.53, rate: 1.0, dur: 1.3, slice: true }), V('mx_insect', { vol: 2.44, rate: 1.3, dur: 0.9, slice: true })] },
-  swarm: { idle: [V('mx_ratsq1', { vol: 2.05, rate: 1.15, dur: 0.5, slice: true }), V('mx_ratsq2', { vol: 2.35, rate: 1.1, dur: 0.5, slice: true })],
-    approach: [V('mx_ratchat', { vol: 1.22, rate: 1.05, dur: 0.8, slice: true }), V('mx_ratsq2', { vol: 2.24, rate: 1.3, dur: 0.35, slice: true })], every: 0.8,
-    attack: [V('mx_ratsq1', { vol: 2.33, rate: 1.35, dur: 0.7, slice: true }), V('mc_attack04', { vol: 0.6, rate: 1.7, hp: 600 })] },
+
   // water crawler (armoured, fast, lives in the flood): wet clicks + a hissing screech; bullets only ring off its plates
   wcrawler: { idle: [V('mx_clicks', { vol: 1.3, rate: 0.78, dur: 1.4, slice: true, hp: 300, lp: 3500, wet: 1 }), V('mx_bubbling', { vol: 0.9, rate: 1.1, lp: 3000, dur: 1.2, wet: 1 })],
     approach: [V('mx_chitter', { vol: 1.3, rate: 0.7, dur: 0.7, slice: true, lp: 4200 }), V('mc_splashs01', { vol: 0.7, rate: 1.1, dur: 0.6, wet: 0.8 })], every: 0.4,
@@ -168,7 +183,7 @@ const POOL = {
   brass: ['fs_brass1', 'fs_brass2', 'fs_brass3'], shell: ['fs_shells', 'shell_drop'],
   growl: ['mc_growl01', 'mc_growl02', 'mc_growl03', 'mc_growl04', 'snarl', 'snarl2'], attack: ['mc_attack01', 'mc_attack02', 'mc_attack03', 'roar_attack'],
   hit: ['mc_hit01', 'mc_hit02', 'mc_hit03', 'bite'], death: ['mc_death01', 'mc_death02', 'mc_death03', 'mc_death04'],
-  ratv: ['mc_screech1', 'mc_attack04', 'mc_death05'], screech: ['fs_screech', 'scream', 'mc_screech2'], roar: ['roar', 'roar_attack'],
+  screech: ['fs_screech', 'scream', 'mc_screech2'], roar: ['roar', 'roar_attack'],
   stepWet: ['mc_wade1', 'mc_wade2'], mstepWet: ['mc_mstepwet1', 'mc_mstepwet2'],
   splash: ['mc_splash01', 'mc_splash02', 'mc_splash03', 'mc_splash04', 'splash'], splashS: ['mc_splashs01', 'mc_splashs02', 'mc_splashs03', 'slosh'],
 };
@@ -185,11 +200,11 @@ export function play(k, x, y, { vol = 1, rate = 1, wet = 0.4, off = 0, dur = nul
   const t = now(); if (dur) { g.gain.setValueAtTime(vol, t + dur * 0.8); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.start(t, off, dur + 0.02); } else s.start(t, off); return s; }
 const slice = (k) => { const o = ONS[k]; return o && o.length ? o[Math.floor(Math.random() * o.length)] : 0; };
 const lastPick = {};
-const pick = (pool) => { const a = POOL[pool].filter((k) => BUF[k]); if (!a.length) return null; let k = a[(Math.random() * a.length) | 0]; if (a.length > 1 && k === lastPick[pool]) k = a[(a.indexOf(k) + 1) % a.length]; lastPick[pool] = k; return k; };
+const pick = (pool) => { if (!POOL[pool]) return null; const a = POOL[pool].filter((k) => BUF[k]); if (!a.length) return null; let k = a[(Math.random() * a.length) | 0]; if (a.length > 1 && k === lastPick[pool]) k = a[(a.indexOf(k) + 1) % a.length]; lastPick[pool] = k; return k; };
 const playPool = (pool, x, y, o = {}) => { const k = pick(pool); return k ? play(k, x, y, { off: o.off ?? slice(k), ...o }) : null; };
 const synth = {};
 for (const k of Object.keys(SFX)) synth[k] = SFX[k];
-const VOICE = { titan: 0.6, wcrawler: 1.1, lurker: 1, stalker: 0.9, crawler: 1.3, brute: 0.68, spitter: 1.05, swarm: 1.5 };
+const VOICE = { titan: 0.6, wcrawler: 1.1, lurker: 1, stalker: 0.9, crawler: 1.3, brute: 0.68, spitter: 1.05 };
 Object.assign(SFX, {
   gun(kind, x, y) { const sg = kind === 'shotgun'; playPool(sg ? 'shotgun' : 'pistol', x, y, { vol: sg ? 1.0 : 0.9, rate: kind === 'revolver' ? 0.85 : kind === 'carbine' ? 1.08 : 1, wet: 1.25 }); },
   dry(x, y) { play('mc_dry', x, y, { vol: 0.8, wet: 0.2, off: 0 }); },
@@ -209,7 +224,6 @@ Object.assign(SFX, {
   creature(kind, x, y, mood = 'idle') {
     const vs = VOICES[kind]; const r = (VOICE[kind] ?? 1) * (0.9 + Math.random() * 0.2); let pool;
     if (vs && vs[mood] && Array.isArray(vs[mood])) { const set = vs[mood]; const o = set[(Math.random() * set.length) | 0]; if (BUF[o.k]) return play(o.k, x, y, { vol: (o.vol ?? 1) * (mood === 'idle' ? 0.8 : 1), rate: (o.rate ?? 1) * (0.93 + Math.random() * 0.14), wet: o.wet ?? 0.9, off: o.slice ? slice(o.k) : 0, dur: o.dur ?? (mood === 'idle' ? 2.6 : null), lp: o.lp || 0, hp: o.hp || 0 }); }
-    if (kind === 'swarm') pool = 'ratv';
     else if (mood === 'attack') pool = kind === 'crawler' || kind === 'spitter' ? 'screech' : kind === 'brute' ? 'roar' : 'attack';
     else if (mood === 'pain') pool = 'hit'; else if (mood === 'death') pool = 'death';
     else pool = kind === 'brute' && Math.random() < 0.4 ? 'roar' : 'growl';
@@ -255,3 +269,7 @@ export function updateAudio(dt, { lightNear = 0, x = 0, y = 0, wet = 0.5, inGame
   if (inGame) { eventT -= dt; if (eventT <= 0) { eventT = 14 + Math.random() * 22; const k = Math.random(); if (k > 0.85) play('thunder', x, y, { vol: 0.5, rate: 0.7, wet: 1, lp: 300 }); const ex = x + (Math.random() < 0.5 ? -1 : 1) * (20 + Math.random() * 25);
     if (k < 0.2) SFX.thud(ex, y, 0.35); else if (k < 0.32) SFX.pipeGroan(ex, y + 3); else if (k < 0.55) SFX.creature('lurker', ex, y, 'idle'); else if (k < 0.66) SFX.metalDoor(ex, y); else if (k < 0.74) SFX.trainPass(ex, y); else SFX.creature('crawler', ex, y + 3, 'idle'); } }
 }
+
+// keep trying on every gesture until the context runs; re-arm after an interruption
+for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown']) document.addEventListener(ev, () => { if (!AU.ctx) return; if (AU.ctx.state !== 'running') { playbackSession(); kick(); } else if (silentEl && silentEl.paused) playbackSession(); }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AU.ctx && AU.ctx.state !== 'running') { try { AU.ctx.resume().catch(() => {}); } catch (e) {} } });

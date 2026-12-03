@@ -177,6 +177,16 @@ export function brokenTiles(n = 0) {
   g.strokeStyle = 'rgba(15,12,10,.8)'; g.lineWidth = 2; for (let i = 0; i < 30; i++) { g.beginPath(); const x = rnd() * 512, y = rnd() * 512; g.moveTo(x, y); for (let s = 0; s < 4; s++) g.lineTo(x + (rnd() - 0.5) * 80, y + (rnd() - 0.5) * 80); g.stroke(); }
   return cache[k] = tex(c);
 }
+
+// cracked concrete: branching dark cracks with lighter edge chips (alpha) for floor decals
+export function cracks(n = 0) {
+  const k = 'crack' + n; if (cache[k]) return cache[k]; seed = 900 + n * 13; const [c, g] = canvas(512, 512); g.lineCap = 'round'; g.lineJoin = 'round';
+  const branch = (x, y, a, len, w, depth) => { g.beginPath(); g.moveTo(x, y); let px = x, py = y; const steps = Math.max(3, (len / 14) | 0); for (let i = 0; i < steps; i++) { a += (rnd() - 0.5) * 0.9; px += Math.cos(a) * len / steps; py += Math.sin(a) * len / steps; g.lineTo(px, py); if (depth < 3 && rnd() < 0.2) { const sx = px, sy = py, sa = a + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.8); g.stroke(); branch(sx, sy, sa, len * (0.3 + rnd() * 0.3), w * 0.6, depth + 1); g.beginPath(); g.moveTo(px, py); } }
+    g.strokeStyle = 'rgba(8,8,7,0.92)'; g.lineWidth = w; g.stroke(); };
+  for (let i = 0; i < 3 + (n % 3); i++) { const x = 60 + rnd() * 390, y = 60 + rnd() * 390, a = rnd() * 6.28; g.shadowColor = 'rgba(190,184,168,0.35)'; g.shadowBlur = 2; g.shadowOffsetY = 1; branch(x, y, a, 120 + rnd() * 200, 2.2 + rnd() * 1.6, 0); branch(x, y, a + 3.14, 60 + rnd() * 140, 2 + rnd(), 0); }
+  g.shadowBlur = 0; for (let i = 0; i < 26; i++) { const x = rnd() * 512, y = rnd() * 512, r = 1.5 + rnd() * 5; g.fillStyle = `rgba(${60 + rnd() * 40},${56 + rnd() * 34},${48 + rnd() * 28},${0.35 + rnd() * 0.4})`; g.beginPath(); g.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, 7); g.fill(); }
+  return cache[k] = tex(c);
+}
 // irregular puddle mask (alpha) + dark wet stain
 export function puddleMask(n = 0) {
   const k = 'pud' + n; if (cache[k]) return cache[k]; seed = 600 + n * 17; const [c, g] = canvas(256, 256);
