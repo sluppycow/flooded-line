@@ -1,6 +1,6 @@
 # Credits — Flooded Line
 
-Made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio script, procedural meshes (FAST helmet, vests, train interior, tunnels, debris) and canvas-generated textures (signage, graffiti, litter, grime, skin) are original to this project and released with it.
+Made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio script, procedural meshes (FBI ball cap, vests, train interior, tunnels, debris) and canvas-generated textures (signage, graffiti, litter, grime, skin) are original to this project and released with it.
 
 ## Code library
 - [three.js](https://threejs.org) r170 — MIT License, © three.js authors.
@@ -11,6 +11,7 @@ Made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio scrip
 ## MyChief asset pack (assembled for this game)
 - Gear: polymer-17 pistol (base mesh by locarem, OpenGameArt, CC0; reworked by MyChief), compact weapon light, 12 ga pump shotgun, hard-cap knee pads, GP gas mask (from Poly Haven *Old Gas Mask*, CC0) — CC0 1.0.
 - Monsters: **Drowned swimmer** (water lurker) and **Gaunt** (stalker) — “[Thin Zombie](https://opengameart.org/content/thin-zombie-awake-zombie-asset)” by **Rosswet Mobile**, **CC-BY 3.0**; re-textured, with extra CC0 Quaternius UAL animations, by MyChief.
+- Main monster (**Tall Gaunt**): based on “[Thin Zombie](https://opengameart.org/content/thin-zombie-awake-zombie-asset)” by **Rosswet Mobile**, **CC-BY 3.0**; modified, re-textured and re-animated (incl. CC0 Quaternius UAL animations) by MyChief. Its sounds are processed from: “[Monster or beast sounds](https://opengameart.org/content/monster-or-beast-sounds)” by pauliuw (CC0); “[Horror Sound Effects Library](https://opengameart.org/content/horror-sound-effects-library)” by Little Robot Sound Factory (www.littlerobotsoundfactory.com), **CC-BY 3.0**; “[Goblin Breathing](https://opengameart.org/content/goblin-breathing)” by spookymodem, **CC-BY 3.0**; “[Ghost Breath](https://opengameart.org/content/ghost-breath)” by qubodup (CC0); “[Scary Monster](https://opengameart.org/content/scary-monster)” by copyc4t, **CC-BY 3.0**; “[Fantozzi's footsteps](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)” by Fantozzi (CC0); water step sounds from Yo Frankie! (Blender Foundation), uploaded by Lamoot, **CC-BY 3.0**.
 - The brute, ceiling crawler and survivors are built in-game on Quaternius UBC/UAL bodies (CC0). (MyChief's CC0 *Giant Mutant* brute was evaluated in-game and not used.)
 - Animated **rat** and **giant spider** — Quaternius via [poly.pizza](https://poly.pizza), CC0 1.0.
 - Textures *mychief-subway-tile-wet, concrete-grimy, rust-steel, rusty-plate, floor-wet* (Poly Haven bases, CC0), *catwalk-grate* (ambientCG MetalWalkway008 by Lennart Demes, CC0), *water-murky* (procedural, CC0).
@@ -104,3 +105,37 @@ No attribution required; credited with thanks. Downloaded as freesound HQ previe
 - `fs_pipe` — “Aircon groan” by **tomwilkinson** — [freesound #807910](https://freesound.org/people/tomwilkinson/sounds/807910/) — CC0 1.0
 - `fs_barefoot` — “Bare Feet on Linoleum Walking Away  Medium Fast - Foley.wav” by **tothrec2** — [freesound #596538](https://freesound.org/people/tothrec2/sounds/596538/) — CC0 1.0
 - `fs_screech` — “Monster screech” by **Khrinx** — [freesound #565024](https://freesound.org/people/Khrinx/sounds/565024/) — CC0 1.0
+
+### Monster voice sets (freesound.org, CC0 1.0)
+Each monster has its own real-recording idle / approach / attack set, played positionally (stereo pan + distance + air absorption) so you can tell what is coming and from which side:
+
+| Monster | Idle | Approach cue | Attack |
+|---|---|---|---|
+| Drowned swimmer (lurker) | bubbling + low gurgle | bubbling surfacing + wading splashes | MyChief attack roars (pitched down) |
+| Gaunt (stalker) | zombie moans / groans | dragging shuffle + low groan | MyChief attack snarls |
+| Ceiling crawler | tongue-clicks | fast clicks + chitter | high screech |
+| Giant spider | insect chittering | rapid chitter | hiss + chitter burst |
+| Rats | squeaks | chattering squeaks | squeal |
+| Brute | deep growls | slow growl + heavy stomp | roars + deep growl |
+
+- `mx_zmoan` — “Zombie Moan.wav” by **mrh4hn** — [freesound #426628](https://freesound.org/people/mrh4hn/sounds/426628/) — CC0 1.0
+- `mx_zgroan` — “groan.mp3” by **Kneeling** — [freesound #473525](https://freesound.org/people/Kneeling/sounds/473525/) — CC0 1.0
+- `mx_zgroan2` — “Burp Monster Zombie groan moan” by **EricsSoundschmiede** — [freesound #463721](https://freesound.org/people/EricsSoundschmiede/sounds/463721/) — CC0 1.0
+- `mx_drag` — “Footstep Drag Indoors .wav” by **abbahoot** — [freesound #221650](https://freesound.org/people/abbahoot/sounds/221650/) — CC0 1.0
+- `mx_bubbling` — “Bubbling” by **pillwave** — [freesound #423959](https://freesound.org/people/pillwave/sounds/423959/) — CC0 1.0
+- `mx_chitter` — “Insect Animal Growl Chitter” by **SecureSubset** — [freesound #800277](https://freesound.org/people/SecureSubset/sounds/800277/) — CC0 1.0
+- `mx_clicks` — “Predator Clicking 3” by **SlendyManGame** — [freesound #235529](https://freesound.org/people/SlendyManGame/sounds/235529/) — CC0 1.0
+- `mx_alienclick` — “Alien Clicks.wav” by **michael_grinnell** — [freesound #512472](https://freesound.org/people/michael_grinnell/sounds/512472/) — CC0 1.0
+- `mx_insect` — “Insect chittering.wav” by **guitar_paul1** — [freesound #417299](https://freesound.org/people/guitar_paul1/sounds/417299/) — CC0 1.0
+- `mx_insect2` — “Insect” by **NoisyRedFox** — [freesound #760564](https://freesound.org/people/NoisyRedFox/sounds/760564/) — CC0 1.0
+- `mx_hiss` — “Hissing” by **VisualPony** — [freesound #269111](https://freesound.org/people/VisualPony/sounds/269111/) — CC0 1.0
+- `mx_ratsq1` — “rat-squeak.wav” by **toefur** — [freesound #288941](https://freesound.org/people/toefur/sounds/288941/) — CC0 1.0
+- `mx_ratsq2` — “Rat.ogg” by **egomassive** — [freesound #536753](https://freesound.org/people/egomassive/sounds/536753/) — CC0 1.0
+- `mx_ratchat` — “Rats.mp3” by **Sycoraxi** — [freesound #134791](https://freesound.org/people/Sycoraxi/sounds/134791/) — CC0 1.0
+- `mx_dgrowl1` — “Monster - deep growl.wav” by **Aegersum** — [freesound #344903](https://freesound.org/people/Aegersum/sounds/344903/) — CC0 1.0
+- `mx_dgrowl2` — “Deep Monster Growl” by **uagadugu** — [freesound #222523](https://freesound.org/people/uagadugu/sounds/222523/) — CC0 1.0
+- `mx_dgrowl3` — “Deep Growl” by **mburgess1** — [freesound #368255](https://freesound.org/people/mburgess1/sounds/368255/) — CC0 1.0
+- `mx_rico1` — “bullet ricochet.wav” by **aust_paul** — [freesound #30932](https://freesound.org/people/aust_paul/sounds/30932/) — CC0 1.0
+- `mx_rico2` — “Ricochet 2.wav” by **morganpurkis** — [freesound #392975](https://freesound.org/people/morganpurkis/sounds/392975/) — CC0 1.0
+- `mx_rico3` — “ricochet.mp3” by **cedarstudios** — [freesound #148840](https://freesound.org/people/cedarstudios/sounds/148840/) — CC0 1.0
+- `mx_clang` — “LightRingingClang.mp3” by **wilhellboy** — [freesound #351372](https://freesound.org/people/wilhellboy/sounds/351372/) — CC0 1.0

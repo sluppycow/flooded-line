@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { A, loadAll } from './assets.js';
 import { buildLevel, L, waterAt, groundAt } from './level.js';
-import { initRender, R, updateLights, setFlashlight, render, resize } from './render.js';
+import * as CT from './ctex.js';
+import { initRender, R, updateLights, setFlashlight, render, resize, initReflect } from './render.js';
 import { initInput, In, consume, clearPressed, applyTouchStyle } from './input.js';
 import { initAudio, updateAudio, AU } from './audio.js';
 import { initFX, updateFX, fx } from './fx.js';
@@ -18,7 +19,7 @@ async function boot() {
   initRender(canvas); A.maxAniso = Math.min(settings.quality === 'low' ? 2 : 8, R.renderer.capabilities.getMaxAnisotropy());
   await loadAll(settings.quality, (k) => { $('bootBar').firstElementChild.style.width = Math.round(k * 100) + '%'; });
   $('bootMsg').textContent = 'Building tunnels...'; await new Promise((r) => setTimeout(r, 30));
-  buildLevel(R.scene, settings.quality); initFX(R.scene);
+  buildLevel(R.scene, settings.quality); initFX(R.scene); initReflect(L.waters, CT.rippleNormal());
   const game = new Game(); window.__game = game; await game.init();
   $('bootMsg').textContent = 'Ready'; window.gameReady = true;
   const q = new URLSearchParams(location.search);

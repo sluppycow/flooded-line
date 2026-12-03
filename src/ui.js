@@ -10,7 +10,7 @@ export const UI = { onChange: {} };
 const SET_DEFS = [
   ['quality', 'Graphics quality', 'select', [['low', 'Low (default)'], ['medium', 'Medium'], ['high', 'High']], 'Applies after reload'],
   ['resScale', 'Resolution scale', 'range', [0.5, 1, 0.05], (v) => Math.round(v * 100) + '%'],
-  ['shadows', 'Flashlight shadows', 'check'],
+  ['shadows', 'Flashlight shadows', 'check'], ['reflect', 'Water reflections', 'check'],
   ['fog', 'Fog density', 'select', [['low', 'Low'], ['normal', 'Normal'], ['high', 'Thick']]],
   ['master', 'Master volume', 'range', [0, 1, 0.05], (v) => Math.round(v * 100)],
   ['sfx', 'Effects volume', 'range', [0, 1, 0.05], (v) => Math.round(v * 100)],

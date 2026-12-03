@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { hoodTable, buildFAST } from './helmet.js';
+import { hoodTable, buildCap } from './cap.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { R } from './render.js';
 import { A } from './assets.js';
@@ -13,11 +13,11 @@ import { fitHuman, addSkinned, shellGeo, texMat, decalMat, laces, printTex, skin
 export const SKIN_TONES = ['#f1d3bd', '#e0b394', '#c48e6a', '#a26c48', '#7a4c30', '#4e3020'];
 export const SKIN_MUL = ['#ffffff', '#e6c4ac', '#c4977a', '#9a6a4c', '#6e4630', '#4a2e1e'];
 export const CHAR_OPTIONS = {
-  mask: [['gp5', 'GP-5 rubber hood + side filter'], ['m50', 'Twin-filter (M50)'], ['full', 'Full-face visor']],
+  mask: [['gp5', 'GP-5 + side filter'], ['m50', 'Twin-filter (M50)'], ['full', 'Full-face visor']],
   filter: [['black', 'Black', '#1b1c1d'], ['olive', 'Olive', '#4c5232'], ['tan', 'Tan', '#9c8662'], ['yellow', 'Hazard yellow', '#c9a82a'], ['red', 'Red band', '#8e2a20']],
   jacket: [['raid', '"FBI" raid jacket'], ['vest', 'Tactical vest'], ['parka', 'Rain shell']],
-  head: [['helmet', 'Ballistic helmet'], ['hood', 'Jacket hood'], ['cap', 'FBI cap'], ['none', 'Mask only']],
-  gloves: [['black', 'Black', '#18191a'], ['tan', 'Coyote', '#8a7254'], ['olive', 'Olive', '#4a4e34'], ['none', 'None (bare hands)', null]],
+  head: [['cap', 'FBI cap'], ['none', 'No cap']],
+  gloves: [['black', 'Black', '#18191a'], ['tan', 'Coyote', '#8a7254'], ['olive', 'Olive', '#6a7444'], ['none', 'None (bare hands)', null]],
 };
 const clipCache = {};
 function clip(name) { return A.anims.find((a) => a.name === name); }
@@ -90,10 +90,10 @@ export class Human {
     const saveR = this.root.rotation.y; this.model.rotation.set(0, 0, 0); this.clearGear(); this.clearBody();
     this.mixer.stopAllAction(); this.model.traverse((o) => { if (o.isBone && o.userData.q0) { o.quaternion.copy(o.userData.q0); o.position.copy(o.userData.p0); } else if (o.isBone) { o.userData.q0 = o.quaternion.clone(); o.userData.p0 = o.position.clone(); } });
     this.model.updateMatrixWorld(true);
-    const L = { mask: 'gp5', filter: 'black', jacket: 'raid', head: 'helmet', gloves: 'black', skin: 2, ...look };
+    const L = { mask: 'gp5', filter: 'black', jacket: 'raid', head: 'cap', gloves: 'black', skin: 2, ...look };
     const R = this.rest; const J = this.U.J;
     // --- materials (PBR, CC0 ambientCG / Poly Haven) ---
-    const navy = texMat('acg_cloth', 0x4a5d8c, { rep: 26, ns: 0.7 }), shirtM = texMat('acg_cloth', 0x6a6e72, { rep: 26 }), parka = texMat('acg_cordura', 0x7a947a, { rep: 30, rough: 0.5, ns: 0.4, key: 'parka' });
+    const navy = texMat('acg_cloth', 0x4a5d8c, { rep: 26, ns: 0.7 }), shirtM = texMat('acg_cloth', 0x6a6e72, { rep: 26 }), parka = texMat('acg_cordura', 0x7a947a, { rep: 30, rough: 0.5, ns: 0.4, key: 'parka' }); if (!parka.userData.fixed) { parka.userData.fixed = 1; parka.color.multiplyScalar(1.9); parka.roughnessMap = null; parka.roughness = 0.8; parka.metalness = 0; parka.needsUpdate = true; }
     const pantsM = texMat('acg_cloth', 0xb8a888, { rep: 22, ns: 1.8, rough: 0.95, key: 'pants' }), vestM = texMat('acg_cloth', 0x6e7458, { rep: 34, ns: 1.0, key: 'vest' });
     const leather = texMat('acg_leather', 0x8a8070, { rep: 10, rough: 0.8, key: 'boot' }), rubber = texMat('acg_rubber', 0x777777, { rep: 10, rough: 0.7, key: 'pad' });
     const gcol = (CHAR_OPTIONS.gloves.find((g) => g[0] === L.gloves) || [])[2];
@@ -108,7 +108,7 @@ export class Human {
     this.shell('jacket', torso); if (glove) this.shell('gloves', glove);
     if (L.jacket !== 'parka') this.shell('vest', vestM);
     this.shell('belt', texMat('acg_leather', 0x18120e, { rep: 6, rough: 0.55, key: 'belt' }));
-    if (!window.OLDMASK && A.models.mc_mask) this.shell('balaneck', balaM); else this.shell('bala', balaM); if (L.head === 'hood') this.shell('hood', torso);
+    if (!window.OLDMASK && A.models.mc_mask) this.shell('balaneck', balaM); else this.shell('bala', balaM);
     this.shell('cuff', torso); this.attach(buildCollar(this.U, torso), 'spine003');
     // --- gas mask: rubber hood + moulded faceblank grown from the face (closed, no cut edges) ---
     const head = R['head']; const hc = new THREE.Vector3(head.x, head.y + 0.105, head.z + 0.03);
@@ -148,17 +148,13 @@ export class Human {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
         const uv = []; for (let i = 0; i <= N; i++) uv.push(i / N * 8, 0, i / N * 8, 0.1); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         const m = new THREE.Mesh(g, strapM); m.castShadow = true; this.attach(m, 'head'); return m; };
-      if (L.head !== 'helmet') band(1.0, ey + 0.02, ey + 0.05, 0.017); if (!window.NOBAND) band(1.05, head.y + 0.04, head.y + 0.03, 0.017);
+      band(1.0, ey + 0.02, ey + 0.05, 0.017); if (!window.NOBAND) band(1.05, head.y + 0.04, head.y + 0.03, 0.017);
       { const a = Math.PI, y = ey + 0.03; const r = surfR(this.U, { cx, cz, rx: hr.rx, rz: hr.rz }, y, a) + 0.007; const pad = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.065, 0.006, 2, 0.0025), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 })); pad.position.set(cx, y, cz - r); pad.rotation.x = -0.12; this.attach(pad, 'head'); }
     }
     }
     this.maskGroup = null;
-    // --- headgear: FAST-style high-cut ballistic helmet ---
-    if (L.head === 'helmet' && !window.NOHELM && this._fastTab && !window.MCHELMET) { const hg = buildFAST(this._fastTab, { brow: this._fastBrow, ear: window.HEAR, nape: window.HNAPE, pad: window.HPAD, th: window.HTH, jel: window.HJEL, chinDrop: window.HCD, chin: !window.HNOCHIN }); this.attach(hg, 'head'); this.helmet = hg; }
-    else if (L.head === 'helmet' && !window.NOHELM && !window.OLDHELM && A.models.mc_helmet) { const rg = headRing(this.U, ey + 0.035); const hm = A.models.mc_helmet.scene.clone(true); hm.position.set(rg.cx, ey + (window.MCY ?? 0.025), rg.cz + (window.MCZ ?? -0.015)); hm.scale.setScalar(window.MCS ?? 0.83); hm.rotation.x = window.MCR ?? 0.1; hm.traverse((o) => { if (/chinstrap/.test(o.name)) { if (!window.MCCHIN) o.visible = false; o.scale.set(window.CHX ?? 1.12, 1, window.CHZ ?? 1.0); } }); this.attach(hm, 'head'); }
-    else if (L.head === 'helmet' && !window.NOHELM) { const hg = buildHelmet(this.U, ey); for (const c of [...hg.children]) { this.model.add(c); this.attach(c, 'head'); } }
-    else if (L.head === 'cap') { const cg = new THREE.Group(); const cm = texMat('acg_cloth', 0x1a2130, { rep: 4, key: 'cap' }); const crown = new THREE.Mesh(new THREE.SphereGeometry(0.128, 26, 12, 0, Math.PI * 2, 0, Math.PI * 0.45), cm); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.008, 20, 1, false, -Math.PI / 2, Math.PI), cm); brim.position.set(0, 0.015, 0.1); brim.scale.z = 1.2;
-      const fbi = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.04), decalMat(printTex('FBI'))); fbi.position.set(0, 0.06, 0.122); fbi.rotation.x = -0.35; cg.add(crown, brim, fbi); cg.position.set(hc.x, hc.y + 0.06, hc.z - 0.02); this.attach(cg, 'head'); }
+    // --- headgear: FBI ball cap grown from the GP-5 hood surface (or bare hood) ---
+    if (L.head === 'cap' && this._fastTab) { const cg = buildCap(this._fastTab, { brow: this._fastBrow + (L.mask === 'full' ? 0.016 : 0) }); this.attach(cg, 'head'); this.cap = cg; }
     // --- torso gear: plate-carrier pouches, FBI patches, radio, holster ---
     const s3 = J.spine003; const fz = s3.z + 0.15 + 0.035, bz = s3.z - 0.155 - 0.045;
     const pm = decalMat(printTex('FBI'), { rough: 0.6 });
@@ -200,18 +196,18 @@ export class Human {
     const dark = skin; const mats = []; for (let i = 0; i < 8; i++) mats[i] = dark; this.setMaterials(mats);
     const B = this.bones; const R = this.rest;
     // proportions: limb length via child-bone offsets (no scale = no shear), girth via geometry radial scaling
-    const LEN = { crawler: { upper_arm: 1.35, forearm: 1.45, hand: 1.4, shin: 1.25, thigh: 1.1, spine002: 1.15, neck: 1.6, head: 1.2 }, lurker: { upper_arm: 1.25, forearm: 1.35, hand: 1.3, neck: 1.4 }, brute: { upper_arm: 1.05, forearm: 1.15, neck: 0.6 }, stalker: { upper_arm: 1.3, forearm: 1.5, hand: 1.5, shin: 1.3, thigh: 1.2, spine002: 1.2, neck: 1.7, head: 1.1 } }[kind] || {};
-    const GIRTH = { crawler: { arm: 0.55, leg: 0.62, torso: 0.72, hips: 0.75, head: 0.9, neck: 0.7, hand: 0.8 }, lurker: { arm: 0.65, leg: 0.8, torso: 0.82, hips: 0.85, neck: 0.8, hand: 0.85 }, brute: { arm: 1.5, leg: 1.35, torso: 1.5, hips: 1.4, head: 0.9, neck: 1.4, hand: 1.15 }, stalker: { arm: 0.5, leg: 0.58, torso: 0.66, hips: 0.7, head: 0.85, neck: 0.6, hand: 0.75 } }[kind] || {};
+    const LEN = { crawler: { upper_arm: 1.35, forearm: 1.45, hand: 1.4, shin: 1.25, thigh: 1.1, spine002: 1.15, neck: 1.6, head: 1.2 }, lurker: { upper_arm: 1.25, forearm: 1.35, hand: 1.3, neck: 1.4 }, brute: { upper_arm: 1.05, forearm: 1.15, neck: 0.6 }, stalker: { upper_arm: 1.3, forearm: 1.5, hand: 1.5, shin: 1.3, thigh: 1.2, spine002: 1.2, neck: 1.7, head: 1.1 }, wcrawler: { upper_arm: 1.25, forearm: 1.35, hand: 1.3, shin: 1.15, thigh: 1.05, spine002: 1.1, neck: 1.2, head: 1.05 }, titan: { upper_arm: 1.3, forearm: 1.45, hand: 1.35, shin: 1.18, thigh: 1.12, spine002: 1.1, neck: 1.1, head: 0.95 } }[kind] || {};
+    const GIRTH = { crawler: { arm: 0.55, leg: 0.62, torso: 0.72, hips: 0.75, head: 0.9, neck: 0.7, hand: 0.8 }, lurker: { arm: 0.65, leg: 0.8, torso: 0.82, hips: 0.85, neck: 0.8, hand: 0.85 }, brute: { arm: 1.5, leg: 1.35, torso: 1.5, hips: 1.4, head: 0.9, neck: 1.4, hand: 1.15 }, stalker: { arm: 0.5, leg: 0.58, torso: 0.66, hips: 0.7, head: 0.85, neck: 0.6, hand: 0.75 }, wcrawler: { arm: 0.78, leg: 0.8, torso: 0.9, hips: 0.88, head: 0.95, neck: 0.8, hand: 0.95 }, titan: { arm: 0.66, leg: 0.72, torso: 0.9, hips: 0.82, head: 0.88, neck: 0.8, hand: 0.9 } }[kind] || {};
     // child bone offset scaling: bone 'forearm' longer => scale position of its child (hand)
     const childOf = { upper_arm: 'forearm', forearm: 'hand', thigh: 'shin', shin: 'foot', spine002: 'spine003', neck: 'head' };
     for (const [k, f] of Object.entries(LEN)) for (const sd of ['L', 'R', '']) { const ch = childOf[k]; const bn = (ch || '') + (/(spine|neck)/.test(k) ? '' : sd); if (!ch || !B[bn] || (sd === '' && !/(spine|neck)/.test(k)) || (sd !== '' && /(spine|neck)/.test(k))) continue; B[bn].userData.p0 = B[bn].position.clone(); B[bn].userData.pk = f; }
     // girth: radial scaling of the realistic body about its bone segments (bind pose), then a wet creature skin
     if (this.realistic) {
       const geo = girthGeo(this.U, GIRTH, kind);
-      const sm = new THREE.MeshPhysicalMaterial({ color: { lurker: 0x8a9488, crawler: 0x5e5850, brute: 0x7a6258, stalker: 0xa8a49a }[kind] || 0xaaaaaa, map: CT.skinTex(kind), normalMap: this.U.body.mat.normalMap || null, normalScale: new THREE.Vector2(1.6, 1.6), roughness: kind === 'brute' ? 0.62 : 0.5, clearcoat: kind === 'brute' ? 0.3 : 0.35, clearcoatRoughness: 0.35, metalness: 0 });
-      sm.map.repeat.set(3, 3); this.skinMaterial = sm; addSkinned(this, geo, sm);
+      const sm = new THREE.MeshPhysicalMaterial({ color: { lurker: 0x8a9488, crawler: 0x5e5850, brute: 0x7a6258, stalker: 0xa8a49a, titan: 0x58554f, wcrawler: 0xffffff }[kind] || 0xaaaaaa, map: kind === 'wcrawler' ? CT.scaleTex().map : CT.skinTex(kind), bumpMap: kind === 'wcrawler' ? CT.scaleTex().bump : null, bumpScale: 2.2, normalMap: this.U.body.mat.normalMap || null, normalScale: new THREE.Vector2(1.6, 1.6), roughness: kind === 'wcrawler' ? 0.55 : kind === 'brute' ? 0.62 : 0.5, metalness: kind === 'wcrawler' ? 0.28 : 0, clearcoat: kind === 'wcrawler' ? 0.1 : kind === 'brute' ? 0.3 : 0.35, clearcoatRoughness: 0.35, });
+      sm.map.repeat.set(kind === 'wcrawler' ? 4 : 3, kind === 'wcrawler' ? 4 : 3); this.skinMaterial = sm; addSkinned(this, geo, sm);
     }
-    if (kind === 'brute') this.model.scale.setScalar(1.45);
+    if (kind === 'brute') this.model.scale.setScalar(1.45); if (kind === 'titan') this.model.scale.setScalar(1.52);
     this.model.updateMatrixWorld(true);
     // maw with teeth, wet eyes
     const head = R['head']; const mg = new THREE.Group(); const maw = new THREE.Mesh(new THREE.SphereGeometry(0.06, 14, 10), new THREE.MeshStandardMaterial({ color: 0x160505, roughness: 0.75 })); maw.scale.set(1, 1.5, 0.6); maw.position.set(0, -0.02, 0.1); mg.add(maw);
@@ -221,6 +217,7 @@ export class Human {
     if (kind === 'brute') { // (loose tumour spheres removed: they read as floating clay blobs)
     } // (open tube skirt removed: it read as a floating cylinder)
     if (kind === 'crawler') { for (let i = 0; i < 6; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 5, 16, Math.PI), skin); rib.position.set(0, (R['spine002']?.y ?? 1.25) - 0.1 + i * 0.04, 0.02); rib.rotation.set(Math.PI / 2, 0, 0); this.attach(rib, 'spine002'); } }
+    if (kind === 'wcrawler') { const pm = new THREE.MeshStandardMaterial({ color: 0x2a312d, roughness: 0.4, metalness: 0.6, bumpMap: CT.scaleTex().bump, bumpScale: 1.5 }); for (let i = 0; i < 7; i++) { const pl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), pm); pl.scale.set(1.0 - i * 0.05, 0.38, 1.25); pl.position.set(0, (R['spine002']?.y ?? 1.2) - 0.14 + i * 0.045, -0.085); pl.rotation.x = -Math.PI / 2 + 0.2; this.attach(pl, i < 4 ? 'spine002' : 'spine003'); } }
     this.restartActions();
   }
   // ---------------- animation ----------------
@@ -321,11 +318,21 @@ function buildGP(U, L) { const J = U.J; const M = gpMats(); const root = new THR
     if (/canister/.test(o.name)) { o.material = o.material.clone(); o.material.color.copy(fcol).multiplyScalar(1.4).addScalar(0.035); o.material.roughness = 0.55; return; }
     if (/hood/.test(o.name)) { o.material = M.rub; o.userData.gpHood = true; } });
   // eyepieces: dark reflective glass discs in metal clamp rings, seated in the moulded eye openings
-  for (const sx of [-1, 1]) { const g = new THREE.Group(); const R0 = window.GPLR ?? 0.025;
+  if (L.mask !== 'full') for (const sx of [-1, 1]) { const g = new THREE.Group(); const R0 = window.GPLR ?? 0.025;
     const glass = new THREE.Mesh(new THREE.SphereGeometry(R0 / Math.sin(0.5), 32, 6, 0, Math.PI * 2, 0, 0.5), glassMat()); glass.rotation.x = Math.PI / 2; glass.position.z = -R0 / Math.tan(0.5); g.add(glass);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.002, 0.0032, 10, 40), M.rim); ring.position.z = -0.001; g.add(ring);
     const ring2 = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.0055, 0.0022, 8, 40), M.rim); ring2.position.z = -0.004; g.add(ring2);
     g.position.set(sx * (window.GPLX ?? 0.042), window.GPLY ?? 0.008, window.GPLZ ?? 0.106); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(sx * (window.GPLN ?? 0.36), 0.06, 0.93).normalize()); src.add(g); }
+  // full-face visor: one wide curved lens in a rubber/metal frame clamped over the moulded eye openings (replaces the two round eyepieces)
+  if (L.mask === 'full') { const g = new THREE.Group(); const Rv = window.FVR ?? 0.098, span = window.FVS ?? 0.85, hh = window.FVH ?? 0.07, cz = window.FVC ?? 0.0, cy = window.FVY ?? 0.011, ez = window.FVZ ?? 1.2;
+    const lm = glassMat().clone(); lm.side = THREE.DoubleSide; lm.color.set(0x020304); lm.envMapIntensity = 0.7;
+    const lg = new THREE.CylinderGeometry(Rv, Rv, hh, 48, 1, true, -span, span * 2); lg.scale(1, 1, ez); g.add(new THREE.Mesh(lg, lm));
+    const arc = (y, r, rad) => { const pts = []; for (let k = 0; k <= 48; k++) { const a = -span + (2 * span) * k / 48; pts.push(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r * ez)); } return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 72, rad, 8, false), M.rim); };
+    g.add(arc(hh / 2, Rv + 0.0005, 0.0042), arc(-hh / 2, Rv + 0.0005, 0.0042));
+    for (const sx of [-1, 1]) { const a = sx * span; const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0042, 0.0042, hh + 0.004, 10), M.rim); post.position.set(Math.sin(a) * (Rv + 0.0005), 0, Math.cos(a) * (Rv + 0.0005) * ez); g.add(post); }
+    // soft rubber gasket behind the frame, sealing the lens to the hood
+    const gl = new THREE.CylinderGeometry(Rv - 0.006, Rv - 0.006, hh + 0.02, 48, 1, true, -span - 0.04, span * 2 + 0.08); gl.scale(1, 1, ez); g.add(new THREE.Mesh(gl, new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.85, side: THREE.DoubleSide })));
+    g.position.set(0, cy, cz); src.add(g); }
   // voicemitter (speech diaphragm) housing sleeved over the moulded mouth port at the chin, grille facing down/forward
   { const v = new THREE.Group(); const dk = new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.5, metalness: 0.3 });
     // short housing: most of its depth is sunk into the mouth port, only the grille face and a thin rubber collar stand proud
@@ -345,13 +352,16 @@ function buildGP(U, L) { const J = U.J; const M = gpMats(); const root = new THR
   const hc = hb.getCenter(new THREE.Vector3()); const top = head.max.y + 0.011;
   root.position.set(head.getCenter(new THREE.Vector3()).x - hc.x * sx, top - hb.max.y * sy + (window.GPY ?? 0), (head.max.z + head.min.z) / 2 + (window.GPZ ?? 0.006) - hc.z * sz);
   const hcen = head.getCenter(new THREE.Vector3()); root.userData.fit = { hs: hs.toArray(), ms: ms.toArray(), sx, sy, sz, hcx: hcen.x, hcz: (head.max.z + head.min.z) / 2, lensTop: root.position.y + ((window.GPLY ?? 0.008) + (window.GPLR ?? 0.025)) * sy };
-  // filter canister moved to the LEFT cheek port (M50/GP side mount): screws into a port boss, points out, down and slightly back
-  { let cn = null; src.traverse((o) => { if (/canister/.test(o.name)) cn = o; }); if (cn) { const bb = new THREE.Box3().setFromObject(cn); const top = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2);
-    const P = new THREE.Vector3(...(window.CANP || [0.064, -0.048, 0.062])); const out = new THREE.Vector3(...(window.CAND || [0.9, -0.26, -0.2])).normalize();
-    const G = new THREE.Group(); G.position.copy(P); G.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out.clone().negate()); src.add(G);
-    cn.parent.remove(cn); const ks = window.CANK ?? 0.72; const cg = new THREE.Group(); cg.scale.set(1, ks, 1); cn.position.sub(top); cg.add(cn); G.add(cg);
-    const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.016, 28), new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.55, metalness: 0.2 })); boss.position.y = 0.004; G.add(boss);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0025, 8, 28), M.rim); ring.rotation.x = Math.PI / 2; ring.position.y = -0.004; G.add(ring); } }
+  // filter canister(s): GP-5 and full-face = one on the LEFT cheek port; M50 = twin, one on each cheek
+  { let cn0 = null; src.traverse((o) => { if (/canister/.test(o.name)) cn0 = o; });
+    if (cn0) { const sides = L.mask === 'm50' ? [1, -1] : [1]; const bb = new THREE.Box3().setFromObject(cn0); const top = new THREE.Vector3((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2);
+      const pos0 = cn0.position.clone(); const par = cn0.parent; const tmpl = cn0.clone(true); par.remove(cn0);
+      for (const sd of sides) { const cn = sd === 1 ? cn0 : tmpl.clone(true); if (sd !== 1) cn.traverse((o) => { if (o.isMesh) o.material = o.material.clone(); });
+        const P = new THREE.Vector3(...(window.CANP || [0.064, -0.048, 0.062])); const out = new THREE.Vector3(...(window.CAND || [0.9, -0.26, -0.2])).normalize(); P.x *= sd; out.x *= sd;
+        const G = new THREE.Group(); G.position.copy(P); G.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), out.clone().negate()); src.add(G);
+        const ks = (window.CANK ?? 0.72) * (L.mask === 'm50' ? 0.9 : 1); const cg = new THREE.Group(); cg.scale.set(L.mask === 'm50' ? 0.86 : 1, ks, L.mask === 'm50' ? 0.86 : 1); cn.position.copy(pos0).sub(top); cg.add(cn); G.add(cg);
+        const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.016, 28), new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.55, metalness: 0.2 })); boss.position.y = 0.004; G.add(boss);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0225, 0.0025, 8, 28), M.rim); ring.rotation.x = Math.PI / 2; ring.position.y = -0.004; G.add(ring); } } }
   return root; }
 
 let _glass = null;
@@ -375,41 +385,3 @@ function buildKneeCap(U, sd) { const J = U.J; const K = J['shin' + sd]; const g 
   const foam = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.15, 0.02, 3, 0.009), texMat('acg_cloth', 0x1c1d1b, { rep: 8, key: 'foam' })); foam.position.z = -0.012;
   g.add(foam, cap);
   g.position.set(K.x, K.y + 0.005, K.z + 0.083); g.rotation.x = -0.06; return g; }
-function buildHelmet(U, ey) {
-  const top = (() => { const P = U.body.geo.attributes.position; let m = -1e9; for (let i = 0; i < P.count; i++) m = Math.max(m, P.getY(i)); return m; })();
-  const rg = headRing(U, ey + 0.035); const cy0 = ey + 0.03; const RX = rg.rx + 0.026, RZ = rg.rz + 0.024, RY = top - cy0 + 0.026, T = 0.011;
-  const W = 56, H = 22; const cut = (a) => { const A = Math.abs(a); const sm = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
-    return 0.34 + (0.03 - 0.34) * sm(0.55, 1.05, A) + (-0.42 - 0.03) * sm(2.0, 2.6, A); };
-  const mk = (rx, ry, rz) => { const g = new THREE.SphereGeometry(1, W, H, 0, Math.PI * 2, 0, Math.PI * 0.66); const P = g.attributes.position;
-    for (let i = 0; i < P.count; i++) { let x = P.getX(i), y = P.getY(i), z = P.getZ(i); const a = Math.atan2(x, z); const c = cut(a); if (y < c) { const r = Math.sqrt(Math.max(0, 1 - c * c)); const h = Math.hypot(x, z) || 1; x = x / h * r; z = z / h * r; y = c; }
-      // FAST shell: flatter sides, slight brow flare
-      const flare = 1 + 0.04 * Math.max(0, z) * Math.max(0, 0.4 - y); P.setXYZ(i, x * rx * flare, y * ry, z * rz * flare); }
-    return g; };
-  const outer = mk(RX + T, RY + T, RZ + T), inner = mk(RX, RY, RZ); const ip = inner.index.array; for (let i = 0; i < ip.length; i += 3) { const t = ip[i]; ip[i] = ip[i + 1]; ip[i + 1] = t; } outer.computeVertexNormals(); inner.computeVertexNormals();
-  // edge band joining outer and inner bottom rows -> closed solid shell
-  const op = outer.attributes.position, inn = inner.attributes.position; const row = H * (W + 1); const pos = [], idx = [];
-  for (let c = 0; c <= W; c++) { const i = row + c; pos.push(op.getX(i), op.getY(i), op.getZ(i), inn.getX(i), inn.getY(i), inn.getZ(i)); }
-  for (let c = 0; c < W; c++) { const a = c * 2, b = a + 1, d = a + 2, e = a + 3; idx.push(a, d, b, b, d, e); }
-  const edge = new THREE.BufferGeometry(); edge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); edge.setIndex(idx); edge.computeVertexNormals();
-  const paint = texMat('acg_rubber', 0x6f7d58, { rep: 5, rough: 0.95, ns: 1.0, key: 'helmet' }); const trim = texMat('acg_rubber', 0x161616, { rep: 20, rough: 0.8, key: 'trim' });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.55, metalness: 0.25 }); const web = texMat('acg_cloth', 0x24251f, { rep: 30, ns: 1.2, key: 'web' });
-  const hg = new THREE.Group(); const o = new THREE.Mesh(outer, paint), ii = new THREE.Mesh(inner, texMat('acg_cloth', 0x2a2b26, { rep: 10, key: 'helin' })), ed = new THREE.Mesh(edge, trim); hg.add(o, ii, ed);
-  const S = (a, y) => { const c = Math.max(y, cut(a) + 0.02); const r = Math.sqrt(Math.max(0, 1 - c * c)); return new THREE.Vector3(Math.sin(a) * r * (RX + T), c * (RY + T), Math.cos(a) * r * (RZ + T)); };
-  // ARC side rails following the cut line
-  for (const sx of [-1, 1]) { const pts = []; for (let i = 0; i <= 10; i++) { const a = sx * (1.2 + i * 0.105); const p = S(a, cut(a) + 0.12); p.multiplyScalar(1.03); pts.push(p); }
-    const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, 0.0065, 4, false), dark); rail.geometry.scale(1, 1.5, 1); hg.add(rail);
-    for (let i = 0; i < 3; i++) { const p = pts[2 + i * 3]; const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.004, 8), new THREE.MeshStandardMaterial({ color: 0x3a3a3a, metalness: 0.9, roughness: 0.3 })); sc.position.copy(p).multiplyScalar(1.03); sc.lookAt(p.clone().multiplyScalar(2)); sc.rotateX(Math.PI / 2); hg.add(sc); } }
-  // NVG shroud on the brow
-  { const p = S(0, 0.5); const sh = new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.04, 0.012, 3, 0.005), dark); sh.position.copy(p).multiplyScalar(1.02); sh.lookAt(p.clone().multiplyScalar(3)); hg.add(sh); const sl = new THREE.Mesh(new RoundedBoxGeometry(0.024, 0.016, 0.008, 2, 0.003), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.5 })); sl.position.copy(p).multiplyScalar(1.06); sl.lookAt(p.clone().multiplyScalar(3)); hg.add(sl); }
-  // loop-velcro panels
-  for (const [a, y, w, h] of [[0, 0.82, 0.08, 0.05], [Math.PI, 0.55, 0.09, 0.05], [-1.6, 0.62, 0.06, 0.04], [1.6, 0.62, 0.06, 0.04]]) { const p = S(a, y); const v = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.003, 2, 0.0012), web); v.position.copy(p).multiplyScalar(1.004); v.lookAt(p.clone().multiplyScalar(3)); hg.add(v); }
-  // retention: chinstrap Y-yokes in front of / behind the ear, meeting under the chin over the mask
-  const J = U.J; const chin = new THREE.Vector3(0, J.head.y + 0.002, J.head.z + 0.072);
-  for (const sx of [-1, 1]) { const f0 = S(sx * 1.32, -1).setY(cut(1.32) * (RY + T) - 0.004), b0 = S(sx * 2.15, -1).setY(cut(2.15) * (RY + T) + 0.0); f0.multiplyScalar(0.985); b0.multiplyScalar(0.985);
-    const jn = new THREE.Vector3(sx * (RX - 0.006), J.head.y + 0.045 - cy0, rg.cz - 0.012);
-    for (const st of [f0, b0]) { const c = new THREE.CatmullRomCurve3([st, st.clone().lerp(jn, 0.5).multiplyScalar(1.01), jn]); hg.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.0045, 5), web)); }
-    const bk = new THREE.Mesh(new RoundedBoxGeometry(0.012, 0.016, 0.008, 2, 0.003), dark); bk.position.copy(jn); bk.position.x += sx * 0.003; hg.add(bk);
-    const cc = new THREE.CatmullRomCurve3([jn, new THREE.Vector3(sx * (RX - 0.012), chin.y - cy0 + 0.02, chin.z - 0.03), new THREE.Vector3(sx * 0.03, chin.y - cy0 - 0.008, chin.z - 0.012), new THREE.Vector3(0, chin.y - cy0 - 0.012, chin.z - 0.006)]); hg.add(new THREE.Mesh(new THREE.TubeGeometry(cc, 16, 0.0048, 5), web)); }
-  // interior pads visible at the edge
-  for (const a of [0.2, -0.2, 1.4, -1.4, 2.8]) { const p = S(a, cut(a) + 0.12).multiplyScalar(0.9); const pd = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.03, 0.012, 2, 0.005), texMat('acg_cloth', 0x2b2b28, { rep: 6, key: 'pad2' })); pd.position.copy(p); pd.lookAt(new THREE.Vector3(0, p.y, 0)); hg.add(pd); }
-  hg.position.set(rg.cx, cy0, rg.cz); hg.updateMatrixWorld(true); const out = new THREE.Group(); for (const c of [...hg.children]) { c.applyMatrix4(hg.matrix); out.add(c); } return out; }

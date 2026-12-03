@@ -32,17 +32,23 @@
 
 <!-- main menu -->
 <div id="menu" class="screen hidden">
+  <div class="menuShade"></div>
   <div class="menuCol">
-    <div class="logo small">FLOODED<span>LINE</span></div>
-    <div class="tag">FBI Field Recovery &mdash; Harlow Line, 02:41</div>
-    <button id="mContinue" class="btn hidden">CONTINUE</button>
-    <button id="mPlay" class="btn">NEW OPERATION</button>
-    <button id="mLoadout" class="btn">LOADOUT</button>
-    <button id="mChar" class="btn">CUSTOMIZE CHARACTER</button>
-    <button id="mSettings" class="btn">SETTINGS</button>
-    <button id="mCredits" class="btn">CREDITS</button>
+    <div class="mkicker">FBI FIELD RECOVERY &middot; HARLOW LINE</div>
+    <h1 class="title"><span class="t1">FLOODED</span><span class="t2">LINE</span></h1>
+    <div class="wline"></div>
+    <div class="tag">02:41 &mdash; station flooded &middot; three survivors unaccounted for</div>
+    <nav id="menuNav">
+      <button id="mContinue" class="mbtn hidden"><i>&gt;</i>CONTINUE</button>
+      <button id="mPlay" class="mbtn"><i>&gt;</i>NEW OPERATION</button>
+      <button id="mLoadout" class="mbtn"><i>&gt;</i>LOADOUT</button>
+      <button id="mChar" class="mbtn"><i>&gt;</i>CUSTOMIZE CHARACTER</button>
+      <button id="mSettings" class="mbtn"><i>&gt;</i>SETTINGS</button>
+      <button id="mCredits" class="mbtn"><i>&gt;</i>CREDITS</button>
+    </nav>
     <div id="menuSave" class="mini"></div>
   </div>
+  <div class="menuFoot"><span>&uarr; &darr; select</span><span>ENTER confirm</span><span class="mver">HARLOW LINE &middot; 02:41</span></div>
 </div>
 
 <!-- settings -->
@@ -70,7 +76,9 @@
 <!-- character -->
 <div id="character" class="screen side hidden">
   <div class="sideBox">
-    <h2>CHARACTER CUSTOMIZATION</h2>
+    <div class="mkicker">FBI FIELD RECOVERY &middot; HARLOW LINE</div>
+    <h2 class="chTitle">CUSTOMIZE</h2>
+    <div class="wline"></div>
     <div class="sub">Special Agent &mdash; Field Recovery Team</div>
     <div id="chOpts"></div>
     <div class="row"><button id="chBack" class="btn">DONE</button></div>

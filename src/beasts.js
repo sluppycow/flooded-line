@@ -3,11 +3,12 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { A } from './assets.js';
-import { groundAt, waterAt, blockX } from './level.js';
+import { groundAt as groundAt0, waterAt, blockX } from './level.js';
+const groundAt = (x, y, t) => groundAt0(x, y, t, true);
 import { SFX } from './audio.js';
 import { fx } from './fx.js';
 import * as CT from './ctex.js';
-const BST = { rat: { hp: 14, speed: 4.2, dmg: 5, reach: 0.55, r: 0.18, scale: 2.4, model: 'mc_rat' }, spider: { hp: 150, speed: 2.8, dmg: 16, reach: 1.1, r: 0.42, scale: 1.35, model: 'mc_spider' } };
+const BST = { rat: { hp: 14, speed: 1.5, dmg: 5, reach: 0.55, r: 0.18, scale: 2.4, model: 'mc_rat' }, spider: { hp: 150, speed: 1.0, dmg: 16, reach: 1.1, r: 0.42, scale: 1.35, model: 'mc_spider' } };
 const smoothCache = new Map();
 // smooth the faceted low-poly normals: average face normals over vertices sharing a position (keeps skinning attributes untouched)
 function smooth(geo) { if (smoothCache.has(geo)) return smoothCache.get(geo); const g = geo.clone(); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; const acc = new Map();
@@ -59,6 +60,7 @@ export class Beast {
     const T = this.pickTarget(g); const dx = T ? T.x - this.x : 0, dy = T ? T.y - this.y : 0, dist = Math.hypot(dx, dy);
     let flare = null; for (const f of g.flares) if (f.kind === 'flare' && f.life > 0 && Math.abs(f.x - this.x) < 4.5 && Math.abs(f.y - this.y) < 3) flare = f;
     this.soundT -= dt; if (this.soundT <= 0 && dist < 18) { this.soundT = (this.type === 'rat' ? 2.5 : 4) + Math.random() * 4; SFX.creature(this.type === 'rat' ? 'swarm' : 'spitter', this.x, this.y, 'idle'); }
+    if (this.state !== 'hidden' && T && dist < 22 && dist > 1.5 && Math.abs(this.vx) > 0.8) { this.apT = (this.apT ?? 0.4) - dt; if (this.apT <= 0) { this.apT = SFX.approachEvery(this.type === 'rat' ? 'swarm' : 'spitter') * (0.8 + Math.random() * 0.4); SFX.approach(this.type === 'rat' ? 'swarm' : 'spitter', this.x, this.y + 0.3); } }
     if (this.state === 'hidden') { this.visible = false; if (T && (dist < (this.spec.trig ?? 6) || this.alerted)) { this.state = 'idle'; this.alerted = true; this.z = this.spec.z ?? 0; g.onEnemyReveal && g.onEnemyReveal(this); SFX.creature(this.type === 'rat' ? 'swarm' : 'spitter', this.x, this.y, 'attack'); } this.mixer.update(dt); this.place(); return; }
     this.visible = true; this.z += (0 - this.z) * Math.min(1, dt * 1.5) * (this.type === 'spider' ? 1 : 0.3);
     if (this.state === 'leap') { this.vy -= 14 * dt; this.x += this.vx * dt; this.y += this.vy * dt; const b = blockX(this.x - this.vx * dt, this.x, this.y, 0.5); if (b) { this.x = b.x - Math.sign(this.vx) * 0.05; this.vx = 0; }
@@ -67,7 +69,7 @@ export class Beast {
       this.mixer.update(dt); this.place(); return; }
     const aggro = T && (this.alerted || dist < (this.type === 'rat' ? 9 : 11)) && Math.abs(dy) < 3; if (aggro) this.alerted = true;
     if (flare) { this.move(dt, this.S.speed * 1.2, Math.sign(this.x - flare.x)); this.play(this.acts.Run ? 'Run' : 'Walk', false, 1.6); }
-    else if (aggro && dist < this.S.reach + (this.type === 'spider' ? 1.6 : 0.9) && this.cool <= 0) { this.state = 'leap'; this.facing = Math.sign(dx) || this.facing; this.vx = this.facing * (this.type === 'rat' ? 4.5 : 5); this.vy = this.type === 'rat' ? 2.4 : 3.2; this.hitDone = false; this.play('Attack', true, 1.4); }
+    else if (aggro && dist < this.S.reach + (this.type === 'spider' ? 1.6 : 0.9) && this.cool <= 0) { this.state = 'leap'; this.facing = Math.sign(dx) || this.facing; this.vx = this.facing * (this.type === 'rat' ? 2.6 : 2.8); this.vy = this.type === 'rat' ? 2.0 : 2.6; this.hitDone = false; this.play('Attack', true, 1.4); }
     else if (aggro && Math.abs(dx) > 0.3) { const jitter = this.type === 'rat' ? Math.sin(this.t * 7 + this.spec.x) * 0.6 : 0; this.move(dt, this.S.speed * (1 + jitter * 0.3), Math.sign(dx)); this.play(this.acts.Run ? 'Run' : 'Walk', false, this.type === 'spider' ? 1.8 : 1.3); }
     else { this.move(dt, 0, 0); this.play('Idle'); }
     this.mixer.update(dt); this.place();
@@ -78,6 +80,7 @@ export class Beast {
 const RIG = {
   lurker: { model: 'mc_mon_drowned', h: 1.85, clips: { Swim_Idle_Loop: 'Swim_Idle', Jump_Start: 'Climb_Out', Punch_Jab: 'Attack_Lunge', Crouch_Fwd_Loop: 'Crawl', Crouch_Idle_Loop: 'Idle', Idle_Loop: 'Idle', Death01: 'Death_Collapse', Sprint_Loop: 'Run', Walk_Formal_Loop: 'Walk_Shamble' } },
   stalker: { model: 'mc_mon_gaunt', h: 2.05, clips: { Idle_Loop: 'Idle', Sprint_Loop: 'Run', Punch_Jab: 'Attack_Swipe', Death01: 'Death_Fall_Side', Crouch_Fwd_Loop: 'Walk_Shamble', Crouch_Idle_Loop: 'Idle', Walk_Formal_Loop: 'Walk' } },
+  titan: { model: 'mc_main_monster', h: 2.7, clips: { Idle_Loop: 'Idle_Slow_Breath', Walk_Formal_Loop: 'Walk_Slow', Punch_Jab: 'Attack', Death01: 'Death_Collapse', Sprint_Loop: 'Rush', Crouch_Idle_Loop: 'Idle', Jump_Start: 'Enter_Side' } },
   // brute: MyChief's 'Giant Mutant' rig was evaluated in-game and rejected (reads as AI-generated, lumpy); the hand-built brute is used instead
   _brute_rejected: { model: 'mc_mon_brute', h: 2.6, clips: { Idle_Loop: 'Idle', Walk_Formal_Loop: 'Walk_Heavy', Punch_Jab: 'Attack_Swipe', Death01: 'Death', Jump_Start: 'Charge', Crouch_Idle_Loop: 'Idle', Sprint_Loop: 'Charge' } },
 };
@@ -88,6 +91,7 @@ export class MonsterRig {
     const cfg = RIG[kind]; const g = A.models[cfg.model]; this.kind = kind; this.isRig = true; this.clips = cfg.clips;
     this.root = new THREE.Group(); const o = SkeletonUtils.clone(g.scene); this.model = o; this.root.add(o);
     o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.frustumCulled = false; if (c.material) { c.material = c.material.clone(); c.material.envMapIntensity = 0.8; if (c.material.clearcoat) { c.material.clearcoat = 0.18; c.material.clearcoatRoughness = 0.45; } if (c.material.roughnessMap && c.material.isMeshStandardMaterial) { c.material.roughnessMap = null; c.material.metalnessMap = null; c.material.metalness = 0; c.material.roughness = 0.66; } if (c.material.roughness !== undefined) c.material.roughness = Math.max(0.42, c.material.roughness); if (c.material.color) c.material.color.multiplyScalar(kind === 'lurker' ? 0.08 : kind === 'stalker' ? 0.13 : 0.9); } } });
+    if (kind === 'titan') o.traverse((c) => { if (c.isMesh && c.material) { c.material.color.set(0xffffff); { const im = c.material.map && c.material.map.image; if (im && im.width && !c.material.userData.remap) { const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, cv.width, cv.height), q = d.data; for (let i = 0; i < q.length; i += 4) { const l = (0.3 * q[i] + 0.55 * q[i + 1] + 0.15 * q[i + 2]) / 255; const v = 255 * (0.03 + 0.22 * Math.pow(l, 1.5)); q[i] = v * 1.0; q[i + 1] = v * 0.76; q[i + 2] = v * 0.57; } cx.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.flipY = c.material.map.flipY; t.anisotropy = 4; t.wrapS = c.material.map.wrapS; t.wrapT = c.material.map.wrapT; c.material.map = t; c.material.userData.remap = 1; } } c.material.roughness = 0.88; c.material.roughnessMap = null; if ('clearcoat' in c.material) c.material.clearcoat = 0; if ('sheen' in c.material) c.material.sheen = 0; if ('specularIntensity' in c.material) c.material.specularIntensity = 0.1; c.material.needsUpdate = true; c.material.metalness = 0; c.material.envMapIntensity = 0.12; if (c.material.emissive) c.material.emissive.set(0x000000); } }); // darker + wetter so it does not read as the lurker's twin
     this.mixer = new THREE.AnimationMixer(o); this.acts = {}; for (const c of g.animations) this.acts[c.name] = this.mixer.clipAction(c); this.cur = null; this.curName = '';
     this.bones = {}; const byName = {}; o.traverse((c) => { if (c.isBone || c.type === 'Bone') byName[c.name] = c; }); for (const [k, al] of Object.entries(BONE_ALIAS)) for (const n of al) if (byName[n]) { this.bones[k] = byName[n]; break; }
     // normalise height using the Idle pose (bind pose is not upright)

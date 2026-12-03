@@ -30,3 +30,13 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 ## Published
 - Repo: https://github.com/sluppycow/flooded-line (public). Pages from main / root, .nojekyll.
 - Live: https://sluppycow.github.io/flooded-line/ — verified with headless Chrome, desktop (menu + test gameplay) and iPhone-landscape emulation: game reaches ready, 0 page/console errors (only the headless AudioContext autoplay warning before a user gesture).
+
+## v2 final window (Dec 2)
+- Customization audit: all masks/heads/jackets/gloves/skin tones rendered (notes/shots/customize-all-options.jpg); preview == in-game (same Human.dressAgent path). Full visor and M50 twin filters newly implemented (before, all masks looked identical).
+- Helmet + chin strap + jacket-hood option removed (hood option was broken with the GP-5 hood). Heads: FBI cap (default, src/cap.js) / No cap. Cap brim + FBI patch made readable at gameplay distance.
+- Customize screen restyled to the dark menu look, backdrop = menu ground.
+- Tall monster: dark matte grey-brown mottled skin (specular blowout from flashlight was the 'glowing white').
+- Platform floor clutter pass 3.
+- Crawlers (ceiling + water): src/crawl.js procedural all-fours locomotion (planted hands/feet driven by distance travelled, no sliding). They only rise (animation clip) during an attack, then ease back to crawling. Water crawler half-submerged (water ~0.4-0.55 m deep there). Ceiling crawler crawls upside down on the ceiling.
+- Bug fixed: enemies.js damage line was swallowed by a // comment (enemies could not be hurt).
+- Known flaws: crawl gait only tuned visually in swiftshader; attack rise/return is a quick pose blend; hit boxes follow bones.

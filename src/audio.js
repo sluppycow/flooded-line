@@ -38,9 +38,10 @@ const now = () => AU.ctx.currentTime;
 // distance attenuation + stereo pan relative to the listener (player)
 function spatial(x, y, dest, wet = 0.35) {
   const ctx = AU.ctx; const g = ctx.createGain(); const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-  let gain = 1, pan = 0;
-  if (x !== undefined && x !== null) { const dx = x - AU.listenerX, dy = (y ?? AU.listenerY) - AU.listenerY; const d = Math.hypot(dx, dy); gain = 1 / (1 + d * d * 0.012); pan = Math.max(-1, Math.min(1, dx / 14)); }
-  g.gain.value = gain; if (p) { p.pan.value = pan; g.connect(p); p.connect(dest); } else g.connect(dest);
+  let gain = 1, pan = 0, air = 16000;
+  if (x !== undefined && x !== null) { const dx = x - AU.listenerX, dy = (y ?? AU.listenerY) - AU.listenerY; const d = Math.hypot(dx, dy); gain = 1 / (1 + d * d * 0.012); pan = Math.max(-0.94, Math.min(0.94, Math.tanh(dx / 5))); air = Math.max(1800, 16000 / (1 + d * 0.16)); }
+  g.gain.value = gain; let head = g; if (air < 15500) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = air; f.Q.value = 0.5; g.connect(f); head = f; }
+  if (p) { p.pan.value = pan; head.connect(p); p.connect(dest); } else head.connect(dest);
   if (wet > 0) { const s = ctx.createGain(); s.gain.value = wet * Math.min(1, gain * 1.6 + 0.15); g.connect(s); s.connect(AU.verb); }
   return g;
 }
@@ -126,6 +127,41 @@ export const RADIO = {
 // Real recordings only (see CREDITS.md). mc_* = MyChief's pack (Free Firearm Sound Library, Mike Koenig, zer0_sol, pauliuw,
 // Michel Baradari, Little Robot Sound Factory, qubodup, Yo Frankie!, Fantozzi, Peludo, Gravity Sound, Philt3r, Couch-scratching-cats);
 // fs_* and the plain keys = freesound.org CC0 recordings. Outdoor gun recordings get the tunnel convolution reverb (wet send).
+// ---------- per-monster voice sets (all real recordings; see CREDITS.md) ----------
+// Each monster type has its own idle / approach / attack set (+ cadence and pitch) so the player can tell what is coming and from which side.
+//   lurker  = drowned swimmer : bubbling, gurgling breath, splashing wade      stalker = gaunt     : zombie moans, dragging shuffle
+//   crawler = ceiling crawler : tongue-clicks, chitter, high screech           spitter = spider    : insect chitter, hiss
+//   swarm   = rats            : squeaks, chatter                               brute   = brute     : deep growls, heavy stomp
+const V = (k, o = {}) => ({ k, ...o });
+const VOICES = {
+  lurker: { idle: [V('mx_bubbling', { vol: 1.14, rate: 0.82, lp: 2200, dur: 2.4, wet: 1 }), V('mc_growl01', { vol: 0.55, rate: 0.74, lp: 1500, dur: 2.2, wet: 1 })],
+    approach: [V('mx_bubbling', { vol: 1.16, rate: 0.7, lp: 1800, dur: 0.9, wet: 1 }), V('mc_wade1', { vol: 0.9, rate: 0.8, dur: 0.6, wet: 0.8 })], every: 1.5,
+    attack: [V('mc_attack01', { vol: 0.9, rate: 0.82, lp: 3200 }), V('mc_attack02', { vol: 0.9, rate: 0.82, lp: 3200 })] },
+  stalker: { idle: [V('mx_zmoan', { vol: 1.16, rate: 0.92, dur: 3.2 }), V('mx_zgroan', { vol: 1.13, rate: 0.9, dur: 3.4 }), V('mx_zgroan2', { vol: 1.67, rate: 0.85, dur: 2.4 })],
+    approach: [V('mx_drag', { vol: 1.17, rate: 0.95, dur: 1.1, slice: true }), V('mx_zgroan', { vol: 0.97, rate: 0.78, dur: 1.6 })], every: 1.35,
+    attack: [V('mc_attack03', { vol: 0.9, rate: 0.9 }), V('mc_attack04', { vol: 0.9, rate: 0.9 }), V('snarl', { vol: 0.8, rate: 0.85 })] },
+  crawler: { idle: [V('mx_clicks', { vol: 1.67, rate: 1.05, dur: 1.4, slice: true, hp: 500 }), V('mx_alienclick', { vol: 2.42, rate: 1.1, dur: 0.9 })],
+    approach: [V('mx_alienclick', { vol: 1.98, rate: 1.25, dur: 0.7 }), V('mx_chitter', { vol: 1.23, rate: 0.85, dur: 0.8, slice: true })], every: 0.7,
+    attack: [V('fs_screech', { vol: 0.9, rate: 1.1, hp: 400 }), V('mc_screech2', { vol: 0.9, rate: 1.2, hp: 400 })] },
+  spitter: { idle: [V('mx_insect', { vol: 2.21, rate: 1.05, dur: 1.2, slice: true, hp: 600 }), V('mx_insect2', { vol: 1.18, rate: 0.9, dur: 0.4 })],
+    approach: [V('mx_chitter', { vol: 1.23, rate: 1.4, dur: 0.5, slice: true, hp: 600 }), V('mx_insect2', { vol: 1.1, rate: 1.15, dur: 0.3 })], every: 0.55,
+    attack: [V('mx_hiss', { vol: 1.53, rate: 1.0, dur: 1.3, slice: true }), V('mx_insect', { vol: 2.44, rate: 1.3, dur: 0.9, slice: true })] },
+  swarm: { idle: [V('mx_ratsq1', { vol: 2.05, rate: 1.15, dur: 0.5, slice: true }), V('mx_ratsq2', { vol: 2.35, rate: 1.1, dur: 0.5, slice: true })],
+    approach: [V('mx_ratchat', { vol: 1.22, rate: 1.05, dur: 0.8, slice: true }), V('mx_ratsq2', { vol: 2.24, rate: 1.3, dur: 0.35, slice: true })], every: 0.8,
+    attack: [V('mx_ratsq1', { vol: 2.33, rate: 1.35, dur: 0.7, slice: true }), V('mc_attack04', { vol: 0.6, rate: 1.7, hp: 600 })] },
+  // water crawler (armoured, fast, lives in the flood): wet clicks + a hissing screech; bullets only ring off its plates
+  wcrawler: { idle: [V('mx_clicks', { vol: 1.3, rate: 0.78, dur: 1.4, slice: true, hp: 300, lp: 3500, wet: 1 }), V('mx_bubbling', { vol: 0.9, rate: 1.1, lp: 3000, dur: 1.2, wet: 1 })],
+    approach: [V('mx_chitter', { vol: 1.3, rate: 0.7, dur: 0.7, slice: true, lp: 4200 }), V('mc_splashs01', { vol: 0.7, rate: 1.1, dur: 0.6, wet: 0.8 })], every: 0.4,
+    attack: [V('fs_screech', { vol: 0.9, rate: 0.82, hp: 300 }), V('mc_screech2', { vol: 0.9, rate: 0.9, hp: 300 })] },
+  // tall main monster: MyChief's recorded set (breathing, growl, heavy footsteps, roars, distant calls) — see CREDITS.md
+  titan: { idle: [V('mm_breath_01', { vol: 0.7, dur: 5, wet: 1 }), V('mm_breath_02', { vol: 0.7, dur: 4, wet: 1 }), V('mm_breath_03', { vol: 0.75, dur: 3.2, wet: 1 }), V('mm_growl_idle', { vol: 0.6, dur: 6, wet: 1 })],
+    approach: [V('mm_breath_loop', { vol: 0.65, dur: 2.6, wet: 1 }), V('mm_breath_02', { vol: 0.6, dur: 2.4, wet: 1 })], every: 2.8,
+    attack: [V('mm_attack_01', { vol: 0.9 }), V('mm_attack_02', { vol: 0.9 })], roar: [V('mm_roar_01', { vol: 0.8, wet: 1 }), V('mm_roar_02', { vol: 0.85, wet: 1 })] },
+  brute: { idle: [V('mx_dgrowl3', { vol: 1.18, rate: 0.82, dur: 2.8, slice: true, lp: 2200 }), V('mx_dgrowl1', { vol: 0.93, rate: 0.7, dur: 2.0, lp: 2000 })],
+    approach: [V('mx_dgrowl3', { vol: 0.97, rate: 0.7, dur: 1.8, slice: true, lp: 1600 }), V('stomp', { vol: 0.55, rate: 0.62, dur: 0.7, lp: 800 })], every: 1.9,
+    attack: [V('roar', { vol: 0.9, rate: 0.72, lp: 2600 }), V('roar_attack', { vol: 0.9, rate: 0.7, lp: 2600 }), V('mx_dgrowl2', { vol: 1.11, rate: 0.72, lp: 2400 })] },
+};
+const VOICE_KEYS = [...new Set([...Object.values(VOICES).flatMap((v) => [...v.idle, ...v.approach, ...v.attack].map((o) => o.k)), 'mx_rico1', 'mx_rico2', 'mx_rico3', 'mx_clang', 'mm_call_distant_01', 'mm_call_distant_02', 'mm_call_distant_03', 'mm_step_concrete_01', 'mm_step_concrete_02', 'mm_step_concrete_03', 'mm_step_concrete_04', 'mm_step_water_01', 'mm_step_water_02', ...Object.values(VOICES).flatMap((v) => (v.roar || []).map((o) => o.k))])];
 const POOL = {
   pistol: ['mc_pistol01', 'mc_pistol02', 'mc_pistol03'], shotgun: ['mc_shotgun01', 'mc_shotgun02', 'mc_shotgun03', 'mc_shotgun04'],
   magOut: ['mc_magout1', 'mc_magout2'], magIn: ['mc_magin1', 'mc_magin2'], slide: ['mc_slide2'], pump: ['mc_pump1'], shellIn: ['mc_shellin02', 'mc_shellin03', 'mc_shellin01'],
@@ -136,7 +172,7 @@ const POOL = {
   stepWet: ['mc_wade1', 'mc_wade2'], mstepWet: ['mc_mstepwet1', 'mc_mstepwet2'],
   splash: ['mc_splash01', 'mc_splash02', 'mc_splash03', 'mc_splash04', 'splash'], splashS: ['mc_splashs01', 'mc_splashs02', 'mc_splashs03', 'slosh'],
 };
-const SAMPLE_KEYS = [...new Set([...Object.values(POOL).flat(), 'mc_dry', 'stomp', 'squish', 'steps_water', 'steps_concrete', 'fs_barefoot', 'fs_wadeloop', 'fs_pipe', 'drop1', 'drop2', 'mc_driploop', 'mc_trainloop', 'mc_rumbleloop', 'mc_traindepart', 'rumble', 'thunder', 'squelch', 'mc_squelch', 'mc_static', 'radio_end', 'buzz', 'mech'])];
+const SAMPLE_KEYS = [...new Set([...Object.values(POOL).flat(), 'mc_dry', 'stomp', 'squish', 'steps_water', 'steps_concrete', 'fs_barefoot', 'fs_wadeloop', 'fs_pipe', 'drop1', 'drop2', 'mc_driploop', 'mc_trainloop', 'mc_rumbleloop', 'mc_traindepart', 'rumble', 'thunder', 'squelch', 'mc_squelch', 'mc_static', 'radio_end', 'buzz', 'mech', ...VOICE_KEYS])];
 export const BUF = {}; let ONS = {};
 async function loadSamples() {
   try { ONS = await (await fetch('assets/sfx/onsets.json')).json(); } catch (e) {}
@@ -153,7 +189,7 @@ const pick = (pool) => { const a = POOL[pool].filter((k) => BUF[k]); if (!a.leng
 const playPool = (pool, x, y, o = {}) => { const k = pick(pool); return k ? play(k, x, y, { off: o.off ?? slice(k), ...o }) : null; };
 const synth = {};
 for (const k of Object.keys(SFX)) synth[k] = SFX[k];
-const VOICE = { lurker: 1, stalker: 0.9, crawler: 1.3, brute: 0.68, spitter: 1.05, swarm: 1.5 };
+const VOICE = { titan: 0.6, wcrawler: 1.1, lurker: 1, stalker: 0.9, crawler: 1.3, brute: 0.68, spitter: 1.05, swarm: 1.5 };
 Object.assign(SFX, {
   gun(kind, x, y) { const sg = kind === 'shotgun'; playPool(sg ? 'shotgun' : 'pistol', x, y, { vol: sg ? 1.0 : 0.9, rate: kind === 'revolver' ? 0.85 : kind === 'carbine' ? 1.08 : 1, wet: 1.25 }); },
   dry(x, y) { play('mc_dry', x, y, { vol: 0.8, wet: 0.2, off: 0 }); },
@@ -171,14 +207,20 @@ Object.assign(SFX, {
   drop(x, y, v = 0.12) { play('drop' + (1 + (Math.random() * 2 | 0)), x, y, { vol: v * 3, wet: 0.95, rate: 0.8 + Math.random() * 0.5 }); },
   flesh(x, y) { play('squish', x, y, { vol: 0.8, wet: 0.3 }); },
   creature(kind, x, y, mood = 'idle') {
-    const r = (VOICE[kind] ?? 1) * (0.88 + Math.random() * 0.24); let pool;
-    if (kind === 'swarm') pool = mood === 'idle' ? 'ratv' : 'ratv';
+    const vs = VOICES[kind]; const r = (VOICE[kind] ?? 1) * (0.9 + Math.random() * 0.2); let pool;
+    if (vs && vs[mood] && Array.isArray(vs[mood])) { const set = vs[mood]; const o = set[(Math.random() * set.length) | 0]; if (BUF[o.k]) return play(o.k, x, y, { vol: (o.vol ?? 1) * (mood === 'idle' ? 0.8 : 1), rate: (o.rate ?? 1) * (0.93 + Math.random() * 0.14), wet: o.wet ?? 0.9, off: o.slice ? slice(o.k) : 0, dur: o.dur ?? (mood === 'idle' ? 2.6 : null), lp: o.lp || 0, hp: o.hp || 0 }); }
+    if (kind === 'swarm') pool = 'ratv';
     else if (mood === 'attack') pool = kind === 'crawler' || kind === 'spitter' ? 'screech' : kind === 'brute' ? 'roar' : 'attack';
     else if (mood === 'pain') pool = 'hit'; else if (mood === 'death') pool = 'death';
     else pool = kind === 'brute' && Math.random() < 0.4 ? 'roar' : 'growl';
-    playPool(pool, x, y, { vol: mood === 'idle' ? 0.55 : 0.85, rate: r, wet: 0.9, off: 0, dur: mood === 'idle' ? 2.6 : null, lp: kind === 'brute' ? 2400 : 0 }); },
-  cstep(kind, x, y, wet) { if (wet) return playPool('mstepWet', x, y, { vol: kind === 'brute' ? 0.9 : 0.4, rate: kind === 'brute' ? 0.75 : 1, wet: 0.5, dur: 0.7 });
-    if (kind === 'brute') return play('stomp', x, y, { vol: 0.9, rate: 0.7, wet: 0.5, lp: 900 });
+    return playPool(pool, x, y, { vol: mood === 'idle' ? 0.55 : 0.85, rate: r, wet: 0.9, off: 0, dur: mood === 'idle' ? 2.6 : null, lp: kind === 'brute' ? 2400 : 0 }); },
+  // short repeating cue while this monster is hunting you: the sound identifies the type, the stereo position identifies the side
+  approach(kind, x, y) { const vs = VOICES[kind]; if (!vs) return; const o = vs.approach[(Math.random() * vs.approach.length) | 0]; if (!BUF[o.k]) return; return play(o.k, x, y, { vol: o.vol ?? 1, rate: (o.rate ?? 1) * (0.94 + Math.random() * 0.12), wet: o.wet ?? 0.6, off: o.slice ? slice(o.k) : 0, dur: o.dur ?? 1, lp: o.lp || 0, hp: o.hp || 0 }); },
+  plink(x, y) { const k = ['mx_rico1', 'mx_rico2', 'mx_rico3', 'mx_clang'][(Math.random() * 4) | 0]; return play(k, x, y, { vol: 0.8, rate: 0.9 + Math.random() * 0.3, wet: 0.5, dur: 1.2 }); },
+  distantCall(x, y) { const k = 'mm_call_distant_0' + (1 + ((Math.random() * 3) | 0)); return play(k, x, y, { vol: 0.25, wet: 1, lp: 2500 }); },
+  approachEvery(kind) { return VOICES[kind] ? VOICES[kind].every : 1.2; },
+  cstep(kind, x, y, wet) { if (kind === 'titan') { const k = wet ? 'mm_step_water_0' + (1 + ((Math.random() * 2) | 0)) : 'mm_step_concrete_0' + (1 + ((Math.random() * 4) | 0)); return play(k, x, y, { vol: 0.95, wet: 0.9 }); } if (wet) return playPool('mstepWet', x, y, { vol: (kind === 'brute' || kind === 'titan') ? 0.9 : 0.4, rate: (kind === 'brute' || kind === 'titan') ? 0.75 : 1, wet: 0.5, dur: 0.7 });
+    if ((kind === 'brute' || kind === 'titan')) return play('stomp', x, y, { vol: 0.9, rate: 0.7, wet: 0.5, lp: 900 });
     play('fs_barefoot', x, y, { vol: 0.55, rate: 0.82, wet: 0.45, off: slice('fs_barefoot'), dur: 0.32, lp: 2200 }); },
   thud(x, y, v = 0.6) { play('stomp', x, y, { vol: v, rate: 0.6, wet: 0.8, lp: 700 }); },
   metalDoor(x, y) { if (!play('mech', x, y, { vol: 0.7, rate: 0.6, wet: 0.9 })) return; setTimeout(() => this.thud(x, y, 0.7), 900); },

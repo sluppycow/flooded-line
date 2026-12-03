@@ -11,16 +11,16 @@ const QP = { low: { lights: 6, shadow: 512, bloom: false, aa: false, pr: 1.0 }, 
 export function initRender(canvas) {
   R.quality = settings.quality; const q = QP[R.quality] || QP.low;
   const r = R.renderer = new THREE.WebGLRenderer({ canvas, antialias: q.aa, powerPreference: 'high-performance', stencil: false });
-  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.3; r.outputColorSpace = THREE.SRGBColorSpace;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.85; r.outputColorSpace = THREE.SRGBColorSpace;
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   const s = R.scene = new THREE.Scene(); s.background = new THREE.Color(0x020304);
   applyFog();
   R.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
-  R.hemi = new THREE.HemisphereLight(0x5d7080, 0x1a1712, 0.75); s.add(R.hemi); // readable horror: dim cool bounce so silhouettes always read
+  R.hemi = new THREE.HemisphereLight(0x34424e, 0x100e0b, 0.14); s.add(R.hemi); // readable horror: dim cool bounce so silhouettes always read
   R.key = new THREE.PointLight(0xa8bccc, 0, 11, 1.4); s.add(R.key); // soft camera-side key that follows the player (keeps player + nearby enemies visible)
   for (let i = 0; i < q.lights; i++) { const p = new THREE.PointLight(0xffffff, 0, 10, 1.7); p.castShadow = false; s.add(p); R.pool.push(p); }
   // flashlight
-  const sp = R.spot = new THREE.SpotLight(0xfff2e0, 0, 26, 0.38, 0.55, 1.0); sp.castShadow = settings.shadows; sp.shadow.mapSize.set(q.shadow, q.shadow); sp.shadow.bias = -0.0004; sp.shadow.normalBias = 0.02; sp.shadow.camera.near = 0.2; sp.shadow.camera.far = 26;
+  const sp = R.spot = new THREE.SpotLight(0xfff2e0, 0, 26, 0.38, 0.55, 1.4); sp.castShadow = settings.shadows; sp.shadow.mapSize.set(q.shadow, q.shadow); sp.shadow.bias = -0.0004; sp.shadow.normalBias = 0.02; sp.shadow.camera.near = 0.2; sp.shadow.camera.far = 26;
   s.add(sp); s.add(sp.target); R.fill = new THREE.PointLight(0xffe8d0, 0, 4, 2); s.add(R.fill);
   // fake volumetric beam: additive cone with distance falloff + noise
   const bg = new THREE.ConeGeometry(1, 1, 32, 1, true); bg.translate(0, -0.5, 0); bg.rotateZ(Math.PI / 2); // apex at origin, opening toward +x
@@ -36,12 +36,12 @@ export function initRender(canvas) {
   // dim environment for glossy reflections on wet surfaces / water
   const pm = new THREE.PMREMGenerator(r); const es = new THREE.Scene(); es.background = new THREE.Color(0x020304);
   const em = new THREE.MeshBasicMaterial({ color: 0xcfd8ff }); for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 3), em); b.position.set(-7 + i * 2, 4, -1); es.add(b); } const w = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xffb070 })); w.position.set(3, 3, 3); es.add(w);
-  s.environment = pm.fromScene(es, 0.04).texture; s.environmentIntensity = 0.35;
+  s.environment = pm.fromScene(es, 0.04).texture; s.environmentIntensity = 0.22;
   if (q.bloom) { R.composer = new EffectComposer(r); R.composer.addPass(new RenderPass(s, R.camera)); R.composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.55, 0.6, 0.85)); R.composer.addPass(new OutputPass()); }
   resize(); addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   return R;
 }
-export function applyFog() { const d = { low: 0.022, normal: 0.032, high: 0.048 }[settings.fog] ?? 0.032; R.scene.fog = new THREE.FogExp2(0x1b2427, d); R.scene.background = new THREE.Color(0x0d1214); }
+export function applyFog() { const d = { low: 0.022, normal: 0.032, high: 0.048 }[settings.fog] ?? 0.032; R.scene.fog = new THREE.FogExp2(0x0d1416, d * 1.25); R.scene.background = new THREE.Color(0x05080a); }
 export function applyShadows() { R.spot.castShadow = settings.shadows; R.renderer.shadowMap.needsUpdate = true; R.scene.traverse((o) => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => m.needsUpdate = true); } }); }
 export function resize() {
   const w = innerWidth, h = innerHeight; const q = QP[R.quality] || QP.low; const pr = Math.min(devicePixelRatio || 1, q.pr) * settings.resScale;
@@ -57,14 +57,37 @@ export function updateLights(dt, fx, fy) {
     l.cur = l.intensity * k; for (const m of l.mats) m.emissiveIntensity = (m.userData.ei ??= m.emissiveIntensity) * k; if (l.halo) l.halo.material.opacity = 0.55 * k; if (l.refl) l.refl.material.opacity = 0.22 * k;
     cand.push([(l.intensity / (1 + d2 * 0.02)) * (l.assigned ? 1.25 : 1), l]); }
   cand.sort((a, b) => b[0] - a[0]); for (const l of recs) l.assigned = false; for (let i = 0; i < Math.min(cand.length, R.pool.length); i++) cand[i][1].assigned = true;
-  R.pool.forEach((p, i) => { const c = cand[i]; if (!c) { p.intensity = 0; return; } const l = c[1]; p.position.copy(l.pos); p.color.copy(l.color); p.distance = l.dist; const fade = i >= R.pool.length - 2 ? 0.6 : 1; p.intensity = l.cur * fade * (l.kind === 'bulb' ? 3.2 : 5); });
+  R.pool.forEach((p, i) => { const c = cand[i]; if (!c) { p.intensity = 0; return; } const l = c[1]; p.position.copy(l.pos); p.color.copy(l.color); p.distance = l.dist; const fade = i >= R.pool.length - 2 ? 0.6 : 1; p.intensity = l.cur * fade * (l.kind === 'bulb' ? 1.3 : 1.7); });
 }
 export function setFlashlight(on, pos, dir, battery) {
-  const sp = R.spot; let inten = on ? 34 : 0; if (on && battery < 15) inten *= Math.random() < 0.08 ? 0.1 : 0.55 + battery / 30;
+  const sp = R.spot; let inten = on ? 360 : 0; if (on && battery < 15) inten *= Math.random() < 0.08 ? 0.1 : 0.55 + battery / 30;
   sp.intensity = inten; sp.position.copy(pos); sp.target.position.copy(pos).addScaledVector(dir, 6); sp.target.updateMatrixWorld();
-  R.fill.intensity = inten * 0.11; R.fill.position.copy(pos).addScaledVector(dir, 0.9); R.fill.position.z += 0.9;
-  R.key.intensity = 2.2; R.key.position.set(pos.x - dir.x * 0.6, pos.y + 1.6, pos.z + 3.2);
+  R.fill.intensity = inten * 0.016; R.fill.position.copy(pos).addScaledVector(dir, 0.9); R.fill.position.z += 0.9;
+  R.key.intensity = 0.4; R.key.position.set(pos.x - dir.x * 0.6, pos.y + 1.6, pos.z + 3.2);
   for (const h of R.haze) { h.position.x = pos.x; h.material.uniforms.uT.value = R.t; }
   const b = R.beam; b.visible = on && inten > 1; b.position.copy(pos); const len = 9; const rad = Math.tan(sp.angle) * len * 0.8; b.scale.set(len, rad, rad); b.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir); b.material.uniforms.uT.value = R.t; b.material.uniforms.uI.value = inten / 420;
 }
-export function render() { if (R.composer) R.composer.render(); else R.renderer.render(R.scene, R.camera); }
+// ---------- planar water reflection (one extra low-res pass, only while water is on screen) ----------
+const RF = { rt: null, cam: null, plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), tm: new THREE.Matrix4(), mat: null, meshes: [], y: 0, on: false, t: 0 };
+export function initReflect(waters, rippleTex) { R.RF = RF;
+  const q = QP[R.quality] || QP.low; RF.rt = new THREE.WebGLRenderTarget(q === QP.low ? 512 : 768, q === QP.low ? 288 : 432, { type: THREE.HalfFloatType, depthBuffer: true }); RF.rt.texture.generateMipmaps = false;
+  RF.cam = new THREE.PerspectiveCamera(); rippleTex = rippleTex.clone(); rippleTex.needsUpdate = true;
+  RF.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: false, uniforms: { tR: { value: RF.rt.texture }, uTM: { value: RF.tm }, uN: { value: rippleTex }, uT: { value: 0 }, uG: { value: 1 }, uTint: { value: new THREE.Color(0x070d0e) } },
+    vertexShader: 'varying vec4 vP; varying vec3 vW; uniform mat4 uTM; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vP=uTM*w; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader: 'uniform sampler2D tR; uniform sampler2D uN; uniform float uT; uniform float uG; uniform vec3 uTint; varying vec4 vP; varying vec3 vW; void main(){ vec2 uv=vW.xz*0.22; vec3 n1=texture2D(uN,uv+vec2(uT*0.012,uT*0.007)).xyz*2.-1.; vec3 n2=texture2D(uN,uv*1.7-vec2(uT*0.009,-uT*0.011)).xyz*2.-1.; vec2 d=(n1.xy+n2.xy)*0.5; vec2 pu=vP.xy/vP.w; pu+=d*vec2(0.02,0.045); vec3 c=texture2D(tR,pu).rgb; vec3 V=normalize(cameraPosition-vW); float f=0.05+0.95*pow(1.-clamp(V.y,0.,1.),4.); float a=clamp((0.2+1.1*f)*uG,0.,0.78); float edge=smoothstep(0.,0.015,pu.x)*smoothstep(1.,0.985,pu.x)*smoothstep(0.,0.015,pu.y)*smoothstep(1.,0.985,pu.y); c=c*0.62+uTint; gl_FragColor=vec4(c,a*edge);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  for (const w of waters) { if (!w.mesh) continue; const g = w.mesh.geometry; const m = new THREE.Mesh(g, RF.mat); m.renderOrder = 7; m.visible = false; m.frustumCulled = false; R.scene.add(m); RF.meshes.push({ m, w }); }
+}
+function reflectPass(fx) {
+  RF.on = false; if (!RF.rt || !settings.reflect) { for (const o of RF.meshes) o.m.visible = false; return; }
+  let y0 = -1e9; let best = 1e9; for (const o of RF.meshes) { const w = o.w; const d = fx < w.x0 ? w.x0 - fx : fx > w.x1 ? fx - w.x1 : 0; if (d < best) { best = d; y0 = w.mesh.position.y; } } if (best > 22) { for (const o of RF.meshes) o.m.visible = false; return; }
+  for (const o of RF.meshes) { const w = o.w; const near = w.x1 > fx - 30 && w.x0 < fx + 30 && Math.abs(w.mesh.position.y - y0) < 0.25; o.m.visible = near; if (near) { o.m.position.copy(w.mesh.position); o.m.position.y += 0.007; o.m.rotation.copy(w.mesh.rotation); o.m.scale.copy(w.mesh.scale); } }
+  const c = R.camera; c.updateMatrixWorld(); const cam = RF.cam; cam.fov = c.fov; cam.aspect = c.aspect; cam.near = c.near; cam.far = c.far; cam.updateProjectionMatrix();
+  const p = c.getWorldPosition(new THREE.Vector3()); const dir = c.getWorldDirection(new THREE.Vector3()); const tgt = p.clone().add(dir);
+  cam.position.set(p.x, 2 * y0 - p.y, p.z); cam.up.set(0, -1, 0); cam.lookAt(tgt.x, 2 * y0 - tgt.y, tgt.z); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  RF.tm.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); RF.tm.multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+  RF.plane.constant = -(y0 + 0.012); const r = R.renderer; const prevRT = r.getRenderTarget(), prevClip = r.clippingPlanes, prevSh = r.shadowMap.autoUpdate, prevTone = r.toneMapping;
+  const vis = []; for (const o of RF.meshes) { vis.push(o.m.visible); o.m.visible = false; } const bvis = R.beam.visible;
+  r.clippingPlanes = [RF.plane]; r.shadowMap.autoUpdate = false; r.setRenderTarget(RF.rt); r.clear(); r.render(R.scene, cam); r.setRenderTarget(prevRT); r.clippingPlanes = prevClip; r.shadowMap.autoUpdate = prevSh;
+  RF.meshes.forEach((o, i) => o.m.visible = vis[i]); RF.mat.uniforms.uT.value = R.t; RF.on = true;
+}
+export function render(fx = 0) { if (settings.reflect && RF.rt) reflectPass(fx); else for (const o of RF.meshes) o.m.visible = false; if (R.composer) R.composer.render(); else R.renderer.render(R.scene, R.camera); }

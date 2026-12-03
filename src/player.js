@@ -80,7 +80,7 @@ export class Player {
       const back = mx !== 0 && Math.sign(mx) !== this.facing;
       let top = (this.crouch ? 1.1 : run && !back ? 4.0 : back ? 1.5 : 2.0) * wade; if (this.heal) top *= 0.4;
       const target = mx * top; const acc = this.grounded ? 14 : 4; this.vx += (target - this.vx) * Math.min(1, acc * dt);
-      if (this.grounded && !lock && consume('jump')) { this.vy = this.depth > 0.4 ? 3.0 : 4.1; this.grounded = false; SFX.step(this.x, this.y, this.depth > 0.1 ? 'water' : this.surf, true); }
+      if (this.grounded && !lock && consume('jump')) { this.vy = this.depth > 0.4 ? 4.7 : 4.1; this.grounded = false; SFX.step(this.x, this.y, this.depth > 0.1 ? 'water' : this.surf, true); }
       // horizontal
       const hh = this.crouch ? CROUCH_H : HEIGHT; let nx = this.x + this.vx * dt; const b = blockX(this.x, nx, this.y + 0.05, hh - 0.1);
       if (b) { nx = b.x - Math.sign(this.vx) * 0.001; if (b.w.deep && !this.deepMsg) { this.deepMsg = 3; ctx.toast && ctx.toast('Too deep to wade. Find another way around.'); } this.vx = 0; }
@@ -148,7 +148,7 @@ export class Player {
       // water surface crossing (bullets lose energy fast in water)
       let tw = 1e9; if (dy < 0) { for (const w of L.waters) { if (w.visualOnly) continue; const t = (w.y - o.y) / dy; if (t > 0 && t < range) { const x = o.x + dx * t; if (x >= w.x0 && x <= w.x1 && t < tw) tw = t; } } }
       const tLevel = lh ? lh.t : range; const tWater = tw + 0.6;
-      if (hitE && tE < tLevel && tE < tWater) { const hx = o.x + dx * tE, hy = o.y + dy * tE; hitE.damage(W.dmg * (W.pellets > 1 ? falloff(tE) : 1), hx, hy, dx, dy, this); fx.ichor(new THREE.Vector3(hx, hy, 0), dx, dy, W.pellets > 1 ? 0.4 : 1); if (p === 0 && Math.random() < 0.6) fx.blood(hx, hy, dx, W.pellets > 1 ? 1.2 : 0.8); SFX.flesh(hx, hy); if (p === 0) fx.tracer(mz, new THREE.Vector3(hx, hy, 0)); continue; }
+      if (hitE && tE < tLevel && tE < tWater) { const hx = o.x + dx * tE, hy = o.y + dy * tE; if (hitE.armored) { hitE.damage(0, hx, hy, dx, dy, this); fx.spark(new THREE.Vector3(hx, hy, 0.1), -dx, 0.7, 'metal'); fx.spark(new THREE.Vector3(hx, hy, 0.1), -dx * 0.4, 1, 'metal'); SFX.plink(hx, hy); if (p === 0) fx.tracer(mz, new THREE.Vector3(hx, hy, 0)); continue; } hitE.damage(W.dmg * (W.pellets > 1 ? falloff(tE) : 1), hx, hy, dx, dy, this); fx.ichor(new THREE.Vector3(hx, hy, 0), dx, dy, W.pellets > 1 ? 0.4 : 1); if (p === 0 && Math.random() < 0.6) fx.blood(hx, hy, dx, W.pellets > 1 ? 1.2 : 0.8); SFX.flesh(hx, hy); if (p === 0) fx.tracer(mz, new THREE.Vector3(hx, hy, 0)); continue; }
       if (tw < tLevel && tw < range) { const hx = o.x + dx * tw, hy = o.y + dy * tw; fx.splash(hx, hy, W.pellets > 1 ? 0.35 : 0.6); if (p < 2) SFX.splash(hx, hy, 0.4); continue; }
       if (lh) { const pt = new THREE.Vector3(lh.x, lh.y, (Math.random() - 0.5) * 0.4); if (p < 3) { fx.spark(pt, lh.nx, lh.ny, lh.mat); SFX.impact(lh.x, lh.y, lh.mat); } if (p === 0 && Math.random() < 0.5) fx.tracer(mz, pt); }
     }

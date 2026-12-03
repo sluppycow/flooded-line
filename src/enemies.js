@@ -1,11 +1,15 @@
 // Creatures: Lurker (hides under water, lunges), Crawler (ceiling stalker, drops), Brute (the drowned thing in the sump).
+import { Crawl } from './crawl.js';
 import * as THREE from 'three';
 import { Human } from './agent.js';
-import { L, groundAt, waterAt, blockX, ceilingAt } from './level.js';
+import { L, groundAt as groundAt0, waterAt, blockX, ceilingAt } from './level.js';
+const groundAt = (x, y, t) => groundAt0(x, y, t, true); // monsters walk the real floor, never the floating boxes
 import { SFX } from './audio.js';
 import { fx } from './fx.js';
 import { MonsterRig, hasRig } from './beasts.js';
-const STATS = { lurker: { hp: 70, speed: 1.9, dmg: 22, reach: 1.1, r: 0.28 }, crawler: { hp: 45, speed: 3.3, dmg: 14, reach: 0.9, r: 0.24 }, brute: { hp: 650, speed: 1.35, dmg: 38, reach: 1.8, r: 0.5 }, stalker: { hp: 90, speed: 5.4, dmg: 20, reach: 1.15, r: 0.26 } };
+// speeds: everything is deliberately slow now except the two crawlers (ceiling crawler unchanged, water crawler fast)
+const STATS = { lurker: { hp: 70, speed: 0.85, dmg: 22, reach: 1.1, r: 0.28 }, crawler: { hp: 45, speed: 3.3, dmg: 14, reach: 0.9, r: 0.24 }, brute: { hp: 650, speed: 0.7, dmg: 38, reach: 1.8, r: 0.5 }, stalker: { hp: 90, speed: 1.15, dmg: 20, reach: 1.15, r: 0.26 },
+  wcrawler: { hp: 99999, speed: 6.4, dmg: 18, reach: 1.05, r: 0.3 }, titan: { hp: 1500, speed: 0.95, dmg: 45, reach: 2.2, r: 0.55 } };
 export class Enemy {
   constructor(scene, spec) {
     this.type = spec.type; this.S = STATS[this.type]; this.hp = this.S.hp; this.x = spec.x; this.y = spec.y; this.vx = 0; this.vy = 0; this.spec = spec;
@@ -13,10 +17,13 @@ export class Enemy {
     if (this.type === 'lurker') { this.state = 'submerged'; this.h.play('Swim_Idle_Loop'); }
     else if (this.type === 'crawler') { this.state = spec.ceil ? 'ceiling' : 'ground'; this.h.play('Crouch_Fwd_Loop', { speed: 0.6 }); this.flip = spec.ceil ? 1 : 0; }
     else if (this.type === 'stalker') { this.state = 'watch'; this.h.play('Idle_Loop', { speed: 0.4 }); this.home = spec.x; }
+    else if (this.type === 'wcrawler') { this.state = 'roam'; this.armored = true; this.h.play('Crouch_Fwd_Loop', { speed: 0.5 }); this.roamX = spec.x; this.roamT = 0; }
+    else if (this.type === 'titan') { this.state = 'enter'; this.st = 0; this.alerted = true; this.h.play('Jump_Start', { once: true, fade: 0, speed: 0.9 }); }
     else { this.state = spec.dormant ? 'dormant' : 'walk'; this.h.play('Idle_Loop'); }
+    if (this.type === 'crawler' || this.type === 'wcrawler') { this.crawl = new Crawl(this, this.type === 'wcrawler' ? { Hh: 0.46, undulate: 0.16, stride: 0.6 } : { Hh: 0.42, stride: 0.5 }); this.atkT = 0; const pl = this.h.play.bind(this.h); this.h.play = (n, o) => { if (n === 'Punch_Jab') this.atkT = 0.78 / ((o && o.speed) || 1); return pl(n, o); }; }
     this.place();
   }
-  center() { if (this.type === 'crawler' && this.flip > 0.5) return { x: this.x, y: this.y - 0.5 }; const hh = this.type === 'brute' ? 1.3 : this.type === 'stalker' ? 1.1 : this.state === 'stalk' || this.type === 'crawler' ? 0.55 : 0.9; return { x: this.x, y: this.y + hh }; }
+  center() { if (this.type === 'crawler' && this.flip > 0.5) return { x: this.x, y: this.y - 0.5 }; const hh = this.type === 'titan' ? 1.9 : this.type === 'wcrawler' ? 0.55 : this.type === 'brute' ? 1.3 : this.type === 'stalker' ? 1.1 : this.state === 'stalk' || this.type === 'crawler' ? 0.55 : 0.9; return { x: this.x, y: this.y + hh }; }
   rayHit(ox, oy, dx, dy, maxD) {
     if (this.dead || !this.visible || this.state === 'submerged' || this.state === 'dormant') return null;
     const pts = this.hitPts(); let best = null;
@@ -25,7 +32,7 @@ export class Enemy {
   }
   hitPts() { const h = this.h; const out = []; for (const bn of ['hips', 'spine002', 'head', 'shinL', 'shinR']) { const p = h.bonePos(bn); out.push([p.x, p.y, bn === 'head' ? this.S.r * 0.75 : this.S.r]); } return out; }
   damage(d, hx, hy, dx, dy, from) {
-    if (this.dead) return; this.hp -= d; this.alerted = true; this.target = from; this.stagger = this.type === 'brute' ? 0.08 : 0.28; this.vx += dx * (this.type === 'brute' ? 0.3 : 2.2); if (this.h.isRig && this.hp > 0 && this.state !== 'strike' && this.state !== 'lunge') this.h.hit();
+    if (this.dead) return; if (this.armored) { this.alerted = true; return; } /* armoured scales: bullets do nothing (player.js shows sparks + plink) */ this.hp -= d; this.alerted = true; this.target = from; this.stagger = this.type === 'brute' || this.type === 'titan' ? 0.06 : 0.28; this.vx += dx * (this.type === 'brute' || this.type === 'titan' ? 0.15 : 2.2); if (this.h.isRig && this.hp > 0 && this.state !== 'strike' && this.state !== 'lunge') this.h.hit();
     if (this.type === 'crawler' && this.state === 'ceiling') { this.state = 'drop'; this.vy = 0; }
     if (Math.random() < 0.5) SFX.creature(this.type, this.x, this.y + 1, 'pain');
     this.jerk = 1;
@@ -53,22 +60,26 @@ export class Enemy {
     if (this.dead) return this.updateDead(dt, g);
     const T = this.target = this.pickTarget(g); const dx = T ? T.x - this.x : 0, dy = T ? T.y - this.y : 0, dist = Math.hypot(dx, dy);
     this.soundT -= dt; if (this.soundT <= 0 && dist < 22) { this.soundT = 3 + Math.random() * 5; SFX.creature(this.type, this.x, this.y + 1, 'idle'); }
+    // approach cue: type-specific hunting sound, positioned so the player hears which monster and from which side
+    if (T && this.alerted !== false && dist < 26 && dist > 2.2 && (Math.abs(this.vx) > 0.6 || (this.state === 'submerged' && dist < 16))) { this.apT = (this.apT ?? 0.5) - dt; if (this.apT <= 0) { this.apT = SFX.approachEvery(this.type) * (0.8 + Math.random() * 0.4); SFX.approach(this.type, this.x, this.y + 0.8); } }
     const flare = this.flareNear(g);
     this[this.type](dt, g, T, dx, dy, dist, flare);
     if (this.jerk) { this.jerk = Math.max(0, this.jerk - dt * 5); }
     h.update(dt);
-    if (this.jerk > 0 && h.bones.spine002) { const b = h.bones.spine002; b.rotateX(-this.jerk * (h.isRig ? 0.25 : 0.5)); }
+    if (this.crawl) this.atkT = Math.max(0, (this.atkT || 0) - dt);
+    if (this.jerk > 0 && h.bones.spine002 && !this.crawl) { const b = h.bones.spine002; b.rotateX(-this.jerk * (h.isRig ? 0.25 : 0.5)); }
     // hunched posture for creatures
-    if (h.isRig) { if (this.type === 'stalker' && h.bones.head) h.bones.head.rotateZ(Math.sin(this.t * 0.7) * 0.3); } else if (this.type === 'stalker') { h.bones.neck.rotateX(0.25); h.bones.head.rotateZ(Math.sin(this.t * 0.7) * 0.35); } else if (this.type !== 'brute') { h.bones.spine003.rotateX(0.35); h.bones.neck.rotateX(-0.3); }
+    if (h.isRig) { if (this.type === 'stalker' && h.bones.head) h.bones.head.rotateZ(Math.sin(this.t * 0.7) * 0.3); } else if (this.type === 'stalker') { h.bones.neck.rotateX(0.25); h.bones.head.rotateZ(Math.sin(this.t * 0.7) * 0.35); } else if (this.type !== 'brute' && !this.crawl) { h.bones.spine003.rotateX(0.35); h.bones.neck.rotateX(-0.3); }
     this.place();
+    if (this.crawl) this.crawl.update(dt, !(this.atkT > 0 || this.state === 'leap' || this.state === 'drop' || this.state === 'deadfall' || this.state === 'rise'));
   }
   move(dt, speed, dir) {
     this.vx += (dir * speed - this.vx) * Math.min(1, dt * 6); if (this.stagger > 0) this.vx *= 0.85;
     let nx = this.x + this.vx * dt; const b = blockX(this.x, nx, this.y + 0.1, 1.4); if (b) { nx = b.x - Math.sign(this.vx) * 0.01; this.vx = 0; }
-    const gr = groundAt(nx, this.y, 0.5); if (gr && Math.abs(gr.y - this.y) < 0.6) { this.x = nx; this.y += (gr.y - this.y) * Math.min(1, dt * 12); } else this.vx = 0;
+    const gr = groundAt(nx, this.y, 0.5); if (gr && Math.abs(gr.y - this.y) < (this.type === 'wcrawler' ? 1.8 : 0.6)) { this.x = nx; this.y += (gr.y - this.y) * Math.min(1, dt * 12); } else this.vx = 0;
     if (Math.abs(this.vx) > 0.1) this.facing = Math.sign(this.vx);
     const wy = waterAt(this.x); if (wy > this.y && Math.abs(this.vx) > 0.4 && Math.random() < dt * 4) fx.ripple(this.x, wy, 0.6);
-    this.stepT = (this.stepT ?? 0) - dt * Math.abs(this.vx); if (this.stepT <= 0 && Math.abs(this.vx) > 0.3) { this.stepT = this.type === 'brute' ? 1.3 : this.type === 'crawler' ? 0.45 : 0.75; SFX.cstep(this.type, this.x, this.y, wy > this.y); if (this.type === 'brute') fx.ripple(this.x, Math.max(wy, this.y), 1.2); }
+    this.stepT = (this.stepT ?? 0) - dt * Math.abs(this.vx); if (this.stepT <= 0 && Math.abs(this.vx) > 0.3) { this.stepT = this.type === 'titan' ? 2.0 : this.type === 'brute' ? 1.3 : this.type === 'crawler' || this.type === 'wcrawler' ? 0.45 : 0.75; SFX.cstep(this.type, this.x, this.y, wy > this.y); if (this.type === 'brute' || this.type === 'titan') fx.ripple(this.x, Math.max(wy, this.y), this.type === 'titan' ? 2 : 1.2); }
   }
   attack(g, T, dmg) { const ok = T.hurt ? T.hurt(dmg, this.x) : false; if (T === g.player) {} else if (T.hurt) {} SFX.creature(this.type, this.x, this.y + 1, 'attack'); return ok; }
   lurker(dt, g, T, dx, dy, dist, flare) {
@@ -113,15 +124,40 @@ export class Enemy {
   }
   stalker(dt, g, T, dx, dy, dist, flare) { // gaunt watcher: stands still at the edge of the light, then sprints in, strikes, and retreats
     const h = this.h; this.visible = true;
-    if (flare) { this.move(dt, this.S.speed * 0.8, Math.sign(this.x - flare.x)); h.play('Sprint_Loop'); return; }
+    if (flare) { this.move(dt, this.S.speed * 0.8, Math.sign(this.x - flare.x)); h.play('Walk_Formal_Loop', { speed: 0.7 }); return; }
     if (this.state === 'watch') { this.move(dt, 0, 0); if (T) this.facing = Math.sign(dx) || this.facing; h.play('Idle_Loop', { speed: 0.4 });
       if (T && Math.abs(dy) < 2.5 && (dist < 9 || (this.alerted && dist < 16))) { this.state = 'charge'; SFX.creature('lurker', this.x, this.y + 1.5, 'attack'); g.onEnemyReveal && g.onEnemyReveal(this); } return; }
-    if (this.state === 'charge') { if (!T) { this.state = 'watch'; return; } h.play('Sprint_Loop', { speed: 1.1 }); this.move(dt, this.S.speed, Math.sign(dx));
+    if (this.state === 'charge') { if (!T) { this.state = 'watch'; return; } h.play('Walk_Formal_Loop', { speed: 0.75 }); this.move(dt, this.S.speed, Math.sign(dx));
       if (dist < this.S.reach && this.cool <= 0) { h.play('Punch_Jab', { once: true, fade: 0.06, speed: 1.2 }); this.cool = 1.6; this.pend = 0.22; this.state = 'strike'; } return; }
     if (this.state === 'strike') { this.move(dt, 0, 0); this.pend -= dt; if (this.pend <= 0 && !this.struck) { this.struck = true; if (T && Math.hypot(T.x - this.x, T.y - this.y) < this.S.reach + 0.3) this.attack(g, T, this.S.dmg); }
       if (this.pend < -0.35) { this.struck = false; this.state = 'retreat'; this.retT = 1.3 + Math.random(); } return; }
-    if (this.state === 'retreat') { this.retT -= dt; this.move(dt, this.S.speed * 0.7, T ? -Math.sign(dx) : -this.facing); h.play('Sprint_Loop', { speed: 0.9 }); if (T) this.facing = Math.sign(dx) || this.facing; if (this.retT <= 0 || this.stagger > 0) this.state = this.stagger > 0 ? 'charge' : 'watch'; return; }
+    if (this.state === 'retreat') { this.retT -= dt; this.move(dt, this.S.speed * 0.7, T ? -Math.sign(dx) : -this.facing); h.play('Walk_Formal_Loop', { speed: 0.55 }); if (T) this.facing = Math.sign(dx) || this.facing; if (this.retT <= 0 || this.stagger > 0) this.state = this.stagger > 0 ? 'charge' : 'watch'; return; }
     this.state = 'watch';
+  }
+  // WATER CRAWLER: armoured (bullets ring off the scales), lives in the flood, fast. Rushes the moment the player touches the water,
+  // cannot reach anyone standing on a floating box / debris / dry ledge and loses interest.
+  wcrawler(dt, g, T, dx, dy, dist, flare) {
+    const h = this.h; this.visible = true; const P = g.player; const seg = this.seg || (this.seg = L.waters.find((w) => this.x >= w.x0 && this.x <= w.x1) || { x0: this.x - 8, x1: this.x + 8 });
+    const wet = !P.dead && P.depth > 0.06 && P.x > seg.x0 + 0.4 && P.x < seg.x1 - 0.4 && Math.abs(P.y - this.y) < 1.6;
+    const hide = waterAt(this.x) > this.y + 0.1; this.h.root.visible = true;
+    if (this.state === 'rush' && !wet) { this.state = 'lose'; this.loseT = 2.2 + Math.random() * 1.5; }
+    if (this.state !== 'rush' && wet) { this.state = 'rush'; this.rushT = 0; SFX.creature('wcrawler', this.x, this.y + 0.6, 'attack'); g.onEnemyReveal && g.onEnemyReveal(this); }
+    if (this.state === 'rush') { this.rushT += dt; this.facing = Math.sign(P.x - this.x) || this.facing;
+      if (this.pend) { this.pend -= dt; this.move(dt, 0, 0); if (this.pend <= 0) { this.pend = 0; if (P.depth > 0.06 && Math.abs(P.x - this.x) < this.S.reach + 0.35) this.attack(g, P, this.S.dmg); } return; }
+      if (Math.abs(P.x - this.x) < this.S.reach && this.cool <= 0) { h.play('Punch_Jab', { once: true, fade: 0.05, speed: 1.4 }); this.pend = 0.22; this.cool = 1.1; return; }
+      this.move(dt, Math.abs(P.x - this.x) > 0.6 ? this.S.speed : 0, Math.sign(P.x - this.x)); this.x = Math.max(seg.x0 + 0.3, Math.min(seg.x1 - 0.3, this.x)); h.play('Crouch_Fwd_Loop', { speed: 2.6 }); if (Math.random() < dt * 14) fx.ripple(this.x, waterAt(this.x), 0.5); return; }
+    if (this.state === 'lose') { this.loseT -= dt; this.move(dt, 0, 0); h.play('Idle_Loop', { speed: 0.5 }); if (this.loseT <= 0) { this.state = 'roam'; this.roamT = 0; } return; }
+    // roam: slow patrol along its stretch of flooded tunnel
+    this.roamT -= dt; if (this.roamT <= 0) { this.roamT = 3 + Math.random() * 5; this.roamX = seg.x0 + 1 + Math.random() * Math.max(1, seg.x1 - seg.x0 - 2); }
+    const d = this.roamX - this.x; if (Math.abs(d) > 0.5) { this.move(dt, 0.9, Math.sign(d)); h.play('Crouch_Fwd_Loop', { speed: 0.55 }); } else { this.move(dt, 0, 0); h.play('Idle_Loop', { speed: 0.4 }); }
+  }
+  // TALL MAIN MONSTER: slow, enormous reach, relentless. Not armoured, no water rush.
+  titan(dt, g, T, dx, dy, dist, flare) {
+    const h = this.h; this.visible = true; this.h.root.visible = true; this.alerted = true;
+    if (this.state === 'enter') { this.st += dt; this.move(dt, 0, 0); if (this.st > 0.4 && !this.roared) { this.roared = true; SFX.creature('titan', this.x, this.y + 2.5, 'roar'); } if (this.st > 2.6) { this.state = 'walk'; } return; }
+    if (this.pend) { this.pend -= dt; this.move(dt, 0, 0); if (this.pend <= 0) { this.pend = 0; if (T && Math.abs(T.x - this.x) < this.S.reach + 0.5 && Math.abs(T.y - this.y) < 3.2) { this.attack(g, T, this.S.dmg); if (T.vx !== undefined) T.vx += Math.sign(T.x - this.x) * 5; } fx.splash(this.x + this.facing * 1.6, Math.max(waterAt(this.x), this.y + 0.1), 1.3); } return; }
+    if (T && Math.abs(dx) < this.S.reach && Math.abs(dy) < 3.2 && this.cool <= 0) { this.facing = Math.sign(dx) || this.facing; h.play('Punch_Jab', { once: true, fade: 0.2, speed: 0.75 }); this.pend = 0.95; this.cool = 3.6; SFX.creature('titan', this.x, this.y + 2.5, 'attack'); return; }
+    if (T && Math.abs(dx) > 1.3) { this.move(dt, flare ? 0.4 : this.S.speed, Math.sign(dx)); h.play('Walk_Formal_Loop', { speed: 1.0 }); } else { this.move(dt, 0, 0); if (this.cool < 2.6) h.play('Idle_Loop', { speed: 1 }); }
   }
   brute(dt, g, T, dx, dy, dist, flare) {
     const h = this.h;

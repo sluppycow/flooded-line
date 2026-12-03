@@ -24,17 +24,45 @@ export function textPanel(lines, { w = 512, h = 256, bg = '#1a1a1a', fg = '#e8e2
   lines.forEach((l, i) => { if (l.startsWith('~')) { g.font = font.replace(/\d+px/, (m) => Math.round(parseInt(m) * 0.55) + 'px'); l = l.slice(1); } g.fillText(l, w / 2, lh * (i + 1)); });
   grime(g, w, h, grimeAmt); return cache[k] = tex(c);
 }
-// spray-paint graffiti tag (transparent background)
-export function graffiti(n) {
-  const k = 'gr' + n; if (cache[k]) return cache[k]; seed = 101 + n * 17;
-  const [c, g] = canvas(512, 256); const cols = [['#c8352b', '#111'], ['#e0e0e0', '#222'], ['#2e7bd6', '#f2f2f2'], ['#d9c22e', '#1a1a1a'], ['#6fbf4a', '#111']][n % 5];
+// spray-paint graffiti tag: soft overspray, uneven coverage, pitted by the wall grain, a few drips. No crisp edge, outline or sheen.
+// Returns a colour texture (alpha = paint coverage); t.userData.bump is a matching grain map so the wall's relief shows through the paint.
+export function graffiti(n, surf) {
+  surf = surf || (n < 4 ? 'tile' : 'concrete'); const k = 'gr' + n + surf; if (cache[k]) return cache[k]; seed = 101 + n * 17;
+  const W = 1024, H = 512; const [c, g] = canvas(W, H); const cols = [['#b8281f', '#1a0d0b'], ['#c9ced4', '#14161a'], ['#2f78cc', '#0d1018'], ['#c9b227', '#16140c'], ['#3e8a6a', '#08100c']][n % 5];
   const words = ['KR0M', 'DRIP', 'SOUL', 'NYX', 'BLKOUT', 'RIZE', 'L-LINE', 'HAZE'][n % 8];
-  g.lineCap = 'round'; g.lineJoin = 'round'; g.font = `italic 900 ${130 - words.length * 6}px Impact, Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.save(); g.translate(256, 130); g.rotate(-0.08 + rnd() * 0.12); g.lineWidth = 16; g.strokeStyle = cols[1]; g.strokeText(words, 0, 0); g.fillStyle = cols[0]; g.fillText(words, 0, 0);
-  g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.5)'; g.strokeText(words, -3, -3); g.restore();
-  for (let i = 0; i < 18; i++) { const x = 60 + rnd() * 390, y = 160 + rnd() * 30; g.strokeStyle = cols[0]; g.globalAlpha = 0.6; g.lineWidth = 2 + rnd() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd() * 2, y + 20 + rnd() * 70); g.stroke(); }
-  g.globalAlpha = 1; for (let i = 0; i < 900; i++) { g.fillStyle = cols[0]; g.globalAlpha = 0.15 * rnd(); g.fillRect(256 + (rnd() - 0.5) * 460, 128 + (rnd() - 0.5) * 220, 2, 2); } g.globalAlpha = 1;
-  return cache[k] = tex(c);
+  const fpx = 2 * (130 - words.length * 6); g.font = `italic 900 ${fpx}px Impact, Arial Black, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const rot = -0.08 + rnd() * 0.12, tw = g.measureText(words).width;
+  // soft layers via the shadow-blur trick (works without ctx.filter): draw the text far off-canvas, keep only its blurred shadow
+  const OFF = 3000; const chars = [...words]; const cw = chars.map((ch) => g.measureText(ch).width); const totalW = cw.reduce((a, b2) => a + b2, 0) * 0.98; const jit = chars.map(() => ({ dx: (rnd() - 0.5) * 7, dy: (rnd() - 0.5) * 12, r: (rnd() - 0.5) * 0.09, s: 0.96 + rnd() * 0.09 }));
+  const layer = (col, blur, alpha, dx = 0, dy = 0, passes = 1) => { g.save(); g.globalAlpha = alpha; g.shadowColor = col; g.shadowBlur = blur; g.shadowOffsetX = OFF; g.shadowOffsetY = 0; g.fillStyle = col; g.textAlign = 'left'; g.translate(W / 2 - OFF + dx, 260 + dy); g.rotate(rot); for (let i = 0; i < passes; i++) { let cx = -totalW / 2; chars.forEach((ch, j) => { g.save(); g.translate(cx + jit[j].dx, jit[j].dy); g.rotate(jit[j].r); g.scale(jit[j].s, jit[j].s); g.fillText(ch, 0, 0); g.restore(); cx += cw[j] * 0.98; }); } g.restore(); };
+  layer(cols[1], 26, 0.55, 5, 7, 2);              // dark backing spray, wide + soft (no hard outline)
+  layer(cols[1], 7, 0.5, 3, 4);                    // tighter dark edge shadow
+  layer(cols[0], 34, 0.5, 0, 0, 2);               // wide overspray halo
+  layer(cols[0], 7, 0.9, 0, 0, 3);               // main fill, feathered edge
+  layer(cols[0], 4, 0.55, 0, 0, 1);                // denser core
+  // overspray speckle + tiny droplets around the letters
+  g.save(); g.translate(W / 2, 260); g.rotate(rot); for (let i = 0; i < 2600; i++) { const a = rnd() * 6.283, r = Math.pow(rnd(), 0.6); const x = (rnd() - 0.5) * (tw + 150), y = (rnd() - 0.5) * (fpx * 1.05); g.fillStyle = rnd() < 0.8 ? cols[0] : cols[1]; g.globalAlpha = 0.05 + 0.3 * rnd() * rnd(); const sz = 0.8 + rnd() * 2.2; g.fillRect(x, y, sz, sz); } g.restore();
+  // drips: thin runs that fade out, with a slightly heavier end
+  g.save(); g.translate(W / 2, 260); g.rotate(rot); for (let i = 0; i < 6; i++) { const x = (rnd() - 0.5) * tw * 0.85, y0 = fpx * (0.3 + rnd() * 0.1), len = 40 + rnd() * 150, w = 2 + rnd() * 2.2; const gr = g.createLinearGradient(0, y0, 0, y0 + len); gr.addColorStop(0, cols[0]); gr.addColorStop(0.7, cols[0]); gr.addColorStop(1, cols[0]); g.globalAlpha = 0.72; g.fillStyle = gr; g.beginPath(); g.moveTo(x - w / 2, y0); g.lineTo(x + w / 2, y0); g.lineTo(x + w * 0.35, y0 + len); g.lineTo(x - w * 0.35, y0 + len); g.fill(); g.globalAlpha = 0.85; g.beginPath(); g.ellipse(x, y0 + len, w * 0.75, w * 1.15, 0, 0, 7); g.fill(); } g.restore();
+  g.globalAlpha = 1;
+  // ---- wall grain: coverage is broken up by pits/blotches, and the same relief is used as a bump map
+  const [bc, bg] = canvas(W, H); bg.fillStyle = '#808080'; bg.fillRect(0, 0, W, H);
+  if (surf === 'tile') { const tw2 = 22, th2 = 11; bg.fillStyle = '#4a4a4a'; for (let y = 0; y < H; y += th2) bg.fillRect(0, y, W, 2); for (let y = 0, r = 0; y < H; y += th2, r++) for (let x = (r % 2) * tw2 / 2; x < W; x += tw2) bg.fillRect(x, y, 2, th2); }
+  else { bg.fillStyle = '#5a5a5a'; for (let y = 120; y < H; y += 120 + rnd() * 40) bg.fillRect(0, y, W, 2); for (let i = 0; i < 1400; i++) { const x = rnd() * W, y = rnd() * H, r = 0.8 + rnd() * 3.2; bg.fillStyle = rnd() < 0.5 ? '#444' : '#9c9c9c'; bg.globalAlpha = 0.5; bg.beginPath(); bg.arc(x, y, r, 0, 7); bg.fill(); } bg.globalAlpha = 1; }
+  for (let i = 0; i < 9000; i++) { const v = 90 + (rnd() * 90) | 0; bg.fillStyle = `rgb(${v},${v},${v})`; bg.globalAlpha = 0.5; bg.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2); } bg.globalAlpha = 1;
+  const id = g.getImageData(0, 0, W, H), bd = bg.getImageData(0, 0, W, H);
+  // low-frequency coverage variation (blotchy spray pressure)
+  const lf = new Float32Array(32 * 16); for (let i = 0; i < lf.length; i++) lf[i] = 0.62 + rnd() * 0.5; const sampleLF = (x, y) => { const fx = x / W * 31, fy = y / H * 15, ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy; return (lf[iy * 32 + ix] * (1 - ax) + lf[iy * 32 + ix + 1] * ax) * (1 - ay) + (lf[(iy + 1) * 32 + ix] * (1 - ax) + lf[(iy + 1) * 32 + ix + 1] * ax) * ay; };
+  // soften the silhouette (a sprayed edge is never hard), then fray it with fine noise so the edge breaks up into droplets
+  { const A = new Float32Array(W * H); for (let i = 0; i < W * H; i++) A[i] = id.data[i * 4 + 3]; const B = new Float32Array(W * H);
+    for (let pass = 0; pass < 2; pass++) { for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; B[i] = (A[i] * 4 + A[i - 1] + A[i + 1] + A[i - W] + A[i + W] + A[i - W - 1] + A[i - W + 1] + A[i + W - 1] + A[i + W + 1]) / 12; } A.set(B); }
+    for (let i = 0; i < W * H; i++) id.data[i * 4 + 3] = A[i]; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; const gv = bd.data[i]; const pit = gv < 100 ? 0.4 + (gv - 60) / 120 : 1; const grain = 0.74 + (gv - 128) / 200; let a0 = id.data[i + 3] / 255;
+    const edge = a0 > 0.03 && a0 < 0.9 ? 1 : 0; a0 = Math.max(0, Math.min(1, a0 + edge * (rnd() - 0.5) * 0.55)); a0 = Math.min(1, a0 * a0 * (3 - 2 * a0) * 1.08);
+    let a = a0 * Math.min(1, sampleLF(x, y) * 1.0) * Math.max(0.18, Math.min(1.1, pit * (0.82 + rnd() * 0.3))) * 0.9; id.data[i + 3] = Math.min(255, a * 255 * (0.9 + (gv - 128) / 400));
+    const dirt = 0.78 + 0.1 * rnd(); id.data[i] *= grain * dirt; id.data[i + 1] *= grain * dirt; id.data[i + 2] *= grain * dirt; }
+  g.putImageData(id, 0, 0);
+  const t = tex(c); const bt = tex(bc, false); t.userData.bump = bt; t.userData.surf = surf; return cache[k] = t;
 }
 export function poster(n) {
   const k = 'po' + n; if (cache[k]) return cache[k]; seed = 300 + n * 13;
@@ -159,6 +187,43 @@ export function stain(n = 0) {
   const k = 'stain' + n; if (cache[k]) return cache[k]; seed = 700 + n * 5; const [c, g] = canvas(256, 256);
   for (let i = 0; i < 40; i++) { const x = 128 + (rnd() - 0.5) * 150, y = 128 + (rnd() - 0.5) * 120, r = 12 + rnd() * 50; const gr = g.createRadialGradient(x, y, 0, x, y, r); const col = rnd() < 0.3 ? '60,40,15' : '15,16,12'; gr.addColorStop(0, `rgba(${col},${0.15 + rnd() * 0.25})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
   return cache[k] = tex(c);
+}
+
+// dried blood: drag smears, spatter and a smeared handprint (dark red-brown, matte, not gory)
+export function blood(n = 0) {
+  const k = 'blood' + n; if (cache[k]) return cache[k]; seed = 1200 + n * 29; const W = 512, H = 256; const [c, g] = canvas(W, H);
+  const col = (a) => `rgba(${52 + (rnd() * 18) | 0},${10 + (rnd() * 6) | 0},${9},${a})`;
+  // drag smear: a tapering streak made of overlapping soft blobs
+  const x0 = 60 + rnd() * 60, y0 = 70 + rnd() * 110, len = 260 + rnd() * 140, ang = (rnd() - 0.5) * 0.35;
+  for (let i = 0; i < 90; i++) { const t = i / 90; const x = x0 + Math.cos(ang) * len * t + (rnd() - 0.5) * 8, y = y0 + Math.sin(ang) * len * t + Math.sin(t * 6 + n) * 7; const r = (1 - t * 0.75) * (16 + rnd() * 12); const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col(0.32 * (1 - t * 0.6))); gr.addColorStop(1, col(0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // pooled start + spatter
+  for (let i = 0; i < 6; i++) { const x = x0 + (rnd() - 0.5) * 50, y = y0 + (rnd() - 0.5) * 36, r = 14 + rnd() * 26; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col(0.55)); gr.addColorStop(0.7, col(0.3)); gr.addColorStop(1, col(0)); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 140; i++) { g.fillStyle = col(0.2 + rnd() * 0.5); const x = x0 + (rnd() - 0.2) * len * 1.1, y = y0 + (rnd() - 0.5) * 150; g.beginPath(); g.arc(x, y, 0.8 + rnd() * rnd() * 4, 0, 7); g.fill(); }
+  if (n % 2 === 1) { g.save(); g.translate(x0 + len * 0.55, y0 + 10); g.rotate(ang + 0.3); g.fillStyle = col(0.42); g.beginPath(); g.ellipse(0, 0, 17, 22, 0, 0, 7); g.fill(); for (let f = 0; f < 4; f++) { g.beginPath(); g.ellipse(-16 + f * 11, -30 - (f === 1 || f === 2 ? 6 : 0), 4.6, 12, (f - 1.5) * 0.12, 0, 7); g.fill(); } g.beginPath(); g.ellipse(-26, -4, 5, 12, -0.9, 0, 7); g.fill(); g.restore(); }
+  return cache[k] = tex(c);
+}
+// rust bleed + water-line stains for walls/ceilings
+export function rustBleed(n = 0) {
+  const k = 'rust' + n; if (cache[k]) return cache[k]; seed = 1500 + n * 31; const [c, g] = canvas(256, 512);
+  for (let i = 0; i < 14; i++) { const x = 20 + rnd() * 216, w = 2 + rnd() * 10, len = 140 + rnd() * 360; const gr = g.createLinearGradient(0, 0, 0, len); const col = rnd() < 0.7 ? '120,58,22' : '70,40,20'; gr.addColorStop(0, `rgba(${col},${0.45 + rnd() * 0.3})`); gr.addColorStop(0.6, `rgba(${col},${0.22 + rnd() * 0.15})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x, 0, w, len); }
+  for (let i = 0; i < 26; i++) { const x = rnd() * 256, y = rnd() * 80, r = 8 + rnd() * 26; const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(110,52,20,.4)'); gr.addColorStop(1, 'rgba(110,52,20,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  return cache[k] = tex(c);
+}
+
+// armoured reptile-like scales (overlapping plates, dark green-grey, scuffed edges). Returns { map, bump }.
+export function scaleTex() {
+  if (cache.scales) return cache.scales; seed = 3131; const N = 512; const [c, g] = canvas(N, N); const [bc, bg] = canvas(N, N);
+  g.fillStyle = 'rgb(38,44,40)'; g.fillRect(0, 0, N, N); bg.fillStyle = '#404040'; bg.fillRect(0, 0, N, N);
+  const sw = 32, sh = 26;
+  for (let row = -1, y = -sh; y < N + sh; row++, y += sh * 0.62) for (let x = (row % 2 ? sw / 2 : 0) - sw; x < N + sw; x += sw) {
+    const px = x + (rnd() - 0.5) * 3, py = y + (rnd() - 0.5) * 3, tone = 36 + rnd() * 26;
+    const gr = g.createRadialGradient(px, py - 5, 2, px, py, sw * 0.62); gr.addColorStop(0, `rgb(${tone + 22},${tone + 28},${tone + 20})`); gr.addColorStop(0.7, `rgb(${tone},${tone + 6},${tone})`); gr.addColorStop(1, 'rgb(14,18,16)');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(px - sw / 2, py - sh / 2); g.quadraticCurveTo(px, py - sh * 0.75, px + sw / 2, py - sh / 2); g.lineTo(px + sw / 2, py + sh * 0.1); g.quadraticCurveTo(px, py + sh * 0.85, px - sw / 2, py + sh * 0.1); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(8,10,9,.85)'; g.lineWidth = 1.6; g.stroke();
+    const bgr = bg.createRadialGradient(px, py - 5, 2, px, py, sw * 0.62); bgr.addColorStop(0, '#d0d0d0'); bgr.addColorStop(0.75, '#808080'); bgr.addColorStop(1, '#101010'); bg.fillStyle = bgr; bg.beginPath(); bg.moveTo(px - sw / 2, py - sh / 2); bg.quadraticCurveTo(px, py - sh * 0.75, px + sw / 2, py - sh / 2); bg.lineTo(px + sw / 2, py + sh * 0.1); bg.quadraticCurveTo(px, py + sh * 0.85, px - sw / 2, py + sh * 0.1); bg.closePath(); bg.fill();
+    if (rnd() < 0.18) { g.strokeStyle = 'rgba(150,160,150,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 6, py - 4 + rnd() * 6); g.lineTo(px + 6, py + rnd() * 6); g.stroke(); } }
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(10,8,6,${0.12 + rnd() * 0.25})`; g.beginPath(); g.arc(rnd() * N, rnd() * N, 1 + rnd() * 6, 0, 7); g.fill(); }
+  const t = tex(c, true, true), b = tex(bc, false, true); return cache.scales = { map: t, bump: b };
 }
 // hunched humanoid silhouette (alpha) for distant shadow passers glimpsed through cross passages
 export function silhouette() {

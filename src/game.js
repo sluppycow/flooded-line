@@ -1,6 +1,7 @@
 // Game orchestrator: states, camera, HUD, interactions, checkpoints, story, cutscenes.
 import * as THREE from 'three';
-import { L, waterAt, groundAt } from './level.js';
+import { L, waterAt, groundAt, updateBobs } from './level.js';
+const MENU_X = 225;
 import { R, updateLights, setFlashlight, render } from './render.js';
 import { In, consume, clearPressed } from './input.js';
 import { updateAudio, SFX, AU, initAudio } from './audio.js';
@@ -54,6 +55,7 @@ export class Game {
   wireUI() {
     UIm.buildSettings(); $('creditsBody').innerHTML = UIm.CREDITS_HTML;
     const click = (id, fn) => $(id).addEventListener('click', () => { initAudio(); SFX.click(null, null, 1600, 0.25, 0.03); fn(); });
+    addEventListener('keydown', (e) => { if (this.state !== 'menu' || $('menu').classList.contains('hidden')) return; const k = e.key; const d = (k === 'ArrowDown' || k === 's' || k === 'S') ? 1 : (k === 'ArrowUp' || k === 'w' || k === 'W') ? -1 : 0; if (!d) return; const bs = [...document.querySelectorAll('#menuNav .mbtn')].filter((b) => !b.classList.contains('hidden')); const i = bs.indexOf(document.activeElement); bs[(i + d + bs.length) % bs.length].focus(); e.preventDefault(); });
     click('mPlay', () => this.newGame()); click('mContinue', () => this.continueGame());
     click('mLoadout', () => this.openLoadout('menu')); click('mChar', () => this.openChar()); click('mSettings', () => { this.settingsBack = 'menu'; UIm.show('settings'); }); click('mCredits', () => UIm.show('credits'));
     click('sBack', () => { if (this.settingsBack === 'pause') UIm.show('pause'); else UIm.show('menu'); }); click('sReset', () => UIm.resetSettings()); click('crBack', () => UIm.show('menu'));
@@ -65,13 +67,18 @@ export class Game {
   }
   toMenu() {
     this.state = 'menu'; UIm.menuSaveInfo(); UIm.show('menu'); $('hud').classList.add('hidden'); $('cross').classList.add('hidden'); $('touch').classList.remove('on'); this.radio.clear(); document.body.classList.remove('cine'); $('caption').classList.add('hidden'); $('skipHint').classList.add('hidden');
-    this.resetWorld(null); this.P.dead = false; this.P.holster = false; this.P.cine = false; this.P.cineAnim = false; this.P.controlLock = false; this.P.hp = 100; this.P.place(34.5, 1.1); this.P.facing = 1; this.P.aim = -0.25; this.P.lightOn = true; this.P.battery = 100; this.P.setLoadout(); this.P.h.root.visible = true; this.P.anim = null;
-    this.menuT = 0; $('fade').style.opacity = 0;
+    this.resetWorld(null); this.P.dead = false; this.P.holster = false; this.P.cine = false; this.P.cineAnim = false; this.P.controlLock = false; this.P.hp = 100; { const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); } this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.P.battery = 100; this.P.setLoadout(); this.P.h.root.visible = true; this.P.anim = null;
+    for (const e of this.enemies) { if (e.root) e.root.visible = false; } this.menuT = 0; $('fade').style.opacity = 0; if (!In.phone) setTimeout(() => { const b = $('mContinue').classList.contains('hidden') ? $('mPlay') : $('mContinue'); if (this.state === 'menu') b.focus({ preventScroll: true }); }, 60);
   }
   openLoadout(from) { this.loadoutFrom = from; this.state = from === 'locker' ? 'locker' : 'loadout'; UIm.buildLoadout(() => { this.P.setLoadout(this.state === 'locker' ? this.P.state() : null); }); UIm.show('loadout'); if (from !== 'locker') { this.P.place(-4.6, 1.1); } this.prevState = from; $('hud').classList.add('hidden'); $('touch').classList.remove('on'); }
   closeLoadout() { if (this.loadoutFrom === 'locker') { UIm.hideAll(); this.state = 'play'; $('hud').classList.remove('hidden'); if (In.phone) $('touch').classList.add('on'); } else { this.toMenu(); } }
-  openChar() { this.state = 'char'; UIm.buildCharacter(() => this.P.redress()); UIm.show('character'); this.P.place(-4.6, 1.1); this.charSpin = 0; }
-  pause() { if (this.state !== 'play') return; this.state = 'paused'; UIm.show('pause'); $('controlsHelp').classList.add('hidden'); }
+  openChar() { this.state = 'char'; UIm.buildCharacter(() => this.P.redress()); UIm.show('character'); const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.charSpin = 0; }
+  // customize screen: same dark flooded backdrop as the menu; a dim cold key from the camera side and a weak amber rim so the gear reads without lifting the room
+  charLights(on) { if (!R.rim) { R.rim = new THREE.PointLight(0xe3a45a, 0, 6, 1.5); R.scene.add(R.rim); } const P = this.P;
+    if (!on) { R.rim.intensity = 0; return; }
+    const c = R.camera.position; R.key.intensity = 1.5; R.key.distance = 7; R.key.position.set(c.x - 0.9, P.y + 2.1, c.z + 0.2);
+    R.rim.intensity = 2.6; R.rim.position.set(P.x - 1.2 - (c.x - P.x) * 0.4, P.y + 2.0, -1.4); }
+    pause() { if (this.state !== 'play') return; this.state = 'paused'; UIm.show('pause'); $('controlsHelp').classList.add('hidden'); }
   resume() { UIm.hideAll(); this.state = 'play'; In.fire = false; }
   // ---------------- game flow ----------------
   newGame() { clearProgress(); this.stats = { shots: 0, time: 0, deaths: 0 }; this.resetWorld(null); this.P.setLoadout(); this.P.hp = 100; this.P.battery = 100; this.startIntro(); }
@@ -103,22 +110,35 @@ export class Game {
     if (st === 'play') { this.stats.time += dt; const shots0 = P.gun.mag; P.update(dt, ctx); this.playLogic(dt); }
     else if (st === 'intro' || st === 'ending') { this.cine(dt); P.update(dt, ctx); }
     else if (st === 'menu' || st === 'char' || st === 'loadout' || st === 'locker') { P.cine = true; P.update(dt, { mouseWorld: null, enemies: [] }); P.cine = st === 'locker' ? false : true; }
-    if (st === 'play' || st === 'intro' || st === 'ending' || st === 'menu') { for (const e of this.enemies) e.update(dt, this); for (const s of this.survivors) s.update(dt, this); this.updateFlares(dt); this.updateDoors(dt); }
+    if (st === 'play' || st === 'intro' || st === 'ending' || st === 'menu') { if (st !== 'menu') for (const e of this.enemies) e.update(dt, this); for (const s of this.survivors) s.update(dt, this); this.updateFlares(dt); this.updateDoors(dt); }
     if (st !== 'paused') this.radio.update(dt);
     this.updateCamera(dt);
     const lp = P.lightPoint.lengthSq() ? P.lightPoint : V(P.x, P.y + 1.4, 0.1); const ldir = P.ladder ? V(0, 0.25, -1).normalize() : P.aimDir;
     setFlashlight(P.lightOn && !P.dead, lp, ldir, P.battery);
+    this.charLights(st === 'char');
     updateLights(dt, this.camT.x, this.camT.y); if (st !== 'paused') updateFX(dt);
     // distant shadows: something crosses the far tunnel behind a cross passage now and then (silhouette against the signal light)
     if (st === 'play' && L.passages) { this.passT = (this.passT ?? 12) - dt; const sh = this.passer;
       if (sh && sh.visible) { sh.userData.t += dt; const u = sh.userData.t / sh.userData.dur; sh.position.x = sh.userData.x0 + (sh.userData.x1 - sh.userData.x0) * u; sh.position.y = sh.userData.y + Math.abs(Math.sin(u * 22)) * 0.04; if (u >= 1) sh.visible = false; }
       else if (this.passT <= 0) { this.passT = 18 + Math.random() * 20; const ps = L.passages.find((q) => Math.abs(q.x - this.P.x) < 14); if (ps) { if (!this.passer) { this.passer = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), new THREE.MeshBasicMaterial({ map: CT.silhouette(), transparent: true, alphaTest: 0.3, color: 0x000000, fog: false })); R.scene.add(this.passer); }
         const d = Math.random() < 0.5 ? 1 : -1; Object.assign(this.passer.userData, { t: 0, dur: 3.2 + Math.random() * 2, x0: ps.x - d * 4, x1: ps.x + d * 4, y: ps.floorY + 0.9 }); this.passer.position.set(ps.x - d * 4, ps.floorY + 0.9, ps.fz - 0.6); this.passer.scale.x = d; this.passer.visible = true; SFX.creature('lurker', ps.x, ps.floorY + 1, 'idle'); } } }
+    updateBobs(this.t); if (st === 'play') this.titanLogic(dt);
     for (const a of L.anim) if (Math.abs(a.obj.position.x - this.camT.x) < 25) a.obj.rotation.z = a.base + Math.sin(this.t * 0.8 + a.ph) * a.sway;
     let lightNear = 0; for (const l of L.lights) { if (l.kind !== 'fluo' || l.dead) continue; const d = Math.hypot(l.pos.x - P.x, l.pos.y - P.y); lightNear = Math.max(lightNear, (l.cur / l.intensity) * Math.max(0, 1 - d / 9)); }
     AU.wading = st === 'play' && P.depth > 0.15 ? Math.min(1, Math.abs(P.vx || 0) / 3) * Math.min(1, P.depth * 1.5) : 0; updateAudio(dt, { lightNear, x: P.x, y: P.y + 1.5, wet: P.depth > 0 ? 1 : 0.4, inGame: st === 'play' });
     if (st === 'play' || st === 'paused') this.hud();
-    render(); clearPressed();
+    render(this.camT.x); clearPressed();
+  }
+  // TALL MAIN MONSTER: the recurring threat. One at a time; it walks in from out of sight every minute or so, slowly, and is dropped
+  // (despawned) once the player is far ahead of it, to come back later from a new direction.
+  titanLogic(dt) {
+    const P = this.P; let t = this.enemies.find((e) => e.type === 'titan');
+    if (t && t.dead) { t.deadT = (t.deadT || 0); if (t.deadT > 6) { t.h.root.removeFromParent(); this.enemies = this.enemies.filter((e) => e !== t); t = null; this.titanT = 90 + Math.random() * 40; } else return; }
+    if (t) { this.callT = (this.callT ?? 25) - dt; if (this.callT <= 0) { this.callT = 30 + Math.random() * 25; if (Math.abs(t.x - P.x) > 14) SFX.distantCall(t.x, t.y + 2); } const far = Math.abs(t.x - P.x) + (t.x > 105 && t.x < 128.5 ? 99 : 0); this.titanFar = far > 42 ? (this.titanFar || 0) + dt : 0; if (this.titanFar > 14) { t.h.root.removeFromParent(); this.enemies = this.enemies.filter((e) => e !== t); this.titanT = 55 + Math.random() * 40; this.titanFar = 0; } return; }
+    if (P.cine || P.dead || !this.flags || P.x < 24 || P.x > 262) return; this.titanT = (this.titanT ?? 40) - dt; if (this.titanT > 0) return;
+    for (const side of Math.random() < 0.5 ? [1, -1] : [-1, 1]) { const x = P.x + side * (17 + Math.random() * 5); const gr = groundAt(x, P.y + 6, 0.4, true); if (!gr || gr.y > P.y + 1.2 || gr.y < P.y - 1.2) continue; if (x < 6 || x > 280) continue;
+      const e = new Enemy(R.scene, { type: 'titan', x, y: gr.y }); e.facing = -side; this.enemies.push(e); this.titanT = 75; return; }
+    this.titanT = 8;
   }
   playLogic(dt) {
     const P = this.P;
@@ -223,11 +243,17 @@ export class Game {
   }
   // ---------------- camera ----------------
   updateCamera(dt) {
-    const P = this.P; if (this.camOverride && (this.state === 'intro' || this.state === 'ending')) { this.camOverride(dt); return; }
+    const P = this.P; if (this.state !== 'menu' && this.menuFovSet) { R.camera.fov = R.camera.aspect < 1.6 ? 46 : 38; R.camera.updateProjectionMatrix(); this.menuFovSet = false; }
+    if (this.camOverride && (this.state === 'intro' || this.state === 'ending')) { this.camOverride(dt); return; }
     if (this.gunCam) { const [dx, dy, dz, fov = 30, ty = 0] = this.gunCam; const gp = P.gunRoot.getWorldPosition(new THREE.Vector3()); R.camera.position.set(gp.x + dx, gp.y + dy, gp.z + dz); R.camera.lookAt(gp.x + (0.02 + (ty ? 0.03 : 0)) * P.facing, gp.y - 0.005 + ty, gp.z); if (R.camera.fov !== fov) { R.camera.fov = fov; R.camera.updateProjectionMatrix(); } return; }
     if (this.photoCam) { const [dx, dy, dz, tx, ty, fov = 40, tz = 0] = this.photoCam; R.camera.position.set(P.x + dx, P.y + dy, dz); R.camera.lookAt(P.x + tx, P.y + ty, tz); if (R.camera.fov !== fov) { R.camera.fov = fov; R.camera.updateProjectionMatrix(); } return; }
-    if (this.state === 'menu') { this.menuT = (this.menuT || 0) + dt; const a = Math.sin(this.menuT * 0.07) * 0.25; R.camera.position.set(P.x + 2.6 + Math.sin(a) * 2, 2.5, 4.4 + Math.cos(this.menuT * 0.05) * 0.4); R.camera.lookAt(P.x + 0.6, 2.0, -0.5); this.camT.set(P.x, 2, 0); P.aim = -0.2 + Math.sin(this.menuT * 0.3) * 0.15; P.aimDir.set(Math.cos(P.aim), Math.sin(P.aim), 0); return; }
-    if (this.state === 'char' || this.state === 'loadout' || this.state === 'locker' && false) { this.charSpin = (this.charSpin || 0) + dt * 0.45; const r = 2.6, ang = this.charSpin; R.camera.position.set(P.x + 0.75 + Math.sin(ang) * r, 2.25, Math.cos(ang) * r); R.camera.lookAt(P.x + 0.75 * 0 + 0.0, 2.05, 0); R.camera.position.x += 0; this.camT.set(P.x, 2, 0); P.lightOn = true; P.aim = 0; return; }
+    if (this.state === 'menu') { this.menuT = (this.menuT || 0) + dt; const u = Math.min(1, this.menuT / 40); R.camera.position.set(P.x - 2.7 + u * 0.5, P.y + 0.78, -1.05); R.camera.lookAt(P.x + 5.6, P.y + 0.62 + 0.3 * Math.sin(this.menuT * 0.03), 0.55); if (R.camera.fov !== 52) { R.camera.fov = 52; R.camera.updateProjectionMatrix(); } this.menuFovSet = true; this.camT.set(P.x, P.y + 1, 0); P.aim = -0.06 + Math.sin(this.menuT * 0.35) * 0.04; P.aimDir.set(Math.cos(P.aim), Math.sin(P.aim), 0); return; }
+    if (this.state === 'char') { this.charSpin = (this.charSpin || 0) + dt; const ang = 0.62 + 0.55 * Math.sin(this.charSpin * 0.33); const r = In.phone ? 4.2 : 4.0; const tgt = V(P.x, P.y + 1.0, 0);
+      R.camera.position.set(P.x + Math.sin(ang) * r, P.y + 1.3, Math.cos(ang) * r * 0.82 + 0.0); R.camera.up.set(0, 1, 0);
+      const fwd = tgt.clone().sub(R.camera.position).normalize(); const right = new THREE.Vector3().crossVectors(fwd, V(0, 1, 0)).normalize(); const mobile = In.phone || innerHeight < 470;
+      R.camera.lookAt(tgt.clone().addScaledVector(right, -(mobile ? 1.0 : 0.7))); // agent sits right of the options panel
+      if (R.camera.fov !== 34) { R.camera.fov = 34; R.camera.updateProjectionMatrix(); } this.menuFovSet = true; this.camT.set(P.x, P.y + 1, 0); P.aim = -0.08; P.aimDir.set(Math.cos(P.aim), Math.sin(P.aim), 0); return; }
+    if (this.state === 'loadout' || this.state === 'locker' && false) { this.charSpin = (this.charSpin || 0) + dt * 0.45; const r = 2.6, ang = this.charSpin; R.camera.position.set(P.x + 0.75 + Math.sin(ang) * r, 2.25, Math.cos(ang) * r); R.camera.lookAt(P.x + 0.75 * 0 + 0.0, 2.05, 0); R.camera.position.x += 0; this.camT.set(P.x, 2, 0); P.lightOn = true; P.aim = 0; return; }
     let tx = P.x + P.aimDir.x * 1.3 + P.vx * 0.3, ty = P.y + 1.05 + P.aimDir.y * 0.4;
     const k = this.snapCam ? 1 : 1 - Math.exp(-dt * 3.2); this.snapCam = false; this.camT.x += (tx - this.camT.x) * k; this.camT.y += (ty - this.camT.y) * k; this.camT.z = 0;
     const dist = In.phone ? 6.4 : 7.0; R.camera.position.set(this.camT.x, this.camT.y + 0.55, dist); R.camera.lookAt(this.camT.x, this.camT.y, 0);
