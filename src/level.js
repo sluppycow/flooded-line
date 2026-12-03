@@ -84,7 +84,7 @@ function bulb(x, y, z, o = {}) {
 // ---------------- section builders ----------------
 function trackBed(x0, x1, o = {}) {
   const z0 = o.z0 ?? ZB, z1 = o.z1 ?? ZF;
-  box(x0, x1, -0.6, 0, z0, z1, M.gravel, 2.5);
+  box(x0, x1, -0.6, 0, z0, z1, M.gravel, 1.6);
   // ties (sleepers) as an instanced mesh, rails as long boxes
   const n = Math.floor((x1 - x0) / 0.62); const tieG = new THREE.BoxGeometry(0.24, 0.16, 2.6); const im = new THREE.InstancedMesh(tieG, M.tie, n); const m4 = new THREE.Matrix4(); const q = new THREE.Quaternion(); const e = new THREE.Euler();
   const zc = o.zc ?? 0;
@@ -93,6 +93,8 @@ function trackBed(x0, x1, o = {}) {
   for (const rz of [-0.72, 0.72]) { box(x0, x1, 0.13, 0.25, zc + rz - 0.035, zc + rz + 0.035, M.rail, 1); box(x0, x1, 0.25, 0.29, zc + rz - 0.05, zc + rz + 0.05, M.railTop, 0.5); }
   // third rail + timber cover board
   box(x0, x1, 0.18, 0.3, zc - 1.62, zc - 1.52, M.rail, 1); box(x0, x1, 0.38, 0.42, zc - 1.75, zc - 1.4, M.tie, 1);
+  { const rustM = new THREE.MeshStandardMaterial({ map: CT.rustBleed(0), transparent: true, depthWrite: false, roughness: 0.9, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2 });
+    for (const rz of [zc - 0.72, zc + 0.72, zc - 1.57]) { const rm = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 0.22), rustM); rm.rotation.x = -Math.PI / 2; rm.position.set((x0 + x1) / 2, 0.012, rz); rm.renderOrder = 2; G.add(rm); } }
 }
 function tunnelShell(x0, x1, ceilY, o = {}) {
   const wm = o.wall || M.concrete;
@@ -133,11 +135,13 @@ function crossPassage(x, floorY = 0, o = {}) { // opening in the back wall to a 
 function station(x0, x1, name) {
   const py = 1.1, cy = 4.4;
   box(x0, x1, -0.6, py - 0.021, ZB, 1.3, M.dirtyConc, 2);           // platform body (top kept under the tile layer: no z-fighting)
-  box(x0, x1, py - 0.02, py, ZB, 1.0, M.platform, 1.6);              // platform tiles
-  box(x0, x1, py - 0.015, py + 0.005, 1.0, 1.3, M.edge, 0.6);        // yellow tactile edge
+  box(x0, x1, py - 0.02, py, ZB, 1.0, M.platform, 1.15);             // worn platform tiles (grout visible)
+  box(x0, x1, py - 0.012, py + 0.012, 1.0, 1.32, M.edge, 0.32);      // yellow tactile warning strip with raised bumps
   box(x0, x1, py - 0.08, py, 1.25, 1.42, M.dirtyConc, 1);            // nosing
   trackBed(x0, x1, { z0: 1.3, z1: ZF + 1, zc: 2.5 });
   box(x0, x1, py, cy + 0.6, ZB - 0.4, ZB, M.tileWall, 1.2);          // tiled wall
+  for (let x = x0 + 1.4; x < x1 - 0.5; x += 2.3) decal(CT.grimeSkirt(((x * 3) | 0) % 4), x, py + 0.22, ZB + 0.032, 2.5, 0.5, { rough: 0.95 });
+  for (let x = x0 + 7; x < x1 - 4; x += 11) { const gz = -1.55; const gm = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), M.grate); gm.rotation.x = -Math.PI / 2; gm.position.set(x, py + 0.006, gz); gm.receiveShadow = true; G.add(gm); box(x - 0.36, x + 0.36, py - 0.04, py + 0.002, gz - 0.36, gz + 0.36, M.steel, 0.4); }
   box(x0, x1, py + 2.0, py + 2.35, ZB, ZB + 0.02, M.band, 1);        // mosaic band
   box(x0, x1, py, py + 0.25, ZB, ZB + 0.03, M.band, 1);
   box(x0, x1, cy, cy + 0.5, ZB, ZF + 1.5, M.layers, 3);
@@ -201,7 +205,7 @@ function mess() {
   const brokenFluo = (x, y, z) => { const f = prop('mounted_fluorescent_lights', x, y - 0.55, z, 1.0, Math.PI / 2); f.rotation.set(0, Math.PI / 2, 0); f.rotateX(0.95); const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 4), M.pole); ch.position.set(x + 0.55, y - 0.25, z); G.add(ch); };
 
   // ===== Harlow St platform: the worst of the evacuation mess =====
-  litter(4, 45.5, ry, ZB + 0.5, 1.2, 150); shards(4, 45.5, ry, ZB + 0.4, 1.1, 70, M.tileWall);
+  litter(4, 45.5, ry, ZB + 0.5, 1.2, 55); shards(4, 45.5, ry, ZB + 0.4, 1.1, 22, M.tileWall);
   for (const [x, z, r, n] of [[9.2, -2.6, 0.5, 14], [19.3, -0.7, 0.9, 30], [27.5, -2.9, 0.6, 16], [34.2, -1.3, 0.9, 30], [40.6, -2.7, 0.5, 12]]) rubble(x, ry, z, r, n, 0.08);
   panel(19.3, ry, -0.9, 4.4, 0.22); panel(34.2, ry, -1.5, 4.4, -0.3, 1.0); hangPanel(28.2, -1.6, 4.4); brokenFluo(29.5, 4.2, -1.2);
   for (const [x, z, w, d, n] of [[7.8, -0.8, 2.2, 1.5, 0], [14.2, -1.9, 1.6, 1.2, 1], [21.5, 0.2, 2.6, 1.4, 2], [30.2, -2.2, 1.8, 1.3, 3], [37.4, -0.3, 2.4, 1.6, 0], [43.4, -1.6, 1.5, 1.1, 1]]) { puddle(x, ry, z, w, d, n); stainF(x + 0.6, ry, z - 0.2, w * 1.5, d * 1.4, n); }
@@ -213,14 +217,14 @@ function mess() {
   propR('trashbag', 16.9, ry, -2.75, 1, 0, 0.4, 0); propR('trashbag', 19.2, ry, -3.0, 0.9, 0, 2.1, 0.1); propR('compost_bags', 44.0, ry, -2.9, 0.9, 0, 0.3, 0);
   // abandoned belongings
   propR('vintage_suitcase', 12.6, ry, -2.0, 1, 0, 0.5, Math.PI / 2); propR('vintage_suitcase', 36.1, ry + 0.02, -2.9, 0.9, 0, 1.9, 0);
-  propR('rubber_boots', 31.8, ry, -0.4, 1, 0, 0.8, 0); propR('plastic_monobloc_chair_01', 23.0, ry + 0.25, -1.8, 1, 0.2, 1.0, Math.PI / 2);
+  propR('plastic_monobloc_chair_01', 23.0, ry + 0.25, -1.8, 1, 0.2, 1.0, Math.PI / 2);
   propR('can_rusted', 9.9, ry, -0.3, 1, Math.PI / 2, 1.1, 0); propR('plastic_bottle_gallon', 29.1, ry + 0.08, 0.6, 1, Math.PI / 2, 0.3, 0); propR('wooden_crate_01', 6.8, ry, -3.0, 1, 0, 0.3, 0);
   propR('cardboard_box_01', 38.6, ry, -2.95, 1.2, 0, 0.7, 0); propR('cardboard_box_01', 13.5, ry + 0.12, -3.0, 1.0, 0, 1.4, 1.2);
   // track bed below the platform edge: junk in the shallow water
-  propR('old_tyre', 15.6, 0.08, 2.5, 1, 1.2, 0.3, 0); propR('trashbag', 27.0, 0.2, 2.4, 1, 0.3, 1.0, 0.4); litter(4, 46, 0.45, 1.5, 3.6, 40, true);
+  propR('old_tyre', 15.6, 0.08, 2.5, 1, 1.2, 0.3, 0); propR('trashbag', 27.0, 0.2, 2.4, 1, 0.3, 1.0, 0.4); litter(4, 46, 0.45, 1.5, 3.6, 16, true);
 
   // ===== Tunnel 1: flotsam on the water, junk piled on the bench walkway, collapses =====
-  litter(47, 101, 0.5, ZB + 0.8, 2.4, 110, true); litter(46, 101, 0.96, ZB + 0.05, ZB + 0.75, 50);
+  litter(47, 101, 0.5, ZB + 0.8, 2.4, 36, true); litter(46, 101, 0.96, ZB + 0.05, ZB + 0.75, 18);
   for (const [x, n] of [[50.5, 'trashbag'], [55.2, 'cement_bag'], [61.7, 'compost_bags'], [68.4, 'trashbag'], [79.1, 'cement_bag'], [95.3, 'trashbag']]) propR(n, x, 0.96, ZB + 0.4, 0.9, 0, mr() * 6, 0);
   propR('old_tyre', 53.6, 0.42, -1.4, 1, 1.4, 0.4, 0.1); propR('plastic_bottle_gallon', 58.9, 0.47, -0.6, 1, 1.5, 1.2, 0.3); propR('wooden_crate_01', 62.3, 0.18, -2.3, 1, 0.35, 0.8, 0.2); propR('can_rusted', 67.6, 0.48, 1.3, 1, 1.5, 0.3, 0);
   propR('concrete_road_barrier', 96.4, 0, -2.4, 1, 0, 0.2, 0.32); propR('plastic_bottle_gallon', 92.6, 0.47, 0.9, 1, 1.4, 2.2, 0.2);
@@ -229,35 +233,35 @@ function mess() {
   for (let x = 47; x < 101; x += 2.6 + mr() * 3) streak(x, 3.3 + mr() * 0.6, ZB + 0.02, 1.4 + mr() * 1.6, 3.2 + mr(), Math.floor(mr() * 4));
 
   // ===== Tunnel 2 (train) =====
-  litter(101, 151, 0.45, ZB + 0.8, 2.4, 80, true); litter(109, 126, 1.055, -0.9, 0.9, 70);
-  propR('vintage_suitcase', 113.6, 1.05, -0.7, 0.9, 0, 0.6, Math.PI / 2); propR('trashbag', 119.9, 1.05, 0.7, 0.8, 0, 2.2, 0); propR('rubber_boots', 116.8, 1.05, -0.5, 0.9, 0, 2.5, Math.PI / 2);
+  litter(101, 151, 0.45, ZB + 0.8, 2.4, 28, true); litter(109, 126, 1.055, -0.9, 0.9, 22);
+  propR('vintage_suitcase', 113.6, 1.05, -0.7, 0.9, 0, 0.6, Math.PI / 2); propR('trashbag', 119.9, 1.05, 0.7, 0.8, 0, 2.2, 0);
   propR('old_tyre', 133.2, 0.4, 1.2, 1, 1.45, 0.5, 0); propR('wooden_crate_01', 145.6, 0.15, -2.2, 1, 0.3, 1.2, 0.25); propR('cement_bag', 139.4, 0.96, ZB + 0.4, 0.9, 0, 0.4, 0); propR('trashbag', 148.3, 0.96, ZB + 0.45, 0.9, 0, 1.4, 0);
   rubble(141.2, 0.32, -1.7, 1.3, 40, 0.16); panel(141.2, 0.4, -1.7, 4.6, -0.45, 1.3); hangPanel(131.0, -0.8, 4.6);
   for (let x = 101; x < 151; x += 2.6 + mr() * 3) if (x < 107 || x > 128) streak(x, 3.0 + mr() * 0.5, ZB + 0.02, 1.4 + mr() * 1.6, 3.0 + mr(), Math.floor(mr() * 4));
 
   // ===== Pump station: rusted junk, burst bags, scattered tools =====
-  litter(151, 207, 0.55, ZB + 0.5, 2.6, 110, true); litter(160, 188, 3.605, -0.6, 0.6, 30);
+  litter(151, 207, 0.55, ZB + 0.5, 2.6, 36, true); litter(160, 188, 3.605, -0.6, 0.6, 12);
   for (const [x, z, n, rx] of [[153.2, -2.9, 'cement_bag', 0], [158.4, -2.0, 'wooden_crate_01', 0.2], [166.6, -3.0, 'trashbag', 0], [189.6, -2.8, 'compost_bags', 0], [197.6, -1.6, 'old_tyre', 1.3], [201.4, -3.0, 'cement_bag', 0.2]]) propR(n, x, rx ? 0.42 : 0.35, z, 1, rx, mr() * 6, 0);
   rubble(185.6, 0.35, -2.2, 1.6, 50, 0.2); panel(150 + 49.6, 0.45, -1.2, 7.9, 0.4, 1.4); brokenFluo(170.5, my_G + 2.6, 0.2);
   for (let x = 152; x < 206; x += 3 + mr() * 3) streak(x, 5 + mr(), ZB + 0.02, 1.6 + mr() * 2, 4 + mr() * 1.5, Math.floor(mr() * 4));
 
   // ===== Escape tunnel =====
-  litter(207, 249, 0.42, ZB + 0.8, 2.4, 80, true); litter(207, 249, 0.96, ZB + 0.05, ZB + 0.75, 30);
+  litter(207, 249, 0.42, ZB + 0.8, 2.4, 28, true); litter(207, 249, 0.96, ZB + 0.05, ZB + 0.75, 12);
   for (const [x, n] of [[210.6, 'trashbag'], [219.4, 'cement_bag'], [233.8, 'compost_bags'], [241.0, 'trashbag']]) propR(n, x, 0.96, ZB + 0.4, 0.9, 0, mr() * 6, 0);
   propR('concrete_road_barrier', 216.2, 0, -2.3, 1, 0, -0.3, -0.25); propR('old_tyre', 228.6, 0.4, 1.0, 1, 1.5, 0.2, 0); propR('plastic_bottle_gallon', 237.6, 0.43, -0.5, 1, 1.5, 0.8, 0.2);
   rubble(222.5, 0.3, -1.9, 1.4, 45, 0.17); panel(222.5, 0.4, -1.9, 4.6, 0.5, 1.4); hangPanel(244.6, -0.6, 4.6);
   for (let x = 208; x < 249; x += 2.6 + mr() * 3) streak(x, 3.0 + mr() * 0.5, ZB + 0.02, 1.4 + mr() * 1.6, 3.0 + mr(), Math.floor(mr() * 4));
 
   // ===== Ferris Ave (safe haven): lived-in but cluttered =====
-  litter(252, 261, ry, ZB + 0.5, 1.1, 50); shards(252, 261, ry, ZB + 0.5, 1.1, 25, M.tileWall); puddle(255.6, ry, -0.6, 2.0, 1.4, 2); stainF(256.2, ry, -0.8, 3, 2, 3);
+  litter(252, 261, ry, ZB + 0.5, 1.1, 18); shards(252, 261, ry, ZB + 0.5, 1.1, 8, M.tileWall); puddle(255.6, ry, -0.6, 2.0, 1.4, 2); stainF(256.2, ry, -0.8, 3, 2, 3);
   for (let x = 252; x < 285; x += 2.6 + mr() * 2.5) streak(x, ry + 2.4 + mr() * 0.5, ZB + 0.032, 1.2 + mr(), 2.4 + mr(), Math.floor(mr() * 4));
   btiles(258.6, 2.7, ZB + 0.031, 1.1, 1); propR('trashbag', 253.6, ry, -2.9, 1, 0, 0.6, 0); propR('trashbag', 254.4, ry, -3.1, 0.85, 0, 2.6, 0);
 
   // ===================== MESS PASS 2: layered clutter, cables, wreck, blood, rust =====================
-  const NAMES = ['trashbag', 'cement_bag', 'compost_bags', 'cardboard_box_01', 'wooden_crate_01', 'old_tyre', 'can_rusted', 'plastic_bottle_gallon', 'rubber_boots', 'vintage_suitcase', 'plastic_monobloc_chair_01', 'metal_trash_can', 'plastic_crate_03', 'Barrel_01', 'painted_wooden_bench'];
+  const NAMES = ['trashbag', 'cement_bag', 'compost_bags', 'cardboard_box_01', 'wooden_crate_01', 'old_tyre', 'vintage_suitcase', 'plastic_monobloc_chair_01', 'metal_trash_can', 'plastic_crate_03', 'Barrel_01', 'painted_wooden_bench'];
   const pickN = () => NAMES[Math.floor(mr() * NAMES.length)];
   // scatter props: float=true -> rests on the water surface (light stuff) else sits on the bed y
-  const heap = (x0, x1, y, z0, z1, n, names = null, wy = null) => { for (let i = 0; i < n; i++) { const nm = names ? names[Math.floor(mr() * names.length)] : pickN(); const x = x0 + mr() * (x1 - x0), z = z0 + mr() * (z1 - z0); const light = ['trashbag', 'can_rusted', 'plastic_bottle_gallon', 'rubber_boots', 'cardboard_box_01', 'plastic_monobloc_chair_01'].includes(nm); let yy = y; if (wy !== null) yy = light ? wy - 0.04 : y; const sc = nm === 'metal_trash_can' ? 0.55 : nm === 'Barrel_01' ? 0.8 : (0.75 + mr() * 0.45); const tip = mr() < 0.45; propR(nm, x, yy + (tip ? 0.08 : 0), z, sc, tip ? Math.PI / 2 * (mr() < 0.5 ? 1 : -1) : (mr() - 0.5) * 0.25, mr() * 6.28, tip ? mr() * 2 : (mr() - 0.5) * 0.25); } };
+  const heap = (x0, x1, y, z0, z1, n, names = null, wy = null) => { for (let i = 0; i < n; i++) { let nm = names ? names[Math.floor(mr() * names.length)] : pickN(); if (nm === 'rubber_boots') continue; const x = x0 + mr() * (x1 - x0), z = z0 + mr() * (z1 - z0); const light = ['trashbag', 'can_rusted', 'plastic_bottle_gallon', 'cardboard_box_01'].includes(nm); let yy = y; if (wy !== null) yy = light ? wy - 0.04 : y; const sc = nm === 'metal_trash_can' ? 0.55 : nm === 'Barrel_01' ? 0.8 : nm === 'can_rusted' ? 0.8 + mr() * 0.35 : nm === 'plastic_bottle_gallon' ? 0.85 + mr() * 0.3 : (0.88 + mr() * 0.22); const tip = (nm === 'trashbag' || nm === 'cement_bag' || nm === 'compost_bags' || nm === 'plastic_bottle_gallon') && mr() < 0.28; propR(nm, x, yy + (tip ? 0.05 : 0), z, sc, tip ? Math.PI / 2 * (mr() < 0.5 ? 1 : -1) * (0.75 + mr() * 0.2) : (mr() - 0.5) * 0.1, mr() * 6.28, tip ? (mr() - 0.5) * 0.4 : (mr() - 0.5) * 0.1); } };
   // hanging cables: sagging runs between ceiling points and loose ends dangling with a slow sway
   const cableM = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.55, metalness: 0.2 }); const cableR = new THREE.MeshStandardMaterial({ color: 0x5b1a14, roughness: 0.6 });
   const dangle = (x, cy, z, len, mat = cableM) => { const grp = new THREE.Group(); grp.position.set(x, cy, z); const pts = []; for (let i = 0; i <= 8; i++) { const t = i / 8; pts.push(new THREE.Vector3(Math.sin(t * 2.2 + x) * 0.12 * t, -len * t, Math.cos(t * 1.7 + x) * 0.05 * t)); } const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.011 + mr() * 0.008, 5), mat); m.castShadow = true; grp.add(m); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.014, 0.07, 6), M.pole); tip.position.copy(pts[8]); grp.add(tip); G.add(grp); L.anim.push({ obj: grp, sway: 0.03 + mr() * 0.03, base: 0, ph: mr() * 6 }); };
@@ -267,16 +271,16 @@ function mess() {
   // dead / broken fixtures hanging crooked
   for (const [x, cy, z] of [[8.5, 4.4, -1.5], [23, 4.4, -2.0], [38, 4.4, -1.2], [52, T1cG - 0.3, -1.4], [74, T1cG - 0.3, -1.6], [88, T1cG - 0.3, -1.0], [112, 4.6, -1.2], [137, 4.6, -1.5], [212, 4.6, -1.4], [231, 4.6, -1.0], [262, 4.4, -1.6]]) brokenFluo(x, cy, z);
   // ---- PLATFORM: denser layered clutter (front rubble / mid heaps / back pile-ups)
-  heap(5, 45, 1.1, -3.1, -2.2, 26); heap(5, 45, 1.1, -2.0, -0.3, 16); heap(5, 45, 1.1, 0.4, 1.0, 12, ['trashbag', 'cardboard_box_01', 'can_rusted', 'plastic_bottle_gallon', 'rubber_boots']);
-  litter(4, 45.5, 1.1, ZB + 0.3, 1.2, 330); shards(4, 45.5, 1.1, ZB + 0.3, 1.2, 140, M.tileWall);
+  heap(5, 45, 1.1, -3.1, -2.2, 6, ['trashbag', 'cardboard_box_01', 'cement_bag', 'old_tyre', 'vintage_suitcase']); heap(5, 45, 1.1, -2.0, -0.3, 3, ['cardboard_box_01', 'trashbag', 'wooden_crate_01']); heap(5, 45, 1.1, 0.4, 1.0, 2, ['trashbag', 'cardboard_box_01']);
+  litter(4, 45.5, 1.1, ZB + 0.3, 1.2, 70); shards(4, 45.5, 1.1, ZB + 0.3, 1.2, 28, M.tileWall);
   for (const [x, z] of [[11.2, -1.2], [16.4, 0.3], [24.8, -0.8], [29.6, 0.6], [35.8, -2.4], [43.2, -0.5]]) { rubble(x, 1.1, z, 0.8, 16, 0.09); }
   propR('painted_wooden_bench', 12.6, 1.12, -2.3, 1, 0, 0.1, 0.12); propR('painted_wooden_bench', 31.2, 1.34, -2.0, 1, 0.3, 3.3, Math.PI / 2 - 0.2); propR('metal_trash_can', 22.0, 1.3, -1.4, 0.55, 0, 2.0, 1.4); propR('metal_trash_can', 40.0, 1.15, -2.5, 0.55, 0, 0.8, 0);
-  propR('metal_trash_can', 8.2, 1.12, 0.5, 0.55, 0, 1.0, 0.2); litter(7.2, 9.4, 1.1, -0.6, 1.2, 28); litter(21, 23, 1.1, -2.2, -0.8, 24);
+  propR('metal_trash_can', 8.2, 1.12, 0.5, 0.55, 0, 1.0, 0.2); litter(7.2, 9.4, 1.1, -0.6, 1.2, 8); litter(21, 23, 1.1, -2.2, -0.8, 8);
   // ---- PASS 3: even more floor-level clutter on the platform (small stuff lying flat in the gameplay lane, plus dense paper/shard drifts and rubble clusters)
-  heap(5, 45, 1.1, -2.6, 1.1, 64, ['can_rusted', 'plastic_bottle_gallon', 'rubber_boots', 'trashbag', 'cardboard_box_01']);
-  litter(4, 45.5, 1.1, -2.8, 1.15, 420); shards(4, 45.5, 1.1, -2.4, 1.1, 120, M.tileWall);
-  for (let x = 7; x < 45; x += 2.1 + mr() * 1.7) { rubble(x, 1.1, -1.6 + mr() * 2.5, 0.35 + mr() * 0.5, 12, 0.07); }
-  for (const x of [13.8, 20.3, 26.2, 33.4, 39.1, 44.0]) { propR('trashbag', x, 1.1, -0.6 + mr() * 1.4, 0.9 + mr() * 0.4, 0.2, mr() * 6.28, 0.3); propR('cardboard_box_01', x + 0.9, 1.1 + 0.02, -1.4 + mr() * 1.6, 0.85, 0, mr() * 6.28, 0); }
+  heap(5, 45, 1.1, -2.6, 1.1, 8, ['can_rusted', 'plastic_bottle_gallon', 'trashbag', 'cardboard_box_01']);
+  litter(4, 45.5, 1.1, -2.8, 1.15, 64); shards(4, 45.5, 1.1, -2.4, 1.1, 22, M.tileWall);
+  for (let x = 8; x < 45; x += 5.5 + mr() * 3) { rubble(x, 1.1, -1.6 + mr() * 2.5, 0.35 + mr() * 0.4, 8, 0.06); }
+  for (const x of [14.2, 27.4, 39.6]) { propR('trashbag', x, 1.1, -0.8 + mr() * 1.2, 0.95 + mr() * 0.2, 0.1, mr() * 6.28, 0.15); propR('cardboard_box_01', x + 1.1, 1.1 + 0.01, -1.5 + mr() * 1.4, 0.95, 0, mr() * 6.28, 0); }
   for (const x of [10.4, 18.6, 27.0, 36.4]) { stainF(x, 1.1, -1.2 + mr() * 1.6, 2.2, 1.5, Math.floor(mr() * 5)); }
   // ---- water-surface flotsam, wall rust and stains, blood
   const wallBlood = (x, y, w, n) => decal(CT.blood(n), x, y, ZB + 0.034, w, w * 0.5, { rough: 0.9 });
@@ -290,33 +294,45 @@ function mess() {
   const floorDecal = (tex, x, y, z, w, d) => { const m = decal(tex, x, y + 0.006, z, w, d, { rx: -Math.PI / 2, rough: 0.8 }); m.rotation.z = mr() * 6.28; return m; };
   const dryFloor = (xa, xb, y, o = {}) => {
     const len = xb - xa; const zA = o.zA ?? -3.0, zB = o.zB ?? 2.0;
+    const yy = y + (o.slab ? 0.045 : 0);
     if (o.slab) { box(xa, xb, y - 0.02, y + 0.045, ZB, -1.75, M.dirtyConc, 2); box(xa, xb, y - 0.02, y + 0.045, 1.55, ZF + 1.0, M.dirtyConc, 2); }
-    for (let x = xa + 1; x < xb - 0.5; x += 2.2 + mr() * 2.2) { const z = o.slab ? (mr() < 0.6 ? -3.4 + mr() * 1.5 : 1.7 + mr() * 1.6) : zA + mr() * (zB - zA); floorDecal(CT.cracks(Math.floor(mr() * 6)), x, y + (o.slab ? 0.045 : 0), z, 2.2 + mr() * 2.2, 2.2 + mr() * 1.8); }
-    for (let x = xa + 0.5; x < xb - 1; x += 3.5 + mr() * 3.5) stainF(x, y, zA + mr() * (zB - zA), 2.4 + mr() * 3.2, 1.4 + mr() * 1.8, Math.floor(mr() * 5));
-    for (let x = xa + 1.5; x < xb - 1.5; x += (o.puddleGap ?? 5.5) + mr() * 5) puddle(x, y, zA + 0.3 + mr() * (zB - zA - 0.6), 1.3 + mr() * 2.4, 0.8 + mr() * 1.3, Math.floor(mr() * 4));
-    litter(xa, xb, y, zA, zB, Math.round(len * 7)); shards(xa, xb, y, zA, zB, Math.round(len * 1.6), o.shard || M.rough);
-    for (let x = xa + 1; x < xb - 1; x += 2.6 + mr() * 3.2) rubble(x, y, zA + 0.4 + mr() * (zB - zA - 0.8), 0.3 + mr() * 0.5, 9, 0.07);
-    const props = o.props || ['can_rusted', 'plastic_bottle_gallon', 'trashbag', 'cardboard_box_01', 'rubber_boots'];
-    heap(xa + 0.5, xb - 0.5, y, -1.2, 1.0, Math.round(len * 0.7), props);
+    for (let x = xa + 1; x < xb - 0.5; x += 2.4 + mr() * 2.4) { const z = o.slab ? (mr() < 0.6 ? -3.4 + mr() * 1.5 : 1.7 + mr() * 1.6) : zA + mr() * (zB - zA); floorDecal(CT.cracks(Math.floor(mr() * 6)), x, yy, z, 2.2 + mr() * 2.2, 2.2 + mr() * 1.8); }
+    for (let x = xa + 0.5; x < xb - 1; x += 3.5 + mr() * 3.5) stainF(x, yy, zA + mr() * (zB - zA), 2.4 + mr() * 3.2, 1.4 + mr() * 1.8, Math.floor(mr() * 5));
+    for (let x = xa + 1.5; x < xb - 1.5; x += (o.puddleGap ?? 5.5) + mr() * 5) puddle(x, yy, zA + 0.3 + mr() * (zB - zA - 0.6), 1.3 + mr() * 2.4, 0.8 + mr() * 1.3, Math.floor(mr() * 4));
+    for (let x = xa + 2; x < xb - 2; x += 6.5 + mr() * 5) { const z = zA + 0.4 + mr() * (zB - zA - 0.8); const m = decal(CT.oilStain(Math.floor(mr() * 4)), x, yy + 0.007, z, 1.3 + mr() * 1.6, 0.9 + mr(), { rx: -Math.PI / 2, rough: 0.12 }); m.rotation.z = mr() * 6.28; }
+    for (let x = xa + 3; x < xb - 3; x += 9 + mr() * 6) { const z = zA + 0.5 + mr() * (zB - zA - 1); const m = decal(CT.footprints(Math.floor(mr() * 4)), x, yy + 0.008, z, 2.4, 1.0, { rx: -Math.PI / 2, rough: 0.95 }); m.rotation.z = (mr() - 0.5) * 0.8; }
+    for (let x = xa + 4; x < xb - 2; x += 8 + mr() * 6) { const z = zA + 0.3 + mr() * (zB - zA - 0.6); const m = decal(CT.waterTrail(Math.floor(mr() * 4)), x, yy + 0.007, z, 2.8, 0.7, { rx: -Math.PI / 2, rough: 0.18 }); m.rotation.z = (mr() - 0.5) * 0.6; }
+    litter(xa, xb, yy, zA, zB, Math.round(len * 1.6)); shards(xa, xb, yy, zA, zB, Math.round(len * 0.35), o.shard || M.rough);
+    for (let x = xa + 2; x < xb - 2; x += 5.5 + mr() * 4) rubble(x, yy, zA + 0.4 + mr() * (zB - zA - 0.8), 0.28 + mr() * 0.35, 7, 0.06);
+    const props = o.props || ['trashbag', 'cardboard_box_01', 'can_rusted', 'cement_bag'];
+    heap(xa + 0.5, xb - 0.5, yy, -1.2, 1.0, Math.max(1, Math.round(len * 0.12)), props);
     for (let x = xa + 2; x < xb - 2; x += 5 + mr() * 5) { if (x > 207 && x < 222) continue; /* keep the menu backdrop camera clear */ const k = ['Barrel_01', 'wooden_crate_01', 'plastic_crate_03', 'old_tyre', 'cement_bag', 'metal_trash_can'][Math.floor(mr() * 6)]; propR(k, x, y, -3.0 + mr() * 1.2, k === 'Barrel_01' ? 1 : 1.15, (mr() - 0.5) * 0.3, mr() * 6.28, (mr() - 0.5) * 0.2); }
     for (let x = xa + 3; x < xb - 3; x += 7 + mr() * 6) floorBlood(x, y, -1.8 + mr() * 2.4, 1.4 + mr(), Math.floor(mr() * 6));
   };
   /* platforms */ dryFloor(4, 45.5, 1.1, { zA: -2.9, zB: 1.7, shard: M.tileWall, puddleGap: 7 }); dryFloor(252.5, 285, 1.1, { zA: -2.9, zB: 1.7, shard: M.tileWall, puddleGap: 7 });
+  // chipped tile along the platform nosing + wet ballast patches on dry track beds
+  for (const [xa, xb, y] of [[4, 45.5, 1.1], [252.5, 285, 1.1]]) {
+    for (let x = xa + 2; x < xb - 1; x += 3.4 + mr() * 2.2) { const m = decal(CT.brokenTiles(Math.floor(mr() * 3)), x, y + 0.007, 0.85, 0.7 + mr() * 0.5, 0.55, { rx: -Math.PI / 2, rough: 0.9 }); m.rotation.z = (mr() - 0.5) * 0.4; }
+  }
+  for (const [xa, xb] of [[49.6, 66], [92, 101], [148, 151], [198, 207], [207, 224], [244, 249.5]]) {
+    for (let x = xa + 1.5; x < xb - 1; x += 4.2 + mr() * 3) puddle(x, 0.01, -0.2 + mr() * 1.6, 1.6 + mr() * 1.4, 0.9 + mr() * 0.8, Math.floor(mr() * 4));
+  }
+
   /* dry track-bed stretches (gravel floor at y=0) */ for (const [a, b] of [[49.6, 66], [92, 101], [101, 105.5], [129, 130], [148, 151], [198, 207], [207, 224], [244, 249.5]]) dryFloor(a, b, 0.0, { puddleGap: 4.5, slab: true });
   /* pump station concrete floor */ dryFloor(151, 166, 0.0, { puddleGap: 4, slab: true });
   // ---- tunnels: heaps on the track bed / flotsam / walkway clutter
-  heap(48, 100, 0.0, -2.8, 2.6, 22, null, 0.5); heap(48, 100, 0.96, ZB + 0.05, ZB + 0.75, 14); litter(47, 101, 0.5, ZB + 0.6, 2.8, 150, true);
-  heap(102, 150, 0.0, -2.8, 2.8, 14, null, 0.45); heap(130, 150, 0.96, ZB + 0.05, ZB + 0.75, 5); litter(101, 151, 0.45, ZB + 0.6, 2.8, 90, true); heap(106, 126, 1.05, -1.0, 1.0, 12, ['trashbag', 'vintage_suitcase', 'rubber_boots', 'cardboard_box_01', 'plastic_bottle_gallon']);
-  heap(152, 206, 0.0, -2.8, 2.6, 22, null, 0.55); litter(151, 207, 0.55, ZB + 0.6, 2.8, 130, true); heap(160, 188, 3.6, -3.0, -0.9, 8, ['cardboard_box_01', 'plastic_crate_03', 'can_rusted', 'Barrel_01']);
-  heap(208, 248, 0.0, -2.8, 2.6, 20, null, 0.42); heap(208, 248, 0.96, ZB + 0.05, ZB + 0.75, 10); litter(207, 249, 0.42, ZB + 0.6, 2.8, 120, true);
-  heap(253, 284, 1.1, -3.0, 0.8, 14, ['trashbag', 'cardboard_box_01', 'plastic_crate_03', 'plastic_monobloc_chair_01', 'vintage_suitcase']);
+  heap(48, 100, 0.0, -2.8, 2.6, 6, ['trashbag', 'cardboard_box_01', 'old_tyre', 'wooden_crate_01', 'cement_bag'], 0.5); heap(48, 100, 0.96, ZB + 0.05, ZB + 0.75, 4, ['trashbag', 'cement_bag']); litter(47, 101, 0.5, ZB + 0.6, 2.8, 36, true);
+  heap(102, 150, 0.0, -2.8, 2.8, 4, ['trashbag', 'cardboard_box_01', 'old_tyre', 'wooden_crate_01'], 0.45); heap(130, 150, 0.96, ZB + 0.05, ZB + 0.75, 2, ['trashbag']); litter(101, 151, 0.45, ZB + 0.6, 2.8, 28, true); heap(106, 126, 1.05, -1.0, 1.0, 3, ['trashbag', 'vintage_suitcase', 'cardboard_box_01']);
+  heap(152, 206, 0.0, -2.8, 2.6, 6, ['trashbag', 'cardboard_box_01', 'Barrel_01', 'plastic_crate_03'], 0.55); litter(151, 207, 0.55, ZB + 0.6, 2.8, 32, true); heap(160, 188, 3.6, -3.0, -0.9, 3, ['cardboard_box_01', 'plastic_crate_03', 'Barrel_01']);
+  heap(208, 248, 0.0, -2.8, 2.6, 5, ['trashbag', 'cardboard_box_01', 'old_tyre', 'wooden_crate_01'], 0.42); heap(208, 248, 0.96, ZB + 0.05, ZB + 0.75, 3, ['trashbag', 'cement_bag']); litter(207, 249, 0.42, ZB + 0.6, 2.8, 28, true);
+  heap(253, 284, 1.1, -3.0, 0.8, 5, ['trashbag', 'cardboard_box_01', 'plastic_crate_03', 'vintage_suitcase']);
   for (const [x, cy] of [[52.5, T1cG - 0.3], [71.0, T1cG - 0.3], [99.0, T1cG - 0.3], [125.2, 4.6], [149.0, 4.6], [212.4, 4.6], [233.0, 4.6], [246.4, 4.6]]) { const wy = x < 100 ? 0.5 : x < 150 ? 0.45 : 0.42; panel(x, x > 125 && x < 150 || x > 200 ? 0.42 : 0.45, -1.2 + (mr() - 0.5), cy, (mr() - 0.5) * 0.9, 1.0 + mr() * 0.4); if (mr() < 0.6) hangPanel(x + 2.2, -0.8 + mr() * 0.6, cy); }
   for (const [x, cy] of [[10, 4.4], [30.4, 4.4], [43.4, 4.4]]) { panel(x, 1.1, -0.4 + (mr() - 0.5) * 1.4, cy, (mr() - 0.5) * 0.7, 1.1); hangPanel(x + 1.6, -1.4, cy); }
 
   // extra walkway-ledge debris piles, fallen tiles/plaster and slumped bags along every tunnel ledge (foreground + back wall layers)
-  for (const [xa, xb] of [[48, 100], [130, 150], [208, 248]]) { for (let x = xa + 1; x < xb; x += 2.4 + mr() * 2.6) { rubble(x, 0.96, ZB + 0.25 + mr() * 0.5, 0.5 + mr() * 0.7, 18, 0.1); if (mr() < 0.55) propR(mr() < 0.5 ? 'trashbag' : 'cement_bag', x + 0.4, 0.96, ZB + 0.35 + mr() * 0.4, 0.7 + mr() * 0.4, 0, mr() * 6, (mr() - 0.5) * 0.4); } shards(xa, xb, 0.96, ZB + 0.1, ZB + 0.8, 60, M.tileWall); litter(xa, xb, 0.96, ZB + 0.1, ZB + 0.8, 90); }
-  for (let x = 50; x < 248; x += 7 + mr() * 6) { if (x > 150 && x < 207) continue; const wy = x < 100 ? 0.5 : x < 150 ? 0.45 : 0.42; heap(x, x + 1.2, 0.0, -2.3, 1.8, 3, ['plastic_monobloc_chair_01', 'trashbag', 'cardboard_box_01', 'rubber_boots', 'old_tyre', 'plastic_crate_03'], wy + 0.02); }
-  for (let x = 6; x < 45; x += 2.8 + mr() * 2.2) { rubble(x, 1.1, -3.0 + mr() * 3.6, 0.6 + mr() * 0.5, 12, 0.07); }
+  for (const [xa, xb] of [[48, 100], [130, 150], [208, 248]]) { for (let x = xa + 2; x < xb; x += 5.5 + mr() * 3.5) { rubble(x, 0.96, ZB + 0.25 + mr() * 0.5, 0.4 + mr() * 0.5, 10, 0.08); if (mr() < 0.35) propR(mr() < 0.5 ? 'trashbag' : 'cement_bag', x + 0.4, 0.96, ZB + 0.35 + mr() * 0.4, 0.85 + mr() * 0.2, 0.08, mr() * 6, (mr() - 0.5) * 0.15); } shards(xa, xb, 0.96, ZB + 0.1, ZB + 0.8, 16, M.tileWall); litter(xa, xb, 0.96, ZB + 0.1, ZB + 0.8, 22); }
+  for (let x = 50; x < 248; x += 16 + mr() * 8) { if (x > 150 && x < 207) continue; const wy = x < 100 ? 0.5 : x < 150 ? 0.45 : 0.42; heap(x, x + 1.4, 0.0, -2.3, 1.8, 1, ['trashbag', 'cardboard_box_01', 'old_tyre', 'plastic_crate_03'], wy + 0.02); }
+  for (let x = 8; x < 45; x += 6 + mr() * 3) { rubble(x, 1.1, -3.0 + mr() * 3.6, 0.5 + mr() * 0.4, 8, 0.06); }
   // ---- wrecked train car section: derailed hull half-sunk against the back wall of tunnel 1
   { const pv = new THREE.Group(); const grp = new THREE.Group(); const x0 = 79.5, x1 = 94; const bx = (a, b, y0, y1, z0, z1, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, z1 - z0), mat); m.position.set((a + b) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true; grp.add(m); return m; };
     const zb = -3.5, zf = -1.55, y0 = 0.0, cy = 2.75;
@@ -339,7 +355,7 @@ export function buildLevel(scene, quality) {
   const wet = (m, r = 0.55) => { m.roughness = r; return m; };
   M = {
     concrete: pbr('concrete_wall_006'), dirtyConc: pbr('mc_concrete'), layers: pbr('concrete_layers', { color: 0x9a968e }), rough: pbr('rough_concrete', { color: 0x8a867c }),
-    platform: wet(pbr('mc_floor_wet', { key: 'p' }), 0.6), gravel: wet(pbr('gravel_floor_02', { color: 0x6a6258, key: 'g' }), 0.7), rail: pbr('rusty_metal_02', { color: 0x8a7060 }), railTop: pbr('rusty_metal_02', { color: 0xb8b0a8, rough: 0.35, key: 'rt' }),
+    platform: pbr('worn_tile_floor', { color: 0xc2b8a4, rough: 0.78, metal: 0, normalScale: 1.25, key: 'p' }), gravel: pbr('gravel_floor_02', { color: 0x7a7368, rough: 0.92, metal: 0, normalScale: 1.15, key: 'g' }), rail: pbr('rusty_metal_02', { color: 0x7a5c48, rough: 0.7, key: 'rl' }), railTop: pbr('rusty_metal_02', { color: 0xa89880, rough: 0.45, key: 'rt' }),
     rust: pbr('mc_rust', { metal: 0.4 }), steel: pbr('rusty_painted_metal', { color: 0x6f6a64, key: 's' }), green: pbr('green_metal_rust'), brick: pbr('dark_brick_wall'), rubber: pbr('rubber_tiles'),
     tileWall: wet(pbr('mc_tile_wet', { color: 0x9c978a, key: 'tw' }), 0.5), band: pbr('green_metal_rust', { color: 0x4a7a5a, rough: 0.4, key: 'band' }),
     edge: pbr('rough_concrete', { color: 0xd1a628, key: 'edge' }), tie: pbr('rough_concrete', { color: 0x3a2c22, key: 'tie' }), conduit: pbr('rusty_painted_metal', { color: 0x777, key: 'cd' }),
@@ -350,6 +366,7 @@ export function buildLevel(scene, quality) {
   M.water = new THREE.MeshStandardMaterial({ color: 0x0f1a1b, roughness: 0.03, metalness: 0.2, normalMap: CT.rippleNormal(), normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0.86, envMapIntensity: 0.9 });
   M.water.normalMap.repeat.set(0.25, 0.25);
   M.deep = M.water.clone(); M.deep.color.set(0x070d0d); M.deep.opacity = 0.93; M.deep.normalMap = M.water.normalMap;
+  { const t = CT.tactileMaps(); M.edge = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.nor, roughnessMap: t.rough, roughness: 0.7, metalness: 0, color: 0xffffff }); M.edge.normalScale.set(1.6, 1.6); }
 
   // ===== Service room (start) x -7..3.5, floor 1.1 =====
   const ry = 1.1;

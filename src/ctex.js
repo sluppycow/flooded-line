@@ -199,6 +199,78 @@ export function stain(n = 0) {
   return cache[k] = tex(c);
 }
 
+
+// yellow tactile warning strip (diff + normal). Raised truncated-dome bumps in a regular grid, like a subway platform edge.
+export function tactileMaps() {
+  if (cache.tac) return cache.tac;
+  const N = 256, [cd, gd] = canvas(N, N), [cn, gn] = canvas(N, N), [cr, gr] = canvas(N, N);
+  gd.fillStyle = '#c9a22a'; gd.fillRect(0, 0, N, N);
+  // slight dirt and scuff
+  for (let i = 0; i < 80; i++) { const x = Math.random() * N, y = Math.random() * N, r = 4 + Math.random() * 18; const g = gd.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${40 + Math.random() * 30},${30},${10},${0.12 + Math.random() * 0.18})`); g.addColorStop(1, 'rgba(40,30,10,0)'); gd.fillStyle = g; gd.fillRect(x - r, y - r, r * 2, r * 2); }
+  gn.fillStyle = '#8080ff'; gn.fillRect(0, 0, N, N);
+  gr.fillStyle = '#c8c8c8'; gr.fillRect(0, 0, N, N);
+  const cols = 6, rows = 6, cell = N / cols, rad = cell * 0.28;
+  for (let iy = 0; iy < rows; iy++) for (let ix = 0; ix < cols; ix++) {
+    const cx = (ix + 0.5) * cell, cy = (iy + 0.5) * cell;
+    gd.fillStyle = '#b89220'; gd.beginPath(); gd.arc(cx, cy, rad * 1.05, 0, 7); gd.fill();
+    gd.fillStyle = '#e3c14a'; gd.beginPath(); gd.arc(cx - rad * 0.15, cy - rad * 0.15, rad * 0.72, 0, 7); gd.fill();
+    // normal: dome (R = +x, G = +y in tangent space; canvas Y is down so invert G)
+    for (let y = -rad - 1; y <= rad + 1; y++) for (let x = -rad - 1; x <= rad + 1; x++) {
+      const d = Math.hypot(x, y) / rad; if (d > 1) continue;
+      const h = Math.cos(d * Math.PI * 0.5);
+      const nx = x / rad, ny = -y / rad; const inv = 1 / Math.max(0.25, Math.hypot(nx * (1 - d), ny * (1 - d), h) || 1);
+      const r = 128 + nx * (1 - d) * 110, gch = 128 + ny * (1 - d) * 110, b = 128 + h * 80;
+      gn.fillStyle = `rgb(${r|0},${gch|0},${Math.min(255, b)|0})`; gn.fillRect(cx + x, cy + y, 1, 1);
+    }
+    gr.fillStyle = '#9a9a9a'; gr.beginPath(); gr.arc(cx, cy, rad, 0, 7); gr.fill();
+  }
+  const map = tex(cd, true, true), nor = tex(cn, false, true), rough = tex(cr, false, true);
+  return cache.tac = { map, nor, rough };
+}
+// dark glossy oil / grease stain
+export function oilStain(n = 0) {
+  const k = 'oil' + n; if (cache[k]) return cache[k]; seed = 1400 + n * 19; const [c, g] = canvas(256, 256);
+  for (let i = 0; i < 16; i++) { const a = rnd() * 6.28, d = rnd() * 50; const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * 0.7, r = 22 + rnd() * 55;
+    const gr = g.createRadialGradient(x, y, r * 0.15, x, y, r); const col = rnd() < 0.4 ? '18,16,10' : '28,22,12';
+    gr.addColorStop(0, `rgba(${col},${0.72 + rnd() * 0.2})`); gr.addColorStop(0.55, `rgba(${col},${0.35})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+  const t = tex(c); t.userData.oil = true; return cache[k] = t;
+}
+// muddy boot-print trail (a few overlapping soles fading out)
+export function footprints(n = 0) {
+  const k = 'fp' + n; if (cache[k]) return cache[k]; seed = 1600 + n * 23; const W = 512, H = 256; const [c, g] = canvas(W, H);
+  const sole = (x, y, ang, sc, a) => {
+    g.save(); g.translate(x, y); g.rotate(ang); g.scale(sc, sc);
+    g.fillStyle = `rgba(${48 + rnd() * 18},${32 + rnd() * 10},${14},${a})`;
+    // sole body + heel
+    g.beginPath(); g.ellipse(0, -10, 9, 16, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(0, 16, 8, 10, 0, 0, 7); g.fill();
+    // treads
+    g.fillStyle = `rgba(20,14,8,${a * 0.55})`;
+    for (let i = 0; i < 4; i++) g.fillRect(-7, -20 + i * 7, 14, 2.2);
+    g.restore();
+  };
+  let x = 40 + rnd() * 30, y = 90 + rnd() * 70, ang = (rnd() - 0.5) * 0.25;
+  for (let i = 0; i < 7; i++) { const side = i % 2 ? 1 : -1; sole(x, y + side * 14, ang + side * 0.05, 1.05 - i * 0.04, 0.42 * (1 - i / 8)); x += 52 + rnd() * 10; y += (rnd() - 0.5) * 10; ang += (rnd() - 0.5) * 0.12; }
+  return cache[k] = tex(c);
+}
+// elongated wet trail (water dragged toward a drain)
+export function waterTrail(n = 0) {
+  const k = 'wtr' + n; if (cache[k]) return cache[k]; seed = 1800 + n * 11; const W = 512, H = 160; const [c, g] = canvas(W, H);
+  const y0 = 80, ang = (rnd() - 0.5) * 0.08;
+  for (let i = 0; i < 70; i++) { const t = i / 70; const x = 20 + t * 470, y = y0 + Math.sin(t * 8 + n) * 7 + t * ang * 80; const r = (1 - t * 0.65) * (14 + rnd() * 10);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(40,48,46,${0.42 * (1 - t * 0.5)})`); gr.addColorStop(1, 'rgba(40,48,46,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  const t = tex(c); t.userData.wet = true; return cache[k] = t;
+}
+// dark grime skirt that builds up along a wall base (wide, short)
+export function grimeSkirt(n = 0) {
+  const k = 'grime' + n; if (cache[k]) return cache[k]; seed = 2000 + n * 7; const W = 512, H = 128; const [c, g] = canvas(W, H);
+  for (let i = 0; i < 50; i++) { const x = rnd() * W, y = H * (0.15 + rnd() * 0.7), r = 20 + rnd() * 60;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); const col = rnd() < 0.35 ? '50,38,18' : '18,18,14';
+    gr.addColorStop(0, `rgba(${col},${0.28 + rnd() * 0.25})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  // darker along the bottom edge
+  const lg = g.createLinearGradient(0, H, 0, 0); lg.addColorStop(0, 'rgba(12,12,10,0.55)'); lg.addColorStop(0.45, 'rgba(12,12,10,0.18)'); lg.addColorStop(1, 'rgba(12,12,10,0)'); g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  return cache[k] = tex(c);
+}
 // dried blood: drag smears, spatter and a smeared handprint (dark red-brown, matte, not gory)
 export function blood(n = 0) {
   const k = 'blood' + n; if (cache[k]) return cache[k]; seed = 1200 + n * 29; const W = 512, H = 256; const [c, g] = canvas(W, H);
