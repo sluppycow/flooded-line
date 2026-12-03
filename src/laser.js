@@ -31,7 +31,7 @@ export class Laser {
     if (!cam || !gun || settings.laser === false || P.dead || P.ladder || P.holster || P.cine || P.heal || P.swapT > 0.05) { this.hide(); return; }
     const W = gun.W, m = gun.model; const mz = P.muzzle; const dx = P.aimDir.x, dy = P.aimDir.y;
     // fade out while the gun is lowered / swapped, in while it is up
-    const want = P.reload && !W.shell ? 0.45 : 1; this.k += (want - this.k) * Math.min(1, dt * 10); this.t += dt;
+    const want = (P.runK || 0) > 0.05 ? 0 : P.reload && !W.shell ? 0.45 : 1; this.k += (want - this.k) * Math.min(1, dt * 10); this.t += dt;
     // --- first thing the aim ray touches ---
     const range = Math.min(W.range, 80); let tHit = range, kind = 0;
     const lh = rayLevel(mz.x, mz.y, dx, dy, range); if (lh) { tHit = lh.t; kind = 1; }

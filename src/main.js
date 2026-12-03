@@ -7,16 +7,15 @@ import { initInput, In, consume, clearPressed, applyTouchStyle } from './input.j
 import { initAudio, updateAudio, AU, audioState } from './audio.js';
 import { initFX, updateFX, fx } from './fx.js';
 import { Player } from './player.js';
-import { settings, loadout } from './save.js';
+import { settings, loadout, loadProgress } from './save.js';
 import { Game } from './game.js';
-import { loadSurvivors } from './survbody.js';
 
 const $ = (id) => document.getElementById(id);
 window.THREE = THREE; window.DEBUG_ERR = location.search.includes('test'); { const pq = new URLSearchParams(location.search).get('palm'); if (pq) window.PALM = pq.split(',').map(Number); }
 window.addEventListener('error', (e) => { const el = $('err'); el.classList.remove('hidden'); el.textContent += (e.message || e) + (window.DEBUG_ERR && e.error ? ' @ ' + e.error.stack : '') + '\n'; });
 window.addEventListener('unhandledrejection', (e) => { const el = $('err'); el.classList.remove('hidden'); el.textContent += 'Promise: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason) + '\n'; });
 async function boot() {
-  const canvas = $('c'); initInput(canvas); applyTouchStyle();
+  const canvas = $('c'); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { const t = +sessionStorage.getItem('hp.ctx') || 0; if (Date.now() - t > 15000) { sessionStorage.setItem('hp.ctx', Date.now()); location.reload(); } } catch (err) {} }); initInput(canvas); applyTouchStyle();
   initRender(canvas); A.maxAniso = Math.min(settings.quality === 'low' ? 2 : 8, R.renderer.capabilities.getMaxAnisotropy());
   await loadAll(settings.quality, (k) => { GBUI.setProgress(k * 0.9, 'Loading assets...'); });
   GBUI.setProgress(0.93, 'Building tunnels...'); await new Promise((r) => setTimeout(r, 30));
@@ -24,9 +23,8 @@ async function boot() {
   const game = new Game(); window.__game = game; window.__loadout = loadout; window.__L = L; window.__R = R; await game.init();
   window.gameReady = true;
   const q = new URLSearchParams(location.search);
-  // v7 survivors: lazy-load the civilian models after boot (LOW quality / phones get the downscaled copies)
-  setTimeout(() => loadSurvivors(settings.quality === 'low' || In.phone), q.get('test') ? 0 : 400);
   if (q.get('test')) { game.testStart(q); $('boot').classList.add('hidden'); }
+  else if (window.__resume && loadProgress()) { /* v8: the browser reloaded the page mid-game (iOS memory pressure): drop straight back in, no loading screen */ game.continueGame(); const rc = $('resumeChip'); if (rc) rc.remove(); addEventListener('pointerdown', () => initAudio(), { once: true }); addEventListener('keydown', () => initAudio(), { once: true }); }
   else { GBUI.ready({ hint: In.phone ? 'Landscape · headphones recommended' : 'Headphones recommended' })
     .then(() => { initAudio(); return GBUI.hide(); }).then(() => game.toMenu()); }
   // 'tap to enable sound' chip: shown only while the audio context is not running (iOS interruption / silent unlock failure)

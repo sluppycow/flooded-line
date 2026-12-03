@@ -16,14 +16,16 @@ function footLifts(gltf) {
     for (let i = 0; i <= 12; i++) { mixer.setTime(c.duration * i / 12); lo = Math.min(lo, minY()); } a.stop(); mixer.uncacheAction(c); out[c.name] = THREE.MathUtils.clamp(rest - lo, 0, 0.04); }
   return out;
 }
-export function loadSurvivors(low) {
-  const gl = new GLTFLoader(); const names = [...new Set(Object.values(SURV_MODELS))];
-  // one at a time, so a phone never decodes three skinned meshes + 30 textures at once
-  return names.reduce((p, n) => p.then(() => new Promise((ok) => {
-    const tryLoad = (k) => gl.load(`assets/models/surv/survivor_${n}${low ? '_lo' : ''}.glb${k ? '?r=' + k : ''}`, (g) => {
-      g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) { o.material.envMapIntensity = 0.6; } } });
-      SV[n] = { gltf: g, lift: footLifts(g) }; for (const w of waiters) w(); ok(); }, undefined, () => { if (k < 2) tryLoad(k + 1); else { console.warn('survivor model failed', n); ok(); } });
-    tryLoad(0); })), Promise.resolve());
+const loading = {}; const LOW = () => { try { return JSON.parse(localStorage.getItem('fl.settings.v1') || '{}').quality === 'low' || /iPhone|iPad|Android/.test(navigator.userAgent); } catch (e) { return true; } };
+// v8: a survivor model is only fetched/decoded when the player is within ~60 m of that survivor, one at a time (keeps phone memory low)
+let busy = false;
+export function ensureSurvivor(kind) {
+  if (SV[kind] || loading[kind] || busy) return; loading[kind] = busy = true; const gl = new GLTFLoader(); const low = LOW();
+  const done = () => { busy = false; };
+  const tryLoad = (k) => gl.load(`assets/models/surv/survivor_${kind}${low ? '_lo' : ''}.glb${k ? '?r=' + k : ''}`, (g) => {
+    g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.6; } });
+    SV[kind] = { gltf: g, lift: footLifts(g) }; done(); for (const w of waiters) w(); }, undefined, () => { if (k < 2) tryLoad(k + 1); else { loading[kind] = false; done(); } });
+  tryLoad(0);
 }
 export function onSurvivorModels(cb) { waiters.push(cb); }
 export class SurvBody {

@@ -5,7 +5,7 @@ import { cloneModel } from './assets.js';
 import { waterAt, L, groundAt } from './level.js';
 import { SFX } from './audio.js';
 import { fx } from './fx.js';
-import { SV, SURV_MODELS, SurvBody, onSurvivorModels } from './survbody.js';
+import { SV, SURV_MODELS, SurvBody, onSurvivorModels, ensureSurvivor } from './survbody.js';
 const FALLBACK = { Cower_Loop: 'Crouch_Idle_Loop', Idle_Scared_Loop: 'Idle_Loop', Limp_Loop: 'Walk_Loop' };
 export class Survivor {
   constructor(scene, spec, idx) {
@@ -23,6 +23,7 @@ export class Survivor {
   place() { const r = this.h.root; this.yaw += ((this.facing > 0 ? Math.PI / 2 : -Math.PI / 2) - this.yaw) * 0.2; if (this.climb) this.yaw = Math.PI; r.position.set(this.x, this.y, -0.35 - this.order * 0.15); r.rotation.y = this.yaw; r.updateMatrixWorld(true); }
   update(dt, g) {
     this.inv = Math.max(0, this.inv - dt); const h = this.h; const P = g.player;
+    if (!h.isGB && Math.abs(this.x - P.x) < 60) ensureSurvivor(this.spec.model || SURV_MODELS[this.id]);
     if (Math.abs(this.x - P.x) > 35 && !this.following) { h.root.visible = false; return; } h.root.visible = true;
     if (this.dead) { h.update(dt); this.place(); return; }
     if (this.hitT) { this.hitT = Math.max(0, this.hitT - dt); }

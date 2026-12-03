@@ -87,3 +87,11 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Survivors (Game Boy CC0 MakeHuman): src/survbody.js lazy-loads woman/commuter/worker after boot (LOW/phone: 1024/512 webp + quantized, ~2 MB each), swaps the procedural body when loaded; per-clip foot lift; Cower_Loop near monsters, Idle_Scared_Loop when a monster is within 9 m, Limp_Loop + slower when hp < 100. Woman's shirt logo painted out (/tmp/surv/suit_fix.webp).
 - Gear (item 6): MyChief cosmetics baked onto the body skeleton (body.js gearGeo): plate carrier (decimated 37k→15k, re-tinted), cargo pants (tucked into boots), tactical boots (UBC feet hidden), optional GP-5 hood mask, short gloves option; navy / ranger long-sleeve combat shirt under the carrier. mc_mask kept as default. Patrol cap dropped (clipped through the mask hood).
 - Bug: `new Human` 'scene' crash → model-load retry in assets.js.
+
+## v8 (HELL PIPE playtest fixes)
+- Run pose: running (speed>2.7, grounded, not aiming/firing/reloading) blends the arms into low-ready (pistols) / patrol carry (long guns) with run-cycle bob and sway, laser fades out, snaps back to aim on fire/aim. Fixed a cooldown-gate bug for fast guns.
+- Loading screen: only the page-boot shows it. iOS Safari reloads the page under memory pressure, so mid-game reloads now resume silently (sessionStorage hp.live + save -> continueGame, tiny RESUMING chip, no #boot). webglcontextlost -> silent reload. Survivor models now load on proximity (<60 m), one at a time, instead of all at boot (less memory).
+- Water: recessed track troughs (ramps + retaining wall under the bench, water 0.2 m under the track edge), pits at -0.5, water confined to the track bed, station visual waters removed. Wcrawlers spawn at trough depth.
+- Floating debris: removed all props/litter/flotsam over water; only the walkable pallet/door hops stay, 1.5x longer, yellow tape + highlight edge kept.
+- Tests: tools/v7check.cjs desktop+mobile 0 errors; tools/resume8.cjs desktop+mobile (boot never visible, state play).
+- Shots: v8-run-{magnum,carbine}-{a,b}, v8-water2-{t1,t3,pit1,pit2,ps}, v8m-water-t1.

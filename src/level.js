@@ -96,6 +96,16 @@ function trackBed(x0, x1, o = {}) {
   { const rustM = new THREE.MeshStandardMaterial({ map: CT.rustBleed(0), transparent: true, depthWrite: false, roughness: 0.9, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2 });
     for (const rz of [zc - 0.72, zc + 0.72, zc - 1.57]) { const rm = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 0.22), rustM); rm.rotation.x = -Math.PI / 2; rm.position.set((x0 + x1) / 2, 0.012, rz); rm.renderOrder = 2; G.add(rm); } }
 }
+// v8 recessed flood troughs: the track bed dips down on gravel ramps into a concrete trough; the water sits BELOW the bed edge (never above it)
+const TROUGHS = []; const TD = 0.65, TRL = 2.0, TWY = -0.2;
+function trough(a, b) {
+  const th = Math.atan2(TD, TRL), Lr = Math.hypot(TRL, TD), n = [Math.sin(th), Math.cos(th)];
+  const ramp = (xa, dir) => { const mx = xa + dir * TRL / 2, my = -TD / 2; const cx = mx - 0.3 * n[0] * dir, cy = my - 0.3 * n[1]; box(cx - Lr / 2, cx + Lr / 2, cy - 0.3, cy + 0.3, ZB, ZF, M.gravel, 1.6, { rotZ: -th * dir }); };
+  ramp(a, 1); ramp(b, -1); box(a + TRL - 0.05, b - TRL + 0.05, -TD - 0.6, -TD, ZB, ZF, M.gravel, 1.6);
+  box(a, b, -TD - 0.6, 0, ZB, ZB + 0.8, M.dirtyConc, 2); /* retaining wall under the bench along the back */
+  surf(a, a + TRL, 0, -TD, 'gravel', { solidBelow: true }); surf(a + TRL, b - TRL, -TD, -TD, 'gravel', { solidBelow: true }); surf(b - TRL, b, -TD, 0, 'gravel', { solidBelow: true });
+  TROUGHS.push({ a, b }); return water(a, b, TWY);
+}
 function tunnelShell(x0, x1, ceilY, o = {}) {
   const wm = o.wall || M.concrete;
   box(x0, x1, -0.6, ceilY + 0.6, ZB - 0.4, ZB, wm, 3);           // back wall
@@ -156,6 +166,14 @@ function station(x0, x1, name) {
 // ---------- floating boxes / debris: the parkour route over the flood (safe from the water crawlers) ----------
 // every platform is a one-way surface that rides ~0.2 m above the water, bobs gently, and is never walked by monsters.
 let floatMats = null;
+// v8: nothing may hang in the air above a recessed trough: drop every floor-level prop / decal / litter instance there (the hop platforms are kept)
+function clearTroughs() {
+  const keep = new Set(); for (const b of L.bobs) keep.add(b.obj);
+  const inT = (x) => TROUGHS.some((t) => x > t.a - 0.2 && x < t.b + 0.2) || L.waters.some((w) => !w.visualOnly && !w.surge && x > w.x0 - 0.2 && x < w.x1 + 0.2);
+  const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), z0 = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const o of G.children) { if (keep.has(o) || o.isInstancedMesh) continue; if (o.position.x === 0 && o.position.y === 0 && o.position.z === 0) continue; if (inT(o.position.x) && o.position.y > -3 && o.position.y < 0.9 && o.position.z > ZB + 0.8) o.visible = false; }
+  for (const o of G.children) { if (!o.isInstancedMesh) continue; let ch = false; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.decompose(v, q, sc); if (inT(v.x) && v.y > -3 && v.y < 0.9 && v.z > ZB + 0.8) { m4.makeScale(0, 0, 0); m4.setPosition(v); o.setMatrixAt(i, m4); ch = true; } } if (ch) o.instanceMatrix.needsUpdate = true; }
+}
 function floaters() {
   const wood = floatMats || (floatMats = { wood: new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.9 }), dark: new THREE.MeshStandardMaterial({ color: 0x3f372c, roughness: 0.95 }), foam: new THREE.MeshStandardMaterial({ color: 0x9b9a92, roughness: 0.95 }), door: new THREE.MeshStandardMaterial({ color: 0x70685a, roughness: 0.8 }) });
   L.bobs = L.bobs || [];
@@ -166,15 +184,15 @@ function floaters() {
     const tape = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.55, 0.7), 0.035, 0.006), floatMats.tape); tape.position.set((mr() - 0.5) * 0.2, -0.03, fz); obj.add(tape);
     L.bobs.push({ s, obj, base: top, wy, ph, hm, cx: (x0 + x1) / 2 }); };
   const mk = (kind, x, wy) => { const top = wy + 0.17 + mr() * 0.15; const grp = new THREE.Group(); let w = 1.4; const z = (mr() - 0.5) * 0.7; const bx = (a, b, y0, y1, z0, z1, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, z1 - z0), mat); m.position.set((a + b) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
-    if (kind === 'pallet') { w = 1.25 + mr() * 0.2; const d = 0.5; for (const zz of [-d, 0, d]) bx(-w / 2, w / 2, -0.12, -0.02, zz - 0.07, zz + 0.07, floatMats.dark); for (let i = 0; i < 7; i++) bx(-w / 2 + i * (w / 6.5) - 0.0, -w / 2 + i * (w / 6.5) + 0.13, -0.02, 0.0, -d - 0.1, d + 0.1, floatMats.wet); grp.position.set(x, top, 0); }
-    else if (kind === 'door') { w = 1.0 + mr() * 0.5; bx(-w / 2, w / 2, -0.05, 0, -0.45, 0.45, floatMats.door); bx(-w / 2, w / 2, -0.1, -0.05, -0.4, 0.4, floatMats.dark); grp.position.set(x, top, z); }
+    if (kind === 'pallet') { w = (1.25 + mr() * 0.2) * 1.5; const d = 0.5; for (const zz of [-d, 0, d]) bx(-w / 2, w / 2, -0.12, -0.02, zz - 0.07, zz + 0.07, floatMats.dark); for (let i = 0; i < 7; i++) bx(-w / 2 + i * (w / 6.5) - 0.0, -w / 2 + i * (w / 6.5) + 0.13, -0.02, 0.0, -d - 0.1, d + 0.1, floatMats.wet); grp.position.set(x, top, 0); }
+    else if (kind === 'door') { w = (1.0 + mr() * 0.5) * 1.5; bx(-w / 2, w / 2, -0.05, 0, -0.45, 0.45, floatMats.door); bx(-w / 2, w / 2, -0.1, -0.05, -0.4, 0.4, floatMats.dark); grp.position.set(x, top, z); }
     else if (kind === 'foam') { w = 1.1 + mr() * 0.3; bx(-w / 2, w / 2, -0.28, 0, -0.4, 0.4, floatMats.foam); grp.position.set(x, top, z); }
     else { const nm = kind; const o = prop(nm, 0, 0, 0, nm === 'plastic_crate_03' ? 1.25 : nm === 'cardboard_box_01' ? 1.5 : 1.15, mr() * 0.5 - 0.25); o.removeFromParent(); const bb = new THREE.Box3().setFromObject(o); o.position.y = -bb.max.y; o.position.x = -(bb.max.x + bb.min.x) / 2; o.position.z = -(bb.max.z + bb.min.z) / 2; w = Math.max(0.9, bb.max.x - bb.min.x); grp.add(o); grp.position.set(x, top, z); }
     grp.rotation.y = (mr() - 0.5) * 0.12; G.add(grp); add(grp, x - w / 2 + 0.02, x + w / 2 - 0.02, wy, top, mr() * 6.28, w); return w; };
   // NOT hoppable: small half-sunk, tilted junk (foam, cardboard, plastic) that clearly sits in the water, pushed back off the lane
   const junk = (x, wy) => { const nm = ['cardboard_box_01', 'plastic_crate_03'][Math.floor(mr() * 2)]; const o = prop(nm, x, wy - 0.12, -0.75 - mr() * 0.5, nm === 'plastic_crate_03' ? 0.8 : 0.9, mr() * 3); o.rotation.z = 0.45 + mr() * 0.4; o.rotation.x = (mr() - 0.5) * 0.6; };
-  const kinds = ['pallet', 'pallet', 'wooden_crate_01', 'pallet'];
-  for (const [xa, xb] of [[67, 91.5], [131, 147.5], [167, 197.5], [225, 243.5], [253, 285]]) { const wy = waterAt(xa + 1) || 0.5; let x = xa + 1.2; while (x < xb - 1) { const w = mk(kinds[Math.floor(mr() * kinds.length)], x, wy); const gap = 0.5 + mr() * 0.6; if (gap > 0.8) junk(x + w / 2 + gap / 2, wy); x += w + gap; } }
+  const kinds = ['pallet', 'pallet', 'door', 'pallet'];
+  for (const [xa, xb] of [[74.6, 89.4], [131.2, 146.8], [168.6, 183.4], [187.2, 196.8], [225.2, 242.8]]) { const wy = waterAt(xa + 1); let x = xa + 0.1; while (true) { const kind = kinds[Math.floor(mr() * kinds.length)]; const est = 2.25; if (x + est > xb) break; const w = mk(kind, x + est / 2, wy); x += est / 2 + w / 2 + 0.55 + mr() * 0.45; } }
 }
 // ---------- v7 service doors along the route: some open normally, some are jammed (crowbar pry) or stuck (shoulder barge) ----------
 // each door: steel frame + lintel, back bulkhead to the rear wall, a hinged slab, and a collision wall while shut.
@@ -204,7 +222,7 @@ function scatterInst(geo, mat, items, o = {}) { // items: [x,y,z,rx,ry,rz,s]
   const im = new THREE.InstancedMesh(geo, mat, items.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
   items.forEach((it, i) => { e.set(it[3], it[4], it[5]); q.setFromEuler(e); const s = it[6] ?? 1; sc.set(s * (it[7] ?? 1), s, s * (it[8] ?? 1)); m4.compose(v.set(it[0], it[1], it[2]), q, sc); im.setMatrixAt(i, m4); });
   im.receiveShadow = true; im.castShadow = !!o.cast; G.add(im); return im; }
-function propR(name, x, y, z, s, rx, ry, rz) { const o = prop(name, x, y, z, s, ry); o.rotation.set(rx, ry, rz); if (o.userData.missing) return o; o.traverse((c) => { if (c.isMesh) c.castShadow = s > 0.5; }); return o; }
+function propR(name, x, y, z, s, rx, ry, rz) { if (z > ZB + 0.8 && y < 1.0 && L.waters.some((w) => !w.visualOnly && !w.surge && x > w.x0 - 0.5 && x < w.x1 + 0.5)) return new THREE.Object3D(); /* v8: nothing floats over or sits in the flooded track bed */ const o = prop(name, x, y, z, s, ry); o.rotation.set(rx, ry, rz); if (o.userData.missing) return o; o.traverse((c) => { if (c.isMesh) c.castShadow = s > 0.5; }); return o; }
 function mess() {
   ms = 12345; const ry = 1.1;
   const litM = new THREE.MeshStandardMaterial({ map: CT.litterAtlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 });
@@ -421,7 +439,6 @@ export function buildLevel(scene, quality) {
   // ===== Harlow St station x 3.5..46 =====
   station(3.5, 46, 'HARLOW ST');
   surf(3.5, 46, ry, ry, 'tile', { solidBelow: true }); ceil(3.5, 46, 4.4);
-  water(3.5, 47, 0.45, { visualOnly: true, z0: 1.42, z1: ZF + 1 });
   for (const [x, f, d] of [[7, 0, 0], [12, 0, 0], [17, 0.6, 0], [22, 0, 1], [27, 0, 0], [32, 0.25, 0], [37, 0, 0], [42, 0.85, 0]]) fluo(x, 4.2, -1.2, { flicker: f, dead: d });
   // benches (wood slats on steel) + bins + signs + graffiti + posters
   for (const bx of [10.5, 24, 38]) { for (let s = 0; s < 3; s++) box(bx - 1, bx + 1, ry + 0.42 + s * 0.005, ry + 0.46, ZB + 0.35 + s * 0.13, ZB + 0.45 + s * 0.13, M.tie, 0.6); box(bx - 1, bx + 1, ry + 0.5, ry + 0.9, ZB + 0.25, ZB + 0.3, M.tie, 0.6); for (const lx of [bx - 0.85, bx + 0.85]) box(lx - 0.03, lx + 0.03, ry, ry + 0.9, ZB + 0.2, ZB + 0.8, M.steel, 0.5); }
@@ -442,9 +459,9 @@ export function buildLevel(scene, quality) {
   box(74, 77.5, 0.13, 0.25, -0.76, -0.69, M.rail, 1, { rotZ: -0.35 }); box(86.6, 90, 0.13, 0.25, 0.69, 0.76, M.rail, 1, { rotZ: 0.3 });
   surf(49.6, 74, 0, 0, 'gravel', { solidBelow: true }); surf(74, 90, -2.0, -2.0, 'gravel'); surf(90, 101, 0, 0, 'gravel', { solidBelow: true });
   wall(74, -2.4, 2.25, { deep: true, mat: 'concrete' }); wall(90, -2.4, 2.25, { deep: true, mat: 'concrete' });
-  L.deeps.push({ x0: 74, x1: 90 });
+  L.deeps.push({ x0: 74, x1: 90, y: -0.5 });
   ceil(46, 101, T1c - 0.3);
-  water(66, 92, 0.5); /* v3: deep water only in a few short crawler zones */
+  water(74, 90, -0.5); /* v8: the flood sits inside the cut, 0.5 m under the track edge */
   foreground(46, 101, { step: 8.5, off: 4, top: T1c });
   // catwalk at 3.2 (grating + rails + hangers), ladders at 71.5 and 92.4
   const cw = 3.2; box(70.6, 93.4, cw - 0.06, cw, -0.55, 0.55, M.grate, 1.2); for (const rz of [-0.55, 0.55]) { box(70.6, 93.4, cw + 1.0, cw + 1.05, rz - 0.025, rz + 0.025, M.steel, 1); box(70.6, 93.4, cw + 0.5, cw + 0.53, rz - 0.015, rz + 0.015, M.steel, 1); }
@@ -465,8 +482,7 @@ export function buildLevel(scene, quality) {
   { const l = light(101.5, 2.6, ZB + 0.6, 0x3a6bff, 6, 7, { kind: 'cp' }); halo(l, 1.4, '70,120,255'); const s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0x4a7bff })); s.position.set(101.5, 2.45, ZB + 0.3); G.add(s); }
 
   // ===== Tunnel 2 x 101..151 with derailed train car 108.5..126.5 =====
-  tunnelShell(101, 151, 4.9); trackBed(101, 151); surf(101, 105.5, 0, 0, 'gravel', { solidBelow: true }); surf(129, 151, 0, 0, 'gravel', { solidBelow: true }); ceil(101, 151, 4.6);
-  water(130, 148, 0.45);
+  tunnelShell(101, 151, 4.9); trackBed(101, 130); trackBed(148, 151); surf(101, 105.5, 0, 0, 'gravel', { solidBelow: true }); surf(129, 130, 0, 0, 'gravel', { solidBelow: true }); surf(148, 151, 0, 0, 'gravel', { solidBelow: true }); trough(130, 148); ceil(101, 151, 4.6);
   foreground(101, 151, { step: 9, off: 5, top: 4.9, skip: (x) => x > 107 && x < 128 });
   buildTrainCar(108.5, 126.5);
   surf(105.5, 108.5, 0, 1.05, 'metal', { solidBelow: true }); surf(108.5, 126.5, 1.05, 1.05, 'rubber', { solidBelow: true }); surf(126.5, 129, 1.05, 0, 'metal', { solidBelow: true }); ceil(108.5, 126.5, 3.25);
@@ -478,11 +494,11 @@ export function buildLevel(scene, quality) {
   box(151, 207, -0.6, Pc + 0.6, ZB - 0.4, ZB, M.brick, 2.2); box(151, 207, Pc, Pc + 0.5, ZB, ZF + 1.5, M.brick, 2.2);
   for (let x = 153; x < 207; x += 4) box(x - 0.25, x + 0.25, 0, Pc, ZB, ZB + 0.3, M.brick, 2);
   for (let x = 152; x < 207; x += 4) { box(x - 0.12, x + 0.12, Pc - 0.6, Pc, ZB, ZF + 1.4, M.steel, 1); }
-  box(151, 168, -0.6, 0, ZB, ZF, M.dirtyConc, 2); box(184, 207, -0.6, 0, ZB, ZF, M.dirtyConc, 2); box(168, 184, -3.6, -3.0, ZB, ZF, M.dirtyConc, 2);
+  box(151, 168, -0.6, 0, ZB, ZF, M.dirtyConc, 2); box(184, 186, -0.6, 0, ZB, ZF, M.dirtyConc, 2); box(198, 207, -0.6, 0, ZB, ZF, M.dirtyConc, 2); box(168, 184, -3.6, -3.0, ZB, ZF, M.dirtyConc, 2);
   box(167.6, 168, -3.4, 0, ZB, ZF, M.dirtyConc, 2); box(184, 184.4, -3.4, 0, ZB, ZF, M.dirtyConc, 2);
-  surf(151, 168, 0, 0, 'concrete', { solidBelow: true }); surf(168, 184, -3.0, -3.0, 'concrete'); surf(184, 207, 0, 0, 'concrete', { solidBelow: true });
-  wall(168, -3.4, 2.3, { deep: true }); wall(184, -3.4, 2.3, { deep: true }); L.deeps.push({ x0: 168, x1: 184 });
-  ceil(151, 207, Pc - 0.6); water(166, 198, 0.55);
+  surf(151, 168, 0, 0, 'concrete', { solidBelow: true }); surf(168, 184, -3.0, -3.0, 'concrete'); surf(184, 186, 0, 0, 'concrete', { solidBelow: true }); surf(198, 207, 0, 0, 'concrete', { solidBelow: true }); trough(186, 198);
+  wall(168, -3.4, 2.3, { deep: true }); wall(184, -3.4, 2.3, { deep: true }); L.deeps.push({ x0: 168, x1: 184, y: -0.5 });
+  ceil(151, 207, Pc - 0.6); water(168, 184, -0.5);
   // pumps + big pipes along the back
   for (const px of [162, 172, 194]) { cyl(px, 1.0, -2.4, 0.8, 2.0, 'y', M.blue, 16, 2); cyl(px, 2.3, -2.4, 0.5, 0.6, 'y', M.steel, 14); cyl(px, 4.6, -2.4, 0.3, 4.2, 'y', M.rust, 12); }
   for (const [y, r] of [[6.9, 0.45], [5.6, 0.3]]) { const g = new THREE.CylinderGeometry(r, r, 56, 16); g.rotateZ(Math.PI / 2); g.translate(179, y, -2.6); add(g, M.rust); }
@@ -506,8 +522,8 @@ export function buildLevel(scene, quality) {
   for (const [x, f] of [[160, 0], [171, 0.7], [186, 0], [197, 0.4]]) { const l = light(x, 2.8, 0.8, 0xbfd4e0, 7, 12, { flicker: f, kind: 'bulb' }); } // work lamps: keep the sump readable
   decal(CT.textPanel(['PUMP STATION 4', '~HARLOW LINE · NYCT 1931'], { w: 512, h: 200, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234' }), 158, 5.5, ZB + 0.03, 2.2, 0.86);
   // ===== Escape tunnel x 207..250 =====
-  tunnelShell(207, 251, 4.9); trackBed(207, 249); surf(207, 248, 0, 0, 'gravel', { solidBelow: true }); ceil(207, 249, 4.6);
-  water(224, 244, 0.4); L.surge = water(205.3, 249, -1.0, { surge: true });
+  tunnelShell(207, 251, 4.9); trackBed(207, 224); trackBed(244, 249); surf(207, 224, 0, 0, 'gravel', { solidBelow: true }); surf(244, 248, 0, 0, 'gravel', { solidBelow: true }); ceil(207, 249, 4.6);
+  trough(224, 244); L.surge = water(205.3, 249, -1.0, { surge: true });
   foreground(207, 251, { step: 8, off: 3, top: 4.9 });
   for (const [x, f] of [[212, 0], [221, 0.6], [230, 0], [239, 0.4], [246, 0]]) bulb(x, 4.6, -0.8, { i: 5, dist: 8, flicker: f });
   crossPassage(226, 0.9, { water: 0.4 }); decal(CT.graffiti(7), 234, 2.2, ZB + 0.03, 2.6, 1.3);
@@ -516,7 +532,6 @@ export function buildLevel(scene, quality) {
   surf(248, 251.5, 0, ry, 'concrete', { solidBelow: true });
   // ===== Safe Haven: Ferris Ave x 251..286 =====
   station(251.5, 286, 'FERRIS AVE'); surf(251.5, 286, ry, ry, 'tile', { solidBelow: true }); ceil(251.5, 286, 4.4); wall(285.5, -1, 10);
-  water(251.5, 286, 0.4, { visualOnly: true, z0: 1.42, z1: ZF + 1 });
   box(285.5, 286.5, -0.6, 5, ZB, ZF, M.rough, 2);
   // fortification: sandbag walls, plywood, chain-link gate, floodlights
   for (let r = 0; r < 4; r++) for (let i = 0; i < 9; i++) { const z = -3.4 + i * 0.42 + (r % 2) * 0.2; if (z > -0.95 && z < 1.0 && r < 4) continue; box(261.6, 262.4, ry + r * 0.22, ry + r * 0.22 + 0.21, z, z + 0.4, M.sand, 0.5); }
@@ -529,14 +544,14 @@ export function buildLevel(scene, quality) {
   prop('medical_box', 266, ry, ZB + 0.6, 1.4, 0.3); prop('plastic_crate_03', 268, ry, ZB + 0.5, 1.4, 0); prop('plastic_crate_03', 268, ry + 0.27, ZB + 0.5, 1.4, 0.2); prop('Barrel_01', 272, ry, ZB + 0.5, 1); prop('cardboard_box_01', 274, ry, ZB + 0.5, 1.4);
   L.triggers.push({ id: 'havenArrive', x: 257, once: true }); L.triggers.push({ id: 'end', x: 265.5, once: true });
 
-  T1cG = T1c; my_G = my; mess(); L.bobs = []; floaters();
+  T1cG = T1c; my_G = my; mess(); L.bobs = []; floaters(); clearTroughs();
   serviceDoors();
   // ===== interactions / story triggers / spawns =====
   L.triggers.push({ id: 'platform', x: 6, once: true }, { id: 'survivor1Hint', x: 26, once: true }, { id: 'tunnel1', x: 50, once: true }, { id: 'deepWarn', x: 69, once: true }, { id: 'cp1', x: 101.5, once: true, cp: 1 }, { id: 'train', x: 105, once: true }, { id: 'trainInside', x: 110, once: true }, { id: 'cp2', x: 151.5, once: true, cp: 2 }, { id: 'pumpRoom', x: 154, once: true }, { id: 'cp3', x: 208, once: true, cp: 3 }, { id: 'surge', x: 213, once: true });
   L.spawns = [ // v7: far fewer monsters, and the director in game.js only lets ONE be active near the player (water = crawler only)
     { type: 'stalker', x: 58, y: 0 }, { type: 'crawler', x: 156, y: 7.5, ceil: true }, { type: 'brute', x: 176, y: -3.0, dormant: true },
     { type: 'stalker', x: 201, y: 0 }, { type: 'crawler', x: 218, y: 4.55, ceil: true },
-    ...[72, 138, 182, 234].map((x) => ({ type: 'wcrawler', x, y: 0 })),
+    ...[[82, -2.0], [138, -TD], [182, -3.0], [234, -TD]].map(([x, y]) => ({ type: 'wcrawler', x, y })),
   ];
   L.survivorSpots = [
     { id: 'maria', name: 'Maria Okafor', role: 'station agent', female: true, x: 33.5, y: ry, pose: 'sit', outfit: 0 },
@@ -552,11 +567,11 @@ export function buildLevel(scene, quality) {
 
   // ===== water meshes =====
   for (const w of L.waters) {
-    const z0 = w.z0 ?? ZB, z1 = w.z1 ?? ZF + 1.2; const g = new THREE.PlaneGeometry(w.x1 - w.x0, z1 - z0, 1, 1); g.rotateX(-Math.PI / 2);
+    const z0 = w.z0 ?? ZB, z1 = w.z1 ?? ZF; const g = new THREE.PlaneGeometry(w.x1 - w.x0, z1 - z0, 1, 1); g.rotateX(-Math.PI / 2);
     const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, (p.getX(i) + (w.x0 + w.x1) / 2), p.getZ(i) + (z0 + z1) / 2);
     const m = new THREE.Mesh(g, M.water); m.position.set((w.x0 + w.x1) / 2, w.y, (z0 + z1) / 2); m.renderOrder = 2; G.add(m); w.mesh = m; L.waterMeshes.push(m);
   }
-  for (const d of L.deeps) { const g = new THREE.PlaneGeometry(d.x1 - d.x0, ZF + 1.2 - ZB); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, M.deep); m.position.set((d.x0 + d.x1) / 2, 0.505, (ZB + ZF + 1.2) / 2); m.renderOrder = 3; G.add(m); }
+  for (const d of L.deeps) { const g = new THREE.PlaneGeometry(d.x1 - d.x0, ZF - ZB); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, M.deep); m.position.set((d.x0 + d.x1) / 2, d.y + 0.005, (ZB + ZF) / 2); m.renderOrder = 3; G.add(m); }
   // reflected halos under water surfaces (cheap mirror of light fixtures)
   for (const l of L.lights) { if (!l.halo) continue; const wy = waterAt(l.pos.x); if (wy < -100) continue; const s = l.halo.clone(); s.material = l.halo.material.clone(); s.material.opacity = 0.22; s.position.y = 2 * wy - l.pos.y; s.scale.set(l.halo.scale.x * 0.8, l.halo.scale.y * 1.6, 1); G.add(s); l.refl = s; }
 

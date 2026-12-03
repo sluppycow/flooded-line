@@ -211,6 +211,11 @@ export class Player {
     const key = base + part; if (this.anim !== key) { this.anim = key; h.play(base, { part, fade: 0.2 }); }
     if (h.cur) h.cur.timeScale = sp;
     if (armed) h.play('Pistol_Idle_Loop', { part: 'arms', layer: 'arms', fade: 0.15 }); else h.stopArms(0.15);
+    // v8: running with a gun and not aiming/shooting -> low-ready (pistol) / patrol carry (long gun) that bobs and sways with the run cycle
+    { const da = Math.abs(Math.atan2(Math.sin(this.aim - (this.pa ?? this.aim)), Math.cos(this.aim - (this.pa ?? this.aim)))) / Math.max(dt, 1e-3); this.pa = this.aim;
+      const act = In.fire || this.cool > Math.max(0.001, (this.gun?.W?.rate ?? 0.3) - 0.28) || da > 0.6 || In.aimStick.active || this.lastAimInput > 0; this.idleA = act ? 0 : (this.idleA || 0) + dt;
+      const want = armed && this.grounded && !this.crouch && !this.reload && !this.swapT && !this.heal && speed > 2.7 && this.idleA > 0.3 ? 1 : 0;
+      this.runK = (this.runK || 0) + (want - (this.runK || 0)) * Math.min(1, dt * (want ? 6 : 16)); if (In.fire || this.cool > Math.max(0.001, (this.gun?.W?.rate ?? 0.3) - 0.2)) this.runK = 0; if (this.runK < 0.002) this.runK = 0; }
     h.update(dt);
     // facing / yaw
     const tyaw = this.ladder ? Math.PI : this.facing > 0 ? Math.PI / 2 : -Math.PI / 2; this.yaw = lerpAngle(this.yaw, tyaw, Math.min(1, dt * 14));
@@ -234,6 +239,8 @@ export class Player {
     else { const butt = sh.clone(); butt.x += (window.BX ?? 0.03) * f; butt.y -= 0.05; butt.z = (window.BZ ?? 0.06) * f; grip = butt.clone().addScaledVector(dir, (-m.butt.x + m.grip.x) - rec * W.kick); }
     // reload / swap poses (gun lowered + rolled toward the body)
     let low = 0; if (this.swapT) low = Math.sin(Math.min(1, (0.45 - this.swapT) / 0.45) * Math.PI); if (this.heal) low = 0.8;
+    const rk = this.runK || 0; const rph = h.cur && h.cur.getClip ? (h.cur.time / (h.cur.getClip().duration || 1)) * Math.PI * 2 : 0; const rbob = Math.sin(rph * 2 + 0.6) * 0.026 * rk, rsw = Math.sin(rph) * 0.02 * rk;
+    if (rk > 0) low = Math.max(low, rk * (W.slot === 'side' ? 0.75 : 0.8));
     // no clipping: if a wall/floor/ceiling is closer than the muzzle, pull the gun in and tip it to high-ready (eased)
     { const reach = (W.slot === 'side' ? 0.62 : 1.1); const hit = rayLevel(chest.x, chest.y, dir.x, dir.y, reach + 0.1); const want = hit ? Math.min(1, (reach + 0.1 - hit.t) / 0.45) : 0; this.wallK = (this.wallK || 0) + (want - (this.wallK || 0)) * Math.min(1, dt * 14);
       if (this.wallK > 0.001) { grip.addScaledVector(dir, -this.wallK * (W.slot === 'side' ? 0.16 : 0.3)); low -= 0; this.highReady = this.wallK; } else this.highReady = 0; }
@@ -245,6 +252,7 @@ export class Player {
     if (r && !W.shell) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tilt * 0.8));
     /* bolt guns: cant the rifle toward the camera and push it out while loading so the open action, raised bolt handle and the round going in read from the side */ this.boltRoll = (this.boltRoll || 0) + (((r && W.bolt) ? 1 : 0) - (this.boltRoll || 0)) * Math.min(1, dt * 7); if (this.boltRoll > 0.001) { q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.62 * f * this.boltRoll)); grip.addScaledVector(dir, 0.1 * this.boltRoll); grip.y -= 0.03 * this.boltRoll; }
     grip.y -= low * 0.18 + tilt * 0.06;
+    if (rk > 0) { grip.y += rbob - rk * 0.05; grip.x += f * (rsw - rk * 0.03); }
     const gr = this.gunRoot; gr.position.copy(grip); gr.quaternion.copy(q); gr.updateMatrixWorld(true);
     // offset group so the model's grip point sits on 'grip'
     m.group.position.copy(m.grip).negate(); m.group.updateMatrixWorld(true);

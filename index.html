@@ -201,6 +201,7 @@
 
 <div id="rotate"><div><div class="phoneIcon"></div>Rotate your phone to landscape</div></div>
 <div id="err" class="hidden"></div>
+<script>try{if(sessionStorage.getItem('hp.live')==='1'&&localStorage.getItem('fl.save.v1')!==null){window.__resume=1;document.getElementById('boot').classList.add('hidden');var c=document.createElement('div');c.id='resumeChip';c.textContent='RESUMING\u2026';c.style.cssText='position:fixed;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:99990;font:600 10px/1 monospace;letter-spacing:.2em;color:#8a8f90;opacity:.7;pointer-events:none';document.body.appendChild(c);}}catch(e){}</script>
 <script src="src/game-boy-ui.js"></script>
 <script type="module" src="src/main.js"></script>
 </body>
