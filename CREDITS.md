@@ -142,3 +142,19 @@ Each monster has its own real-recording idle / approach / attack set, played pos
 - `mx_rico2` — “Ricochet 2.wav” by **morganpurkis** — [freesound #392975](https://freesound.org/people/morganpurkis/sounds/392975/) — CC0 1.0
 - `mx_rico3` — “ricochet.mp3” by **cedarstudios** — [freesound #148840](https://freesound.org/people/cedarstudios/sounds/148840/) — CC0 1.0
 - `mx_clang` — “LightRingingClang.mp3” by **wilhellboy** — [freesound #351372](https://freesound.org/people/wilhellboy/sounds/351372/) — CC0 1.0
+
+### Doors, footsteps and survivor foley (v7, freesound.org, CC0 1.0)
+Door creaks, crowbar prying, shoulder barges and wood breaking for the service doors; metal and gravel footsteps per surface; survivor whimpers and frightened breathing (non-verbal, no dialogue).
+
+- `fd_break1` — “Kicking/Forcing/Breaking Wooden Door” by **qubodup** — [freesound #160213](https://freesound.org/people/qubodup/sounds/160213/) — CC0 1.0
+- `fd_break2` — “R09-40-Breaking a Wooden Door.wav” by **craigsmith** — [freesound #483214](https://freesound.org/people/craigsmith/sounds/483214/) — CC0 1.0
+- `fd_creak` — “Door - Creak.wav” by **JarredGibb** — [freesound #219499](https://freesound.org/people/JarredGibb/sounds/219499/) — CC0 1.0
+- `fd_crowbar` — “crowbar.wav” by **drewkelly** — [freesound #171995](https://freesound.org/people/drewkelly/sounds/171995/) — CC0 1.0
+- `fd_barge1, fd_barge2` — “Body Hitting Wooden Door” by **FlatHill** — [freesound #211450](https://freesound.org/people/FlatHill/sounds/211450/) — CC0 1.0
+- `fd_splinter1, fd_splinter2` — “R27-16-Wood Splinters and Creaks.wav” by **craigsmith** — [freesound #483354](https://freesound.org/people/craigsmith/sounds/483354/) — CC0 1.0
+- `fd_whimper_f` — “Whimper_Gasp_1_Female” by **Drkvixn91** — [freesound #318078](https://freesound.org/people/Drkvixn91/sounds/318078/) — CC0 1.0
+- `fd_whimper_m` — “Whimper_Gasp_1_Male” by **Drkvixn91** — [freesound #318077](https://freesound.org/people/Drkvixn91/sounds/318077/) — CC0 1.0
+- `fd_breath_f` — “Frightened Breathing.aiff” by **nickrave** — [freesound #112557](https://freesound.org/people/nickrave/sounds/112557/) — CC0 1.0
+- `fd_breath_m` — “Scared Male Heavy Breathing” by **casiba842** — [freesound #554307](https://freesound.org/people/casiba842/sounds/554307/) — CC0 1.0
+- `fd_stepmetal1–4` — “FOLEY_Footsteps_Metal_002.wav” by **conleec** — [freesound #149454](https://freesound.org/people/conleec/sounds/149454/) — CC0 1.0
+- `fd_stepgravel1–4` — “Footsteps Dirt Gravel” by **PotatokingXII** — [freesound #352870](https://freesound.org/people/PotatokingXII/sounds/352870/) — CC0 1.0

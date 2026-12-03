@@ -159,17 +159,46 @@ let floatMats = null;
 function floaters() {
   const wood = floatMats || (floatMats = { wood: new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.9 }), dark: new THREE.MeshStandardMaterial({ color: 0x3f372c, roughness: 0.95 }), foam: new THREE.MeshStandardMaterial({ color: 0x9b9a92, roughness: 0.95 }), door: new THREE.MeshStandardMaterial({ color: 0x70685a, roughness: 0.8 }) });
   L.bobs = L.bobs || [];
-  const add = (obj, x0, x1, wy, top, ph) => { const s = { x0, x1, y0: top, y1: top, mat: 'wood', oneWay: true, float: true }; L.surfaces.push(s); L.bobs.push({ s, obj, base: top, wy, ph }); };
+  floatMats.tape = floatMats.tape || new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.55 }); floatMats.wet = floatMats.wet || new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.55, metalness: 0.0 });
+  // every hoppable float = wet wooden pallet or crate, a strip of yellow tape on its front edge and a faint top-edge highlight that fades in when you are close
+  const add = (obj, x0, x1, wy, top, ph, w) => { const s = { x0, x1, y0: top, y1: top, mat: 'wood', oneWay: true, float: true }; L.surfaces.push(s);
+    obj.updateMatrixWorld(true); const fz = new THREE.Box3().setFromObject(obj).max.z - obj.position.z + 0.004; const hm = new THREE.MeshBasicMaterial({ color: 0xffefb0, transparent: true, opacity: 0, depthWrite: false }); const edge = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, 0.012), hm); edge.position.set(0, 0.006, fz); obj.add(edge);
+    const tape = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.55, 0.7), 0.035, 0.006), floatMats.tape); tape.position.set((mr() - 0.5) * 0.2, -0.03, fz); obj.add(tape);
+    L.bobs.push({ s, obj, base: top, wy, ph, hm, cx: (x0 + x1) / 2 }); };
   const mk = (kind, x, wy) => { const top = wy + 0.17 + mr() * 0.15; const grp = new THREE.Group(); let w = 1.4; const z = (mr() - 0.5) * 0.7; const bx = (a, b, y0, y1, z0, z1, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, z1 - z0), mat); m.position.set((a + b) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true; grp.add(m); };
-    if (kind === 'pallet') { w = 1.25 + mr() * 0.2; const d = 0.5; for (const zz of [-d, 0, d]) bx(-w / 2, w / 2, -0.12, -0.02, zz - 0.07, zz + 0.07, floatMats.dark); for (let i = 0; i < 7; i++) bx(-w / 2 + i * (w / 6.5) - 0.0, -w / 2 + i * (w / 6.5) + 0.13, -0.02, 0.0, -d - 0.1, d + 0.1, floatMats.wood); grp.position.set(x, top, z); }
+    if (kind === 'pallet') { w = 1.25 + mr() * 0.2; const d = 0.5; for (const zz of [-d, 0, d]) bx(-w / 2, w / 2, -0.12, -0.02, zz - 0.07, zz + 0.07, floatMats.dark); for (let i = 0; i < 7; i++) bx(-w / 2 + i * (w / 6.5) - 0.0, -w / 2 + i * (w / 6.5) + 0.13, -0.02, 0.0, -d - 0.1, d + 0.1, floatMats.wet); grp.position.set(x, top, 0); }
     else if (kind === 'door') { w = 1.0 + mr() * 0.5; bx(-w / 2, w / 2, -0.05, 0, -0.45, 0.45, floatMats.door); bx(-w / 2, w / 2, -0.1, -0.05, -0.4, 0.4, floatMats.dark); grp.position.set(x, top, z); }
     else if (kind === 'foam') { w = 1.1 + mr() * 0.3; bx(-w / 2, w / 2, -0.28, 0, -0.4, 0.4, floatMats.foam); grp.position.set(x, top, z); }
     else { const nm = kind; const o = prop(nm, 0, 0, 0, nm === 'plastic_crate_03' ? 1.25 : nm === 'cardboard_box_01' ? 1.5 : 1.15, mr() * 0.5 - 0.25); o.removeFromParent(); const bb = new THREE.Box3().setFromObject(o); o.position.y = -bb.max.y; o.position.x = -(bb.max.x + bb.min.x) / 2; o.position.z = -(bb.max.z + bb.min.z) / 2; w = Math.max(0.9, bb.max.x - bb.min.x); grp.add(o); grp.position.set(x, top, z); }
-    grp.rotation.y = (mr() - 0.5) * 0.35; G.add(grp); add(grp, x - w / 2 + 0.05, x + w / 2 - 0.05, wy, top, mr() * 6.28); return w; };
-  const kinds = ['pallet', 'pallet', 'wooden_crate_01', 'plastic_crate_03', 'door', 'foam', 'cardboard_box_01', 'pallet'];
-  for (const [xa, xb] of [[67, 91.5], [131, 147.5], [167, 197.5], [225, 243.5], [253, 285]]) { const wy = waterAt(xa + 1) || 0.5; let x = xa + 1.2; while (x < xb - 1) { const w = mk(kinds[Math.floor(mr() * kinds.length)], x, wy); x += w + 0.55 + mr() * 0.75; } }
+    grp.rotation.y = (mr() - 0.5) * 0.12; G.add(grp); add(grp, x - w / 2 + 0.02, x + w / 2 - 0.02, wy, top, mr() * 6.28, w); return w; };
+  // NOT hoppable: small half-sunk, tilted junk (foam, cardboard, plastic) that clearly sits in the water, pushed back off the lane
+  const junk = (x, wy) => { const nm = ['cardboard_box_01', 'plastic_crate_03'][Math.floor(mr() * 2)]; const o = prop(nm, x, wy - 0.12, -0.75 - mr() * 0.5, nm === 'plastic_crate_03' ? 0.8 : 0.9, mr() * 3); o.rotation.z = 0.45 + mr() * 0.4; o.rotation.x = (mr() - 0.5) * 0.6; };
+  const kinds = ['pallet', 'pallet', 'wooden_crate_01', 'pallet'];
+  for (const [xa, xb] of [[67, 91.5], [131, 147.5], [167, 197.5], [225, 243.5], [253, 285]]) { const wy = waterAt(xa + 1) || 0.5; let x = xa + 1.2; while (x < xb - 1) { const w = mk(kinds[Math.floor(mr() * kinds.length)], x, wy); const gap = 0.5 + mr() * 0.6; if (gap > 0.8) junk(x + w / 2 + gap / 2, wy); x += w + gap; } }
 }
-export function updateBobs(t) { if (!L.bobs) return; for (const b of L.bobs) { const dy = Math.sin(t * 0.9 + b.ph) * 0.028 + Math.sin(t * 1.7 + b.ph * 2) * 0.01; b.s.y0 = b.s.y1 = b.base + dy; b.obj.position.y = b.base + dy; b.obj.rotation.z = Math.sin(t * 0.7 + b.ph) * 0.012; } }
+// ---------- v7 service doors along the route: some open normally, some are jammed (crowbar pry) or stuck (shoulder barge) ----------
+// each door: steel frame + lintel, back bulkhead to the rear wall, a hinged slab, and a collision wall while shut.
+function serviceDoors() {
+  L.bdoors = [];
+  const woodM = new THREE.MeshStandardMaterial({ color: 0x6a5641, roughness: 0.82 }), woodD = new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.9 });
+  const steelD = M.blue, hw = new THREE.MeshStandardMaterial({ color: 0x8c8c86, roughness: 0.35, metalness: 0.9 });
+  const defs = [{ id: 'd1', x: 40, kind: 'open', mat: 'wood' }, { id: 'd2', x: 97, kind: 'pry', mat: 'steel' }, { id: 'd3', x: 153, kind: 'barge', mat: 'wood' }, { id: 'd4', x: 211, kind: 'pry', mat: 'steel' }, { id: 'd5', x: 256, kind: 'barge', mat: 'wood' }];
+  for (const df of defs) {
+    const g = groundAt(df.x, 12, 0, true); const fy = g ? g.y : 0; const cy = Math.min(ceilingAt(df.x, fy + 0.2), fy + 9); const x = df.x, H = 2.2, top = fy + H;
+    box(x - 0.1, x + 0.1, fy, top + 0.06, -0.98, -0.8, M.steel, 1); box(x - 0.1, x + 0.1, fy, top + 0.06, 0.8, 0.98, M.steel, 1); box(x - 0.1, x + 0.1, top, top + 0.14, -0.98, 0.98, M.steel, 1);
+    box(x - 0.14, x + 0.14, fy, cy, ZB, -0.98, M.rough, 2); box(x - 0.14, x + 0.14, top + 0.14, Math.min(cy, top + 0.9), -0.98, 0.98, M.rough, 2);
+    const piv = new THREE.Group(); piv.position.set(x, fy, -0.8); G.add(piv); const slab = new THREE.Group(); piv.add(slab);
+    const bx = (a, b, y0, y1, z0, z1, m) => { const ms = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, z1 - z0), m); ms.position.set((a + b) / 2, (y0 + y1) / 2, (z0 + z1) / 2); ms.castShadow = true; ms.receiveShadow = true; slab.add(ms); return ms; };
+    if (df.mat === 'wood') { for (let i = 0; i < 6; i++) bx(-0.035, 0.035, 0.02, H - 0.02, 0.02 + i * 0.26, 0.27 + i * 0.26, i % 2 ? woodM : woodD); bx(-0.05, 0.05, 0.4, 0.52, 0.04, 1.56, woodD); bx(-0.05, 0.05, 1.6, 1.72, 0.04, 1.56, woodD); }
+    else { bx(-0.04, 0.04, 0.02, H - 0.02, 0.02, 1.58, steelD); bx(-0.05, 0.05, 1.45, 1.75, 0.35, 1.25, M.steel); }
+    for (const sx of [-0.07, 0.07]) bx(sx - 0.02, sx + 0.02, 1.0, 1.06, 1.3, 1.45, hw);
+    if (df.kind !== 'open') { const tex = CT.textPanel(df.kind === 'pry' ? ['JAMMED'] : ['DO NOT', 'ENTER'], { w: 256, h: 128, bg: '#c9c2a8', fg: '#7a1a14', border: '#7a1a14', font: 'bold 44px Helvetica, Arial' }); const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })); sg.position.set(-0.06, 1.45, 0.8); sg.rotation.y = -Math.PI / 2; slab.add(sg); }
+    const w = wall(x, fy - 0.5, cy + 0.1, { mat: df.mat === 'wood' ? 'wood' : 'metal' });
+    const d = { ...df, fy, piv, slab, wall: w, state: 'shut', t: 0 }; L.bdoors.push(d);
+    L.interact.push({ id: 'bdoor_' + df.id, kind: 'bdoor', door: d, x: x - 0.55, y: fy, r: 1.2, label: df.kind === 'open' ? 'Open door' : df.kind === 'pry' ? 'Pry open (jammed)' : 'Force door (stuck)' });
+  }
+}
+export function updateBobs(t, px = -1e9, py = 0) { if (!L.bobs) return; for (const b of L.bobs) { if (b.hm) { const d = Math.abs(px - b.cx); const want = d < 3.2 && py < b.base + 1.5 ? 0.55 * (1 - d / 3.2) + 0.12 : 0; b.hm.opacity += (want - b.hm.opacity) * 0.15; b.hm.visible = b.hm.opacity > 0.01; } const dy = Math.sin(t * 0.9 + b.ph) * 0.028 + Math.sin(t * 1.7 + b.ph * 2) * 0.01; b.s.y0 = b.s.y1 = b.base + dy; b.obj.position.y = b.base + dy; b.obj.rotation.z = Math.sin(t * 0.7 + b.ph) * 0.012; } }
 let T1cG = 5.6, my_G = 3.6; let ms = 12345; const mr = () => (ms = (ms * 16807) % 2147483647) / 2147483647;
 function scatterInst(geo, mat, items, o = {}) { // items: [x,y,z,rx,ry,rz,s]
   const im = new THREE.InstancedMesh(geo, mat, items.length); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -501,22 +530,16 @@ export function buildLevel(scene, quality) {
   L.triggers.push({ id: 'havenArrive', x: 257, once: true }); L.triggers.push({ id: 'end', x: 265.5, once: true });
 
   T1cG = T1c; my_G = my; mess(); L.bobs = []; floaters();
+  serviceDoors();
   // ===== interactions / story triggers / spawns =====
   L.triggers.push({ id: 'platform', x: 6, once: true }, { id: 'survivor1Hint', x: 26, once: true }, { id: 'tunnel1', x: 50, once: true }, { id: 'deepWarn', x: 69, once: true }, { id: 'cp1', x: 101.5, once: true, cp: 1 }, { id: 'train', x: 105, once: true }, { id: 'trainInside', x: 110, once: true }, { id: 'cp2', x: 151.5, once: true, cp: 2 }, { id: 'pumpRoom', x: 154, once: true }, { id: 'cp3', x: 208, once: true, cp: 3 }, { id: 'surge', x: 213, once: true });
-  L.spawns = [
-    { type: 'lurker', x: 86, y: 0 }, { type: 'crawler', x: 84, y: T1c - 0.35, ceil: true },
-    { type: 'crawler', x: 116, y: 3.2, ceil: true }, { type: 'lurker', x: 141, y: 0 }, { type: 'crawler', x: 143, y: 4.55, ceil: true },
-    { type: 'lurker', x: 172, y: 0 }, { type: 'brute', x: 176, y: -3.0, dormant: true },
-    { type: 'crawler', x: 222, y: 4.55, ceil: true }, { type: 'crawler', x: 238, y: 4.55, ceil: true }, { type: 'lurker', x: 238, y: 0 },
-    // more varied encounters: gaunt stalkers that watch from the dark and rush in, tunnel spiders that burst out of side passages
-    { type: 'stalker', x: 64, y: 0 },
-    { type: 'spider', x: 117, y: 0, hide: true, trig: 5.5, z: -2.2 },
-    { type: 'stalker', x: 199, y: 0 },
-    ...[72, 138, 194, 232, 266].map((x) => ({ type: 'wcrawler', x, y: 0 })),
-    { type: 'spider', x: 226, y: 0, hide: true, trig: 6, z: -2.2 },
+  L.spawns = [ // v7: far fewer monsters, and the director in game.js only lets ONE be active near the player (water = crawler only)
+    { type: 'stalker', x: 58, y: 0 }, { type: 'crawler', x: 156, y: 7.5, ceil: true }, { type: 'brute', x: 176, y: -3.0, dormant: true },
+    { type: 'stalker', x: 201, y: 0 }, { type: 'crawler', x: 218, y: 4.55, ceil: true },
+    ...[72, 138, 182, 234].map((x) => ({ type: 'wcrawler', x, y: 0 })),
   ];
   L.survivorSpots = [
-    { id: 'maria', name: 'Maria Okafor', role: 'station agent', x: 33.5, y: ry, pose: 'sit', outfit: 0 },
+    { id: 'maria', name: 'Maria Okafor', role: 'station agent', female: true, x: 33.5, y: ry, pose: 'sit', outfit: 0 },
     { id: 'jonah', name: 'Jonah Reyes', role: 'train conductor', x: 122.5, y: 1.05, pose: 'crouch', outfit: 1 },
     { id: 'dev', name: 'Dev Patel', role: 'pump engineer', x: 185.5, y: my, pose: 'sit', outfit: 2 },
   ];

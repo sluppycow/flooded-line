@@ -28,7 +28,7 @@ export class Game {
   // ---------------- world state ----------------
   resetWorld(save) {
     for (const e of this.enemies) e.h.root.removeFromParent(); for (const s of this.survivors) s.h.root.removeFromParent(); for (const p of this.pickups) p.mesh.removeFromParent(); for (const f of this.flares) this.removeFlare(f);
-    this.enemies = []; this.survivors = []; this.pickups = []; this.flares = []; this.radio.clear();
+    this.enemies = []; this.survivors = []; this.pickups = []; this.flares = []; this.radio.clear(); this.dir = null;
     this.flags = save ? { ...save.flags } : {}; this.cp = save ? save.cp : 0; const cpX = L.checkpoints[this.cp].x;
     for (const t of L.triggers) t.done = save ? t.x < cpX + 0.5 || (save.trig || []).includes(t.id) : false;
     for (const sp of L.spawns) { if (sp.x < cpX - 2 && !(sp.type === 'brute' && !this.flags.bruteDead && cpX < 184)) continue; if (sp.type === 'brute' && this.flags.bruteDead) continue; const e = (sp.type === 'spider') ? new Beast(R.scene, sp) : new Enemy(R.scene, sp); this.enemies.push(e); if (sp.type === 'brute') { this.brute = e; if (this.flags.lever && !this.flags.gateOpen) e.wake(); } }
@@ -37,6 +37,7 @@ export class Game {
     L.pickupSpots.forEach((sp, i) => { if (save && (save.taken || []).includes(i)) return; this.pickups.push(this.makePickup(sp, i)); });
     // doors
     for (const d of L.doors) { const open = (d.id === 'room' && this.flags.roomDoor) || (d.id === 'gate' && this.flags.gateOpen) || (d.id === 'haven' && this.flags.haven); this.setDoor(d, open, true); }
+    this.mg = null; this.P.controlLock = false; $('mg').classList.add('hidden'); for (const d of (L.bdoors || [])) this.setBDoor(d, (this.flags.doors || {})[d.id] || 'shut', true);
     if (L.surge) { L.surge.y = L.surge.base; L.surge.front = null; L.surge.mesh.position.y = L.surge.y; }
     const lever = L.interact.find((i) => i.id === 'lever'); if (lever) lever.obj.rotation.z = this.flags.lever ? -0.7 : 0.7;
   }
@@ -55,6 +56,8 @@ export class Game {
   wireUI() {
     UIm.buildSettings(); $('creditsBody').innerHTML = UIm.CREDITS_HTML;
     const click = (id, fn) => $(id).addEventListener('click', () => { initAudio(); SFX.click(null, null, 1600, 0.25, 0.03); fn(); });
+    addEventListener('keydown', (e) => { if (!this.mg) return; if (e.code === 'Escape') { this.endMini(false); return; } if (!e.repeat && (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter')) { e.preventDefault(); this.pressMini(); } });
+    document.body.appendChild($('mg')); { const mgIn = (e) => { e.preventDefault(); e.stopPropagation(); const n = performance.now(); if (n - (this.mgLast || 0) < 70) return; this.mgLast = n; if (e.target.id === 'mgBack') this.endMini(false); else this.pressMini(); }; $('mg').addEventListener('pointerdown', mgIn); $('mg').addEventListener('touchstart', mgIn, { passive: false }); }
     addEventListener('keydown', (e) => { if (this.state !== 'menu' || $('menu').classList.contains('hidden')) return; const k = e.key; const d = (k === 'ArrowDown' || k === 's' || k === 'S') ? 1 : (k === 'ArrowUp' || k === 'w' || k === 'W') ? -1 : 0; if (!d) return; const bs = [...document.querySelectorAll('#menuNav .mbtn')].filter((b) => !b.classList.contains('hidden')); const i = bs.indexOf(document.activeElement); bs[(i + d + bs.length) % bs.length].focus(); e.preventDefault(); });
     click('mPlay', () => this.newGame()); click('mContinue', () => this.continueGame());
     click('mLoadout', () => this.openLoadout('menu')); click('mChar', () => this.openChar()); click('mSettings', () => { this.settingsBack = 'menu'; UIm.show('settings'); }); click('mCredits', () => UIm.show('credits'));
@@ -111,7 +114,7 @@ export class Game {
     if (st === 'play') { this.stats.time += dt; const shots0 = P.gun.mag; P.update(dt, ctx); this.playLogic(dt); }
     else if (st === 'intro' || st === 'ending') { this.cine(dt); P.update(dt, ctx); }
     else if (st === 'menu' || st === 'char' || st === 'loadout' || st === 'locker') { P.cine = true; P.update(dt, { mouseWorld: null, enemies: [] }); P.cine = st === 'locker' ? false : true; }
-    if (st === 'play' || st === 'intro' || st === 'ending' || st === 'menu') { if (st !== 'menu') for (const e of this.enemies) e.update(dt, this); for (const s of this.survivors) s.update(dt, this); this.updateFlares(dt); this.updateDoors(dt); }
+    if (st === 'play' || st === 'intro' || st === 'ending' || st === 'menu') { if (st !== 'menu') { this.director(dt); for (const e of this.enemies) { if (e.dirOff) e.offUpdate(dt, this); else e.update(dt, this); } } for (const s of this.survivors) s.update(dt, this); this.updateFlares(dt); this.updateDoors(dt); }
     if (st !== 'paused') this.radio.update(dt);
     this.updateCamera(dt);
     const lp = P.lightPoint.lengthSq() ? P.lightPoint : V(P.x, P.y + 1.4, 0.1); const ldir = P.ladder ? V(0, 0.25, -1).normalize() : P.aimDir;
@@ -123,7 +126,7 @@ export class Game {
       if (sh && sh.visible) { sh.userData.t += dt; const u = sh.userData.t / sh.userData.dur; sh.position.x = sh.userData.x0 + (sh.userData.x1 - sh.userData.x0) * u; sh.position.y = sh.userData.y + Math.abs(Math.sin(u * 22)) * 0.04; if (u >= 1) sh.visible = false; }
       else if (this.passT <= 0) { this.passT = 18 + Math.random() * 20; const ps = L.passages.find((q) => Math.abs(q.x - this.P.x) < 14); if (ps) { if (!this.passer) { this.passer = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.8), new THREE.MeshBasicMaterial({ map: CT.silhouette(), transparent: true, alphaTest: 0.3, color: 0x000000, fog: false })); R.scene.add(this.passer); }
         const d = Math.random() < 0.5 ? 1 : -1; Object.assign(this.passer.userData, { t: 0, dur: 3.2 + Math.random() * 2, x0: ps.x - d * 4, x1: ps.x + d * 4, y: ps.floorY + 0.9 }); this.passer.position.set(ps.x - d * 4, ps.floorY + 0.9, ps.fz - 0.6); this.passer.scale.x = d; this.passer.visible = true; SFX.creature('lurker', ps.x, ps.floorY + 1, 'idle'); } } }
-    updateBobs(this.t); if (st === 'play') this.titanLogic(dt);
+    updateBobs(this.t, this.P.x, this.P.y); if (st === 'play') this.titanLogic(dt);
     for (const a of L.anim) if (Math.abs(a.obj.position.x - this.camT.x) < 25) a.obj.rotation.z = a.base + Math.sin(this.t * 0.8 + a.ph) * a.sway;
     let lightNear = 0; for (const l of L.lights) { if (l.kind !== 'fluo' || l.dead) continue; const d = Math.hypot(l.pos.x - P.x, l.pos.y - P.y); lightNear = Math.max(lightNear, (l.cur / l.intensity) * Math.max(0, 1 - d / 9)); }
     AU.wading = st === 'play' && P.depth > 0.15 ? Math.min(1, Math.abs(P.vx || 0) / 3) * Math.min(1, P.depth * 1.5) : 0; updateAudio(dt, { lightNear, x: P.x, y: P.y + 1.5, wet: P.depth > 0 ? 1 : 0.4, inGame: st === 'play' });
@@ -132,11 +135,38 @@ export class Game {
   }
   // TALL MAIN MONSTER: the recurring threat. One at a time; it walks in from out of sight every minute or so, slowly, and is dropped
   // (despawned) once the player is far ahead of it, to come back later from a new direction.
+  // ONE MONSTER AT A TIME, by area. In a flooded stretch only that stretch's water crawler may act; on dry ground, after a short
+  // quiet spell, one dry-land monster (the tall one when it is around) may act. Everything else retreats out of sight / sinks away.
+  waterZoneAt(x, y) { return L.waters.find((w) => !w.visualOnly && !w.surge && x > w.x0 - 0.3 && x < w.x1 + 0.3 && y < w.y + 2.2) || null; }
+  director(dt) {
+    const P = this.P; const zone = this.waterZoneAt(P.x, P.y); const mode = zone ? 'water' : 'dry';
+    const D = this.dir || (this.dir = { mode: null, delay: 0, active: null });
+    if (D.mode !== mode) { D.mode = mode; D.active = null; D.delay = mode === 'dry' ? 6 : 0; }
+    D.delay = Math.max(0, D.delay - dt);
+    if (D.active && D.active.dead) { D.active = null; D.delay = mode === 'dry' ? 9 : 4; }
+    const alive = this.enemies.filter((e) => !e.dead);
+    const boss = alive.find((e) => e.type === 'brute' && e.state !== 'dormant');
+    let act = D.active;
+    if (boss) act = boss;
+    else if (!act && D.delay <= 0) {
+      if (mode === 'water') act = alive.filter((e) => e.type === 'wcrawler' && e.x > zone.x0 - 1 && e.x < zone.x1 + 1).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0] || null;
+      else { const ti = alive.find((e) => e.type === 'titan'); act = ti || alive.filter((e) => (e.type === 'stalker' || e.type === 'crawler') && Math.abs(e.x - P.x) < 26 && !this.waterZoneAt(e.x, e.y)).sort((a, b) => Math.abs(a.x - P.x) - Math.abs(b.x - P.x))[0] || null; }
+    }
+    if (act && act !== D.active && act.gone) this.reappear(act);
+    D.active = act;
+    for (const e of alive) e.dirOff = e !== act && e.type !== 'brute' ? true : (e.type === 'brute' && e !== act && e.state !== 'dormant');
+  }
+  // a monster that had slipped away comes back from out of sight (never pops in on screen)
+  reappear(e) { const P = this.P; e.gone = false; e.sinkT = 0;
+    if (e.type === 'wcrawler') { e.y = (e.baseY ?? 0) - 1.2; e.state = 'roam'; return; }
+    if (e.type === 'crawler' && e.state === 'ceiling') return;
+    if (Math.abs(e.x - P.x) < 15) { const side = e.x >= P.x ? 1 : -1; const nx = P.x + side * 17; const g = groundAt(nx, P.y + 3, 0); if (g && !this.waterZoneAt(nx, g.y)) { e.x = nx; e.y = g.y; } }
+    if (e.type === 'stalker') e.state = 'watch'; }
   titanLogic(dt) {
     const P = this.P; let t = this.enemies.find((e) => e.type === 'titan');
     if (t && t.dead) { t.deadT = (t.deadT || 0); if (t.deadT > 6) { t.h.root.removeFromParent(); this.enemies = this.enemies.filter((e) => e !== t); t = null; this.titanT = 90 + Math.random() * 40; } else return; }
     if (t) { this.callT = (this.callT ?? 25) - dt; if (this.callT <= 0) { this.callT = 30 + Math.random() * 25; if (Math.abs(t.x - P.x) > 14) SFX.distantCall(t.x, t.y + 2); } const far = Math.abs(t.x - P.x) + (t.x > 105 && t.x < 128.5 ? 99 : 0); this.titanFar = far > 42 ? (this.titanFar || 0) + dt : 0; if (this.titanFar > 14) { t.h.root.removeFromParent(); this.enemies = this.enemies.filter((e) => e !== t); this.titanT = 55 + Math.random() * 40; this.titanFar = 0; } return; }
-    if (P.cine || P.dead || !this.flags || P.x < 24 || P.x > 262) return; this.titanT = (this.titanT ?? 40) - dt; if (this.titanT > 0) return;
+    if (P.cine || P.dead || !this.flags || P.x < 24 || P.x > 262) return; this.titanT = (this.titanT ?? 40) - dt; if (this.titanT > 0) return; if (this.dir && (this.dir.mode !== 'dry' || (this.dir.active && !this.dir.active.dead))) { this.titanT = 10; return; }
     for (const side of Math.random() < 0.5 ? [1, -1] : [-1, 1]) { const x = P.x + side * (17 + Math.random() * 5); const gr = groundAt(x, P.y + 6, 0.4, true); if (!gr || gr.y > P.y + 1.2 || gr.y < P.y - 1.2) continue; if (x < 6 || x > 280) continue;
       const e = new Enemy(R.scene, { type: 'titan', x, y: gr.y }); e.facing = -side; this.enemies.push(e); this.titanT = 75; return; }
     this.titanT = 8;
@@ -149,7 +179,7 @@ export class Game {
     let best = null, bd = 9; for (const it of L.interact) { if (it.disabled) continue; const d = Math.abs(it.x - P.x); if (d < it.r && Math.abs(it.y - P.y) < 1.3 && d < bd) { bd = d; best = it; } }
     for (const s of this.survivors) { if (s.following || s.dead) continue; const d = Math.abs(s.x - P.x); if (d < 1.6 && Math.abs(s.y - P.y) < 1.3 && d < bd) { bd = d; best = { kind: 'survivor', s, label: 'Help ' + s.name }; } }
     for (const p of this.pickups) { const d = Math.abs(p.x - P.x); p.glint.material.opacity = Math.max(0, 0.9 - Math.abs(p.x - P.x) / 6) * (0.5 + 0.5 * Math.sin(this.t * 3 + p.idx)); if (d < 0.9 && Math.abs(p.y - P.y) < 1.2 && d < bd) { bd = d; best = { kind: 'pickup', p, label: 'Pick up ' + ({ medkit: 'med kit', prim: 'primary ammo', side: 'sidearm ammo', battery: 'batteries', gadget: 'utility refill' })[p.kind] }; } }
-    const pr = $('prompt'); if (best && !P.ladder && !P.dead) { pr.textContent = (In.phone ? 'USE · ' : 'E · ') + best.label; pr.classList.remove('hidden'); if (consume('use')) this.interact(best); } else pr.classList.add('hidden');
+    const pr = $('prompt'); if (best && !P.ladder && !P.dead && !this.mg) { pr.textContent = (In.phone ? 'USE · ' : 'E · ') + best.label; pr.classList.remove('hidden'); if (consume('use')) this.interact(best); } else pr.classList.add('hidden');
     // gate opening countdown
     if (this.flags.lever && !this.flags.gateOpen) { this.gateT = (this.gateT ?? 40) - dt; const d = L.doors.find((x) => x.id === 'gate'); d.mesh.position.y = Math.max(d.mesh.position.y, (1 - this.gateT / 40) * 1.2); if (Math.random() < dt * 2) SFX.click(205, 1, 400, 0.3, 0.2); if (this.gateT <= 0 || (this.brute && this.brute.dead && this.gateT < 30)) { this.flags.gateOpen = true; this.setDoor(d, true); SFX.metalDoor(205, 2); this.say('gateOpen'); this.updateObjective(); } }
     if (this.brute && this.brute.dead && !this.flags.bruteDead) { this.flags.bruteDead = true; this.toast('The thing in the sump is down.'); }
@@ -177,6 +207,7 @@ export class Game {
   interact(it) {
     const P = this.P;
     if (it.kind === 'locker') { this.openLoadout('locker'); return; }
+    if (it.kind === 'bdoor') { const d = it.door; if (d.state !== 'shut') return; if (d.kind === 'open') { this.setBDoor(d, 'open'); SFX.doorCreak(d.x, d.fy + 1.2); this.saveDoor(d); } else this.startMini(d); return; }
     if (it.kind === 'door') { const d = L.doors.find((x) => x.id === it.door); this.setDoor(d, !d.open); this.flags.roomDoor = d.open; SFX.metalDoor(d.axisX || P.x, P.y + 1); if (!this.flags.lockerHint) { this.flags.lockerHint = true; } return; }
     if (it.kind === 'lever') { if (this.flags.lever) return; this.flags.lever = true; it.disabled = true; SFX.lever(it.x, it.y + 1); it.obj.rotation.z = -0.7; this.say('lever'); this.gateT = 40; setTimeout(() => this.brute && this.brute.wake(), 2500); this.updateObjective(); return; }
     if (it.kind === 'survivor') { const s = it.s; s.following = true; s.order = this.survivors.filter((x) => x.following && x !== s).length; s.h.play('Idle_Loop', { fade: 0.4 }); SFX.pickup(); this.say(s.id); this.toast(`${s.name} is following you`); this.updateObjective(); this.save(); return; }
@@ -210,7 +241,28 @@ export class Game {
       if (f.kind === 'radio') { f.beep -= dt; if (f.beep <= 0 && f.life > 0) { f.beep = 1; SFX.click(f.x, f.y, 1450, 0.6, 0.12); this.alert(f.x, f.y, 30); for (const e of this.enemies) if (!e.dead && Math.abs(e.x - f.x) < 30) { e.lure = f; } } }
       if (f.life <= 0) { this.removeFlare(f); this.flares.splice(this.flares.indexOf(f), 1); } }
   }
-  updateDoors(dt) { for (const d of L.doors) if (d.slide && d.target !== undefined && !(d.id === 'gate' && this.flags.lever && !this.flags.gateOpen)) d.mesh.position.y += (d.target - d.mesh.position.y) * Math.min(1, dt * 0.8); }
+  // ---------- v7 doors + quick mini game (3-5 s): crowbar pry = stop the needle in the green 3 times; shoulder barge = fill the meter with fast taps ----------
+  setBDoor(d, st, instant) { d.state = st; d.wall.on = st === 'shut'; const it = L.interact.find((i) => i.door === d); if (it) it.disabled = st !== 'shut'; d.ty = st === 'open' ? 2.05 : st === 'broken' ? 0.1 : 0; d.tz = st === 'broken' ? -1.5 : 0; if (instant) { d.piv.rotation.y = d.ty; d.piv.rotation.z = d.tz; } }
+  saveDoor(d) { this.flags.doors = { ...(this.flags.doors || {}), [d.id]: d.state }; }
+  startMini(d) { const P = this.P; if (this.mg || P.dead) return; this.mg = { d, type: d.kind, t: 0, hits: 0, need: 3, pos: 0, dir: 1, zone: 0.3 + Math.random() * 0.45, w: 0.2, meter: 0, cool: 0, msg: '' }; P.controlLock = true; P.facing = 1; P.vx = 0;
+    $('mgTitle').textContent = d.kind === 'pry' ? 'JAMMED DOOR · CROWBAR' : 'STUCK DOOR · SHOULDER BARGE'; $('mgBtn').textContent = d.kind === 'pry' ? 'PRY' : 'BARGE';
+    $('mgHint').textContent = d.kind === 'pry' ? (In.phone ? 'Tap PRY when the needle is in the green' : 'Space / E / click when the needle is in the green') : (In.phone ? 'Tap BARGE fast to break it' : 'Mash Space / E / click to break it');
+    $('mgBar').classList.toggle('barge', d.kind !== 'pry'); $('mg').classList.remove('hidden'); this.drawMini(); }
+  pressMini() { const m = this.mg; if (!m || m.cool > 0) return; const d = m.d, x = d.x - 0.3, y = d.fy + 1.2; d.jolt = 0.12;
+    for (const e of this.enemies) e.hear(x, y, d.kind === 'pry' ? 13 : 16); // noise: the area's monster may come looking; nothing new spawns
+    if (m.type === 'pry') { const ok = Math.abs(m.pos - m.zone) < m.w / 2; SFX.pry(x, y, ok); if (ok) { m.hits++; m.zone = 0.15 + Math.random() * 0.7; m.cool = 0.18; if (m.hits >= m.need) return this.endMini(true); } else { m.cool = 0.4; m.msg = 'slipped'; } }
+    else { m.meter = Math.min(1, m.meter + 0.2); m.cool = 0.11; SFX.barge(x, y, m.meter >= 1); if (m.meter >= 1) return this.endMini(true); }
+    this.drawMini(); }
+  endMini(ok) { const m = this.mg; if (!m) return; this.mg = null; this.P.controlLock = false; $('mg').classList.add('hidden'); if (!ok) return;
+    const d = m.d; if (m.type === 'pry') { this.setBDoor(d, 'open'); SFX.doorCreak(d.x, d.fy + 1.2); this.toast('Door forced open'); } else { this.setBDoor(d, 'broken'); SFX.doorBreak(d.x, d.fy + 1.2); this.toast('Door broken down'); } this.saveDoor(d); }
+  updateMini(dt) { const m = this.mg; if (!m) return; if (this.P.dead || this.state !== 'play') return this.endMini(false); m.t += dt; m.cool = Math.max(0, m.cool - dt);
+    if (m.type === 'pry') { m.pos += m.dir * dt * 1.35; if (m.pos > 1) { m.pos = 1; m.dir = -1; } if (m.pos < 0) { m.pos = 0; m.dir = 1; } if (m.t > 6) m.w = 0.32; } else m.meter = Math.max(0, m.meter - dt * (m.t > 6 ? 0.12 : 0.28));
+    this.drawMini(); }
+  drawMini() { const m = this.mg; if (!m) return; const z = $('mgZone'), k = $('mgMark');
+    if (m.type === 'pry') { z.style.left = ((m.zone - m.w / 2) * 100) + '%'; z.style.width = (m.w * 100) + '%'; k.style.left = (m.pos * 100) + '%'; $('mgPips').textContent = '●'.repeat(m.hits) + '○'.repeat(m.need - m.hits); }
+    else { z.style.left = '0%'; z.style.width = (m.meter * 100) + '%'; k.style.left = '100%'; $('mgPips').textContent = ''; } }
+  updateDoors(dt) { for (const d of (L.bdoors || [])) { const k = Math.min(1, dt * (d.state === 'broken' ? 7 : 3)); d.piv.rotation.y += ((d.ty || 0) - d.piv.rotation.y) * k; d.piv.rotation.z += ((d.tz || 0) - d.piv.rotation.z) * k; if (d.jolt > 0) { d.jolt -= dt; d.slab.position.x = Math.sin(d.jolt * 90) * 0.012; } else d.slab.position.x = 0; }
+    if (this.mg) this.updateMini(dt); for (const d of L.doors) if (d.slide && d.target !== undefined && !(d.id === 'gate' && this.flags.lever && !this.flags.gateOpen)) d.mesh.position.y += (d.target - d.mesh.position.y) * Math.min(1, dt * 0.8); }
   // ---------------- cutscenes ----------------
   startIntro() {
     UIm.hideAll(); this.state = 'intro'; document.body.classList.add('cine'); $('hud').classList.add('hidden'); $('cross').classList.add('hidden'); $('touch').classList.remove('on');

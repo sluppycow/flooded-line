@@ -12,7 +12,7 @@ const STATS = { lurker: { hp: 70, speed: 0.85, dmg: 22, reach: 1.1, r: 0.28 }, c
   wcrawler: { hp: 99999, speed: 6.4, dmg: 18, reach: 1.05, r: 0.3 }, titan: { hp: 1500, speed: 0.95, dmg: 45, reach: 2.2, r: 0.55 } };
 export class Enemy {
   constructor(scene, spec) {
-    this.type = spec.type; this.S = STATS[this.type]; this.hp = this.S.hp; this.x = spec.x; this.y = spec.y; this.vx = 0; this.vy = 0; this.spec = spec;
+    this.type = spec.type; this.S = STATS[this.type]; this.baseY = spec.y; this.hp = this.S.hp; this.x = spec.x; this.y = spec.y; this.vx = 0; this.vy = 0; this.spec = spec;
     this.h = hasRig(this.type) ? new MonsterRig(this.type) : new Human(this.type); scene.add(this.h.root); this.facing = -1; this.yaw = -Math.PI / 2; this.t = Math.random() * 3; this.cool = 0; this.stagger = 0; this.dead = false; this.visible = true; this.target = null; this.alerted = false; this.soundT = 2 + Math.random() * 4; this.flip = 0;
     if (this.type === 'lurker') { this.state = 'submerged'; this.h.play('Swim_Idle_Loop'); }
     else if (this.type === 'crawler') { this.state = spec.ceil ? 'ceiling' : 'ground'; this.h.play('Crouch_Fwd_Loop', { speed: 0.6 }); this.flip = spec.ceil ? 1 : 0; }
@@ -42,7 +42,7 @@ export class Enemy {
   hear(x, y, r) { if (this.dead) return; const d = Math.hypot(x - this.x, y - this.y); if (d < r) { this.alerted = true; this.heardX = x; } }
   pickTarget(g) {
     let best = null, bd = 1e9; const cands = [g.player, ...g.survivors.filter((s) => s.following && !s.dead)];
-    for (const c of cands) { if (c.dead) continue; const d = Math.abs(c.x - this.x) + Math.abs(c.y - this.y) * 1.5 + (c === g.player ? 0 : 1.5); if (d < bd) { bd = d; best = c; } }
+    for (const c of cands) { if (c.dead) continue; const d = Math.abs(c.x - this.x) + Math.abs(c.y - this.y) * 1.5 + (c === g.player ? 0 : 9); if (d < bd) { bd = d; best = c; } }
     return best;
   }
   flareNear(g) { for (const f of g.flares) if (f.kind === 'flare' && f.life > 0 && Math.abs(f.x - this.x) < 4.5 && Math.abs(f.y - this.y) < 3) return f; return null; }
@@ -72,6 +72,19 @@ export class Enemy {
     if (h.isRig) { if (this.type === 'stalker' && h.bones.head) h.bones.head.rotateZ(Math.sin(this.t * 0.7) * 0.3); } else if (this.type === 'stalker') { h.bones.neck.rotateX(0.25); h.bones.head.rotateZ(Math.sin(this.t * 0.7) * 0.35); } else if (this.type !== 'brute' && !this.crawl) { h.bones.spine003.rotateX(0.35); h.bones.neck.rotateX(-0.3); }
     this.place();
     if (this.crawl) this.crawl.update(dt, !(this.atkT > 0 || this.state === 'leap' || this.state === 'drop' || this.state === 'deadfall' || this.state === 'rise'));
+  }
+  // director says another monster owns this area: back off out of sight (water crawler sinks away), then go dormant until called back
+  offUpdate(dt, g) {
+    if (this.dead) return this.updateDead(dt, g); const h = this.h, P = g.player; const dx = this.x - P.x;
+    if (this.gone) { h.root.visible = false; this.visible = false; return; }
+    this.t += dt; this.visible = true; h.root.visible = true; this.pend = 0; this.pendC = 0; this.crouchT = 0;
+    if (this.type === 'brute' && this.state === 'dormant') { h.root.visible = false; return; }
+    if (this.type === 'wcrawler') { this.y -= dt * 0.8; if (Math.random() < dt * 8) fx.ripple(this.x, waterAt(this.x), 0.5); h.play('Crouch_Fwd_Loop', { speed: 0.5 }); h.update(dt); this.place(); if (this.crawl) this.crawl.update(dt, true); if (this.y < (this.baseY ?? 0) - 1.3) { this.gone = true; this.y = this.baseY ?? 0; h.root.visible = false; } return; }
+    if (this.type === 'crawler' && this.state === 'ceiling') { h.play('Crouch_Idle_Loop', { speed: 0.5 }); h.update(dt); this.place(); if (this.crawl) this.crawl.update(dt, true); if (Math.abs(dx) > 14) this.gone = true; return; }
+    if (this.state === 'drop' || this.state === 'leap' || this.state === 'lunge' || this.state === 'enter') { this[this.type](dt, g, null, 0, 0, 99, null); h.update(dt); this.place(); return; }
+    const dir = Math.sign(dx) || this.facing; this.move(dt, Math.max(1.3, this.S.speed * 1.15), dir); this.facing = dir;
+    h.play(this.crawl ? 'Crouch_Fwd_Loop' : 'Walk_Formal_Loop', { speed: this.crawl ? 1.2 : 0.8 }); h.update(dt); this.place(); if (this.crawl) this.crawl.update(dt, true);
+    if (Math.abs(dx) > 15 || (Math.abs(this.vx) < 0.05 && Math.abs(dx) > 9)) { this.gone = true; h.root.visible = false; this.visible = false; if (this.type === 'stalker') this.state = 'watch'; if (this.type === 'crawler') this.state = 'ground'; }
   }
   move(dt, speed, dir) {
     this.vx += (dir * speed - this.vx) * Math.min(1, dt * 6); if (this.stagger > 0) this.vx *= 0.85;
@@ -117,8 +130,11 @@ export class Enemy {
     // ground
     if (flare) { this.move(dt, 3.5, Math.sign(this.x - flare.x)); h.play('Crouch_Fwd_Loop', { speed: 2.0 }); return; }
     if (this.stagger > 0) { this.move(dt, 0, 0); h.play('Crouch_Idle_Loop'); return; }
-    if (T && dist < 3.0 && dist > 1.2 && this.cool <= 0 && Math.abs(dy) < 1.5) { this.state = 'leap'; this.vx = Math.sign(dx) * 5.5; this.vy = 3.6; this.hitDone = false; this.facing = Math.sign(dx); h.play('Punch_Jab', { once: true, fade: 0.05 }); SFX.creature('crawler', this.x, this.y, 'attack'); return; }
-    if (T && dist <= 1.2 && this.cool <= 0) { this.cool = 0.8; this.attack(g, T, this.S.dmg * 0.7); h.play('Punch_Jab', { once: true, fade: 0.05 }); return; }
+    if (T && dist < 3.0 && dist > 1.2 && this.cool <= 0 && Math.abs(dy) < 1.5 && !this.crouchT) { this.crouchT = 0.5; SFX.creature('crawler', this.x, this.y, 'attack'); }
+    if (this.crouchT) { this.crouchT -= dt; this.move(dt, 0, 0); h.play('Crouch_Idle_Loop'); if (this.crouchT > 0) return; this.crouchT = 0; }
+    if (T && dist < 3.4 && dist > 1.2 && this.cool <= 0 && Math.abs(dy) < 1.5) { this.state = 'leap'; this.vx = Math.sign(dx) * 5.5; this.vy = 3.6; this.hitDone = false; this.facing = Math.sign(dx); h.play('Punch_Jab', { once: true, fade: 0.05 }); SFX.creature('crawler', this.x, this.y, 'attack'); return; }
+    if (this.pendC) { this.pendC -= dt; this.move(dt, 0, 0); if (this.pendC <= 0) { this.pendC = 0; if (T && Math.hypot(T.x - this.x, T.y - this.y) < 1.4) this.attack(g, T, this.S.dmg * 0.7); } return; }
+    if (T && dist <= 1.2 && this.cool <= 0) { this.cool = 1.4; this.pendC = 0.45; h.play('Punch_Jab', { once: true, fade: 0.05, speed: 0.7 }); SFX.creature('crawler', this.x, this.y, 'attack'); return; }
     if (T && Math.abs(dx) > 0.7 && Math.abs(dy) < 3) { this.move(dt, this.S.speed, Math.sign(dx)); h.play('Crouch_Fwd_Loop', { speed: 1.9 }); }
     else { this.move(dt, 0, 0); h.play('Crouch_Idle_Loop'); }
   }
@@ -128,7 +144,7 @@ export class Enemy {
     if (this.state === 'watch') { this.move(dt, 0, 0); if (T) this.facing = Math.sign(dx) || this.facing; h.play('Idle_Loop', { speed: 0.4 });
       if (T && Math.abs(dy) < 2.5 && (dist < 9 || (this.alerted && dist < 16))) { this.state = 'charge'; SFX.creature('lurker', this.x, this.y + 1.5, 'attack'); g.onEnemyReveal && g.onEnemyReveal(this); } return; }
     if (this.state === 'charge') { if (!T) { this.state = 'watch'; return; } h.play('Walk_Formal_Loop', { speed: 0.75 }); this.move(dt, this.S.speed, Math.sign(dx));
-      if (dist < this.S.reach && this.cool <= 0) { h.play('Punch_Jab', { once: true, fade: 0.06, speed: 1.2 }); this.cool = 1.6; this.pend = 0.22; this.state = 'strike'; } return; }
+      if (dist < this.S.reach && this.cool <= 0) { h.play('Punch_Jab', { once: true, fade: 0.06, speed: 0.7 }); this.cool = 2.0; this.pend = 0.55; this.state = 'strike'; SFX.creature('stalker', this.x, this.y + 1.5, 'attack'); } return; }
     if (this.state === 'strike') { this.move(dt, 0, 0); this.pend -= dt; if (this.pend <= 0 && !this.struck) { this.struck = true; if (T && Math.hypot(T.x - this.x, T.y - this.y) < this.S.reach + 0.3) this.attack(g, T, this.S.dmg); }
       if (this.pend < -0.35) { this.struck = false; this.state = 'retreat'; this.retT = 1.3 + Math.random(); } return; }
     if (this.state === 'retreat') { this.retT -= dt; this.move(dt, this.S.speed * 0.7, T ? -Math.sign(dx) : -this.facing); h.play('Walk_Formal_Loop', { speed: 0.55 }); if (T) this.facing = Math.sign(dx) || this.facing; if (this.retT <= 0 || this.stagger > 0) this.state = this.stagger > 0 ? 'charge' : 'watch'; return; }
@@ -144,7 +160,7 @@ export class Enemy {
     if (this.state !== 'rush' && wet) { this.state = 'rush'; this.rushT = 0; SFX.creature('wcrawler', this.x, this.y + 0.6, 'attack'); g.onEnemyReveal && g.onEnemyReveal(this); }
     if (this.state === 'rush') { this.rushT += dt; this.facing = Math.sign(P.x - this.x) || this.facing;
       if (this.pend) { this.pend -= dt; this.move(dt, 0, 0); if (this.pend <= 0) { this.pend = 0; if (P.depth > 0.06 && Math.abs(P.x - this.x) < this.S.reach + 0.35) this.attack(g, P, this.S.dmg); } return; }
-      if (Math.abs(P.x - this.x) < this.S.reach && this.cool <= 0) { h.play('Punch_Jab', { once: true, fade: 0.05, speed: 1.4 }); this.pend = 0.22; this.cool = 1.1; return; }
+      if (Math.abs(P.x - this.x) < this.S.reach && this.cool <= 0) { h.play('Punch_Jab', { once: true, fade: 0.05, speed: 0.9 }); this.pend = 0.42; this.cool = 1.4; SFX.creature('wcrawler', this.x, this.y + 0.6, 'attack'); return; }
       this.move(dt, Math.abs(P.x - this.x) > 0.6 ? this.S.speed : 0, Math.sign(P.x - this.x)); this.x = Math.max(seg.x0 + 0.3, Math.min(seg.x1 - 0.3, this.x)); h.play('Crouch_Fwd_Loop', { speed: 2.6 }); if (Math.random() < dt * 14) fx.ripple(this.x, waterAt(this.x), 0.5); return; }
     if (this.state === 'lose') { this.loseT -= dt; this.move(dt, 0, 0); h.play('Idle_Loop', { speed: 0.5 }); if (this.loseT <= 0) { this.state = 'roam'; this.roamT = 0; } return; }
     // roam: slow patrol along its stretch of flooded tunnel

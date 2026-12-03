@@ -33,6 +33,8 @@ md+=["","### Monster voice sets (freesound.org, CC0 1.0)","Each monster has its 
 "| Giant spider | insect chittering | rapid chitter | hiss + chitter burst |",
 "| Brute | deep growls | slow growl + heavy stomp | roars + deep growl |",""]
 for s_ in json.load(open('assets/sfx/sources_monsters.json')): md.append(f"- `{s_['key']}` — “{s_['title']}” by **{s_['user']}** — [freesound #{s_['id']}]({s_['url']}) — {s_['license'].replace('Creative Commons 0','CC0 1.0')}")
+md+=["","### Doors, footsteps and survivor foley (v7, freesound.org, CC0 1.0)","Door creaks, crowbar prying, shoulder barges and wood breaking for the service doors; metal and gravel footsteps per surface; survivor whimpers and frightened breathing (non-verbal, no dialogue).",""]
+for s_ in json.load(open('assets/sfx/sources_v7.json')): md.append(f"- `{s_['key']}` — “{s_['title']}” by **{s_['user']}** — [freesound #{s_['id']}]({s_['url']}) — {s_['license']}")
 open('CREDITS.md','w').write("\n".join(md)+"\n")
 # HTML for the in-game credits panel
 import html,re

@@ -150,3 +150,17 @@ body.touch #objective{top:auto;bottom:calc(152px*var(--ts) + 80px + var(--sab));
 #character .btn:hover,#character .btn:focus-visible{border-left-color:var(--amber);background:linear-gradient(90deg,rgba(232,176,74,.16),rgba(232,176,74,0) 88%)}
 @media (max-height:470px){#character .mkicker,#character .sub{display:none}#character h2.chTitle{font-size:30px}#character .wline{margin:8px 0 4px}#character h3{margin:7px 0 3px}#character .chip{padding:5px 10px 5px 8px;font-size:10px}#character .sideBox{width:min(430px,56vw)}}
 @media (max-height:470px){#character .sideBox{width:min(540px,62vw);overflow:auto}#chOpts{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:start}#character .opt{margin-bottom:2px}#character .chip{padding:4px 8px 4px 7px;font-size:9.5px;letter-spacing:.1em}#character .chip i{width:9px;height:9px}#character .row{margin-top:4px}#character h2.chTitle{font-size:26px}}
+
+/* v7 door mini game: big touch targets, readable on a phone in landscape */
+#mg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.18);touch-action:none;user-select:none;-webkit-user-select:none}
+#mg .mgBox{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:min(560px,70vw);padding:12px 16px;background:rgba(8,10,10,.72);border:1px solid rgba(255,255,255,.14);text-align:center;font-size:12px;letter-spacing:.14em;color:#ddd}
+#mgTitle{font-weight:700;margin-bottom:9px}
+#mgBar{position:relative;height:26px;background:#1b1d1c;border:1px solid #555;overflow:hidden}
+#mgZone{position:absolute;top:0;bottom:0;background:rgba(80,170,90,.75)}
+#mgBar.barge #mgZone{background:rgba(200,140,60,.8)}
+#mgMark{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#f1efe6;box-shadow:0 0 4px #000}
+#mgBar.barge #mgMark{display:none}
+#mgPips{margin-top:7px;font-size:16px;letter-spacing:.4em;min-height:18px;color:#cfc}
+#mgHint{margin-top:3px;font-size:10px;opacity:.75}
+#mgBtn{position:absolute;right:6vw;bottom:10vh;width:150px;height:150px;border-radius:50%;background:rgba(30,32,30,.75);border:2px solid rgba(255,255,255,.4);color:#eee;font:700 20px Helvetica,Arial;letter-spacing:.12em}
+#mgBack{position:absolute;left:4vw;top:4vh;padding:12px 18px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);color:#ddd;font:600 12px Helvetica,Arial;letter-spacing:.15em}

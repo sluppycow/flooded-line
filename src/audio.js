@@ -185,9 +185,10 @@ const POOL = {
   hit: ['mc_hit01', 'mc_hit02', 'mc_hit03', 'bite'], death: ['mc_death01', 'mc_death02', 'mc_death03', 'mc_death04'],
   screech: ['fs_screech', 'scream', 'mc_screech2'], roar: ['roar', 'roar_attack'],
   stepWet: ['mc_wade1', 'mc_wade2'], mstepWet: ['mc_mstepwet1', 'mc_mstepwet2'],
+  barge: ['fd_barge1', 'fd_barge2'], doorBreak: ['fd_break1', 'fd_break2'], splinter: ['fd_splinter1', 'fd_splinter2'], stepMetal: ['fd_stepmetal1', 'fd_stepmetal2', 'fd_stepmetal3', 'fd_stepmetal4'], stepGravel: ['fd_stepgravel1', 'fd_stepgravel2', 'fd_stepgravel3', 'fd_stepgravel4'], whimper: ['fd_whimper_f', 'fd_whimper_m'], sbreath: ['fd_breath_f', 'fd_breath_m'],
   splash: ['mc_splash01', 'mc_splash02', 'mc_splash03', 'mc_splash04', 'splash'], splashS: ['mc_splashs01', 'mc_splashs02', 'mc_splashs03', 'slosh'],
 };
-const SAMPLE_KEYS = [...new Set([...Object.values(POOL).flat(), 'mc_dry', 'stomp', 'squish', 'steps_water', 'steps_concrete', 'fs_barefoot', 'fs_wadeloop', 'fs_pipe', 'drop1', 'drop2', 'mc_driploop', 'mc_trainloop', 'mc_rumbleloop', 'mc_traindepart', 'rumble', 'thunder', 'squelch', 'mc_squelch', 'mc_static', 'radio_end', 'buzz', 'mech', ...VOICE_KEYS])];
+const SAMPLE_KEYS = [...new Set([...Object.values(POOL).flat(), 'mc_dry', 'stomp', 'squish', 'steps_water', 'steps_concrete', 'fs_barefoot', 'fs_wadeloop', 'fs_pipe', 'drop1', 'drop2', 'mc_driploop', 'mc_trainloop', 'mc_rumbleloop', 'mc_traindepart', 'rumble', 'thunder', 'squelch', 'mc_squelch', 'mc_static', 'radio_end', 'buzz', 'mech', 'fd_creak', 'fd_crowbar', ...VOICE_KEYS])];
 export const BUF = {}; let ONS = {};
 async function loadSamples() {
   try { ONS = await (await fetch('assets/sfx/onsets.json')).json(); } catch (e) {}
@@ -221,8 +222,9 @@ Object.assign(SFX, {
   casing(x, y, water, shell) { if (water) return play('drop' + (1 + (Math.random() * 2 | 0)), x, y, { vol: 0.35, wet: 0.6 }); playPool(shell ? 'shell' : 'brass', x, y, { vol: shell ? 0.55 : 0.45, wet: 0.35, dur: 0.9 }); },
   step(x, y, surf, run) { const wet = surf === 'water' || surf === 'deep';
     if (wet) { if (Math.random() < 0.5) playPool('stepWet', x, y, { vol: (run ? 0.7 : 0.5) * (surf === 'deep' ? 1.3 : 1), wet: 0.35, dur: 0.6 }); else play('steps_water', x, y, { vol: (run ? 0.75 : 0.5) * (surf === 'deep' ? 1.3 : 1), wet: 0.3, off: slice('steps_water'), dur: 0.42 }); return; }
-    play('steps_concrete', x, y, { vol: run ? 0.75 : 0.5, wet: 0.3, off: slice('steps_concrete'), dur: 0.3, rate: surf === 'metal' ? 1.2 : 1 });
-    if (surf === 'metal') play('mech', x, y, { vol: run ? 0.12 : 0.08, rate: 2.2 + Math.random() * 0.4, wet: 0.4, off: 0.1, dur: 0.12, hp: 1500 }); },
+    if (surf === 'metal' || surf === 'grate') { playPool('stepMetal', x, y, { vol: run ? 0.6 : 0.42, wet: 0.35, dur: 0.4, off: 0 }); return; }
+    if (surf === 'gravel' || surf === 'ballast') { playPool('stepGravel', x, y, { vol: run ? 0.6 : 0.42, wet: 0.3, dur: 0.4, off: 0 }); return; }
+    play('steps_concrete', x, y, { vol: run ? 0.75 : 0.5, wet: 0.3, off: slice('steps_concrete'), dur: 0.3, rate: surf === 'wood' ? 0.85 : 1 }); },
   splash(x, y, size = 1) { playPool(size > 0.8 ? 'splash' : 'splashS', x, y, { vol: Math.min(1, 0.5 + size * 0.4), wet: 0.5, dur: size > 0.8 ? 1.8 : 1.0, off: 0 }); },
   drop(x, y, v = 0.12) { play('drop' + (1 + (Math.random() * 2 | 0)), x, y, { vol: v * 3, wet: 0.95, rate: 0.8 + Math.random() * 0.5 }); },
   flesh(x, y) { play('squish', x, y, { vol: 0.8, wet: 0.3 }); },
@@ -278,3 +280,13 @@ export function updateAudio(dt, { lightNear = 0, x = 0, y = 0, wet = 0.5, inGame
 // keep trying on every gesture until the context runs; re-arm after an interruption
 for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown']) document.addEventListener(ev, () => { if (!AU.ctx) return; if (AU.ctx.state !== 'running') { playbackSession(); kick(); } else if (silentEl && silentEl.paused) playbackSession(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && AU.ctx && AU.ctx.state !== 'running') { try { AU.ctx.resume().catch(() => {}); } catch (e) {} } });
+
+// v7 foley: doors (creak, crowbar pry, shoulder barges, break-through), survivor whimpers/breathing — all real CC0 recordings (see CREDITS.md)
+Object.assign(SFX, {
+  doorCreak(x, y) { play('fd_creak', x, y, { vol: 0.75, wet: 0.6 }); },
+  pry(x, y, ok) { play('fd_crowbar', x, y, { vol: ok ? 0.8 : 0.55, rate: ok ? 1 : 1.15, wet: 0.6, dur: 0.9 }); if (ok) playPool('splinter', x, y, { vol: 0.55, wet: 0.5, dur: 1.0, off: 0 }); },
+  barge(x, y, ok) { playPool('barge', x, y, { vol: ok ? 0.95 : 0.6, wet: 0.7, off: 0, rate: ok ? 1 : 1.1 }); },
+  doorBreak(x, y) { playPool('doorBreak', x, y, { vol: 1, wet: 0.8, off: 0 }); },
+  whimper(x, y, female) { play(female ? 'fd_whimper_f' : 'fd_whimper_m', x, y, { vol: 0.55, wet: 0.35 }); },
+  sbreath(x, y, female) { play(female ? 'fd_breath_f' : 'fd_breath_m', x, y, { vol: 0.4, wet: 0.3, dur: 3 }); },
+});

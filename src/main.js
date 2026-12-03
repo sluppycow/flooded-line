@@ -20,7 +20,7 @@ async function boot() {
   await loadAll(settings.quality, (k) => { $('bootBar').firstElementChild.style.width = Math.round(k * 100) + '%'; });
   $('bootMsg').textContent = 'Building tunnels...'; await new Promise((r) => setTimeout(r, 30));
   buildLevel(R.scene, settings.quality); initFX(R.scene); initReflect(L.waters, CT.rippleNormal());
-  const game = new Game(); window.__game = game; window.__loadout = loadout; await game.init();
+  const game = new Game(); window.__game = game; window.__loadout = loadout; window.__L = L; await game.init();
   $('bootMsg').textContent = 'Ready'; window.gameReady = true;
   const q = new URLSearchParams(location.search);
   if (q.get('test')) { game.testStart(q); $('boot').classList.add('hidden'); }

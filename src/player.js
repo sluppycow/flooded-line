@@ -10,6 +10,8 @@ import { Laser } from './laser.js';
 import { settings, char, loadout } from './save.js';
 
 const HEIGHT = 1.8, CROUCH_H = 1.2, GRAV = 13;
+// ground under either foot (feet ~0.17 m either side of centre) for floating boxes/pallets; solid floors use the centre only
+function feetGround(x, top) { let best = groundAt(x, top, 0.0); for (const fx2 of [x - 0.17, x + 0.17]) { const g2 = groundAt(fx2, top, 0.0); if (g2 && g2.s.float && (!best || g2.y > best.y)) best = g2; } return best; }
 export class Player {
   constructor(scene) {
     this.scene = scene; this.h = new Human('agent', { look: char }); scene.add(this.h.root);
@@ -81,21 +83,22 @@ export class Player {
       const back = mx !== 0 && Math.sign(mx) !== this.facing;
       let top = (this.crouch ? 1.1 : run && !back ? 4.0 : back ? 1.5 : 2.0) * wade; if (this.heal) top *= 0.4;
       const target = mx * top; const acc = this.grounded ? 14 : 4; this.vx += (target - this.vx) * Math.min(1, acc * dt);
-      if (this.grounded && !lock && consume('jump')) { this.vy = this.depth > 0.4 ? 4.7 : 4.1; this.grounded = false; SFX.step(this.x, this.y, this.depth > 0.1 ? 'water' : this.surf, true); }
+      /* jump buffer + coyote time: a press just before landing or just after stepping off a pallet still jumps */ if (!lock && consume('jump')) this.jumpBuf = 0.16; this.jumpBuf = Math.max(0, (this.jumpBuf || 0) - dt); this.coyote = this.grounded ? 0.14 : Math.max(0, (this.coyote || 0) - dt);
+      if ((this.grounded || this.coyote > 0) && this.jumpBuf > 0 && !lock) { this.jumpBuf = 0; this.coyote = 0; this.vy = this.depth > 0.4 ? 4.7 : 4.1; this.grounded = false; SFX.step(this.x, this.y, this.depth > 0.1 ? 'water' : this.surf, true); }
       // horizontal
       const hh = this.crouch ? CROUCH_H : HEIGHT; let nx = this.x + this.vx * dt; const b = blockX(this.x, nx, this.y + 0.05, hh - 0.1);
       if (b) { nx = b.x - Math.sign(this.vx) * 0.001; if (b.w.deep && !this.deepMsg) { this.deepMsg = 3; ctx.toast && ctx.toast('Too deep to wade. Find another way around.'); } this.vx = 0; }
       this.x = nx; if (this.deepMsg) this.deepMsg = Math.max(0, this.deepMsg - dt);
       // vertical
       if (this.grounded) {
-        const g = groundAt(this.x, this.y, 0.45);
+        const g = feetGround(this.x, this.y + 0.45);
         if (g && this.y - g.y < 0.55) { this.y = g.y; this.vy = 0; this.ground = g.s; }
         else { this.grounded = false; this.vy = 0; }
       }
       if (!this.grounded) {
         const py = this.y; this.vy -= GRAV * dt; if (this.depth > 0.3) this.vy = Math.max(this.vy, -3); this.y += this.vy * dt;
         const c = ceilingAt(this.x, py + 0.5); if (this.y + hh > c && this.vy > 0) { this.y = c - hh; this.vy = 0; }
-        if (this.vy <= 0) { const g = groundAt(this.x, py + 0.01, 0.0); if (g && this.y <= g.y && (!g.s.oneWay || py >= g.y - 0.06)) { this.y = g.y; if (this.vy < -7.5) this.hurt(Math.round((-this.vy - 7.5) * 12)); if (this.vy < -2) { SFX.step(this.x, this.y, this.depth > 0.1 ? 'water' : g.s.mat, true); if (this.depth > 0.1) fx.splash(this.x, wy, 0.8); } this.vy = 0; this.grounded = true; this.ground = g.s; } }
+        if (this.vy <= 0) { /* swept landing with foot width; floats may bob up between frames, so allow the top to be a little above last frame's feet */ const g = feetGround(this.x, py + 0.14); if (g && this.y <= g.y + 0.001 && (!g.s.oneWay || py >= g.y - 0.16)) { this.y = g.y; if (this.vy < -7.5) this.hurt(Math.round((-this.vy - 7.5) * 12)); if (this.vy < -2) { SFX.step(this.x, this.y, this.depth > 0.1 ? 'water' : g.s.mat, true); if (this.depth > 0.1) fx.splash(this.x, wy, 0.8); } this.vy = 0; this.grounded = true; this.ground = g.s; } }
         if (this.y < -6) this.die('You fell into the dark.');
       }
       this.surf = this.ground ? this.ground.mat : 'concrete';

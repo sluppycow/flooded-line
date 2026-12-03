@@ -72,3 +72,10 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - **Bug found + fixed**: the Poly Haven service pistol GLB has a second 'slide-back' copy (*_b) and an empty magazine 0.15 m above the gun; they rendered as a floating pistol since v5. Now hidden.
 - **Loadout preview**: shows the selected gun (primary on open, switches on pick), slow sway camera close on the upper body, key+rim lights, character shifted right of the panel on phone.
 - Test tools: tools/guns6.py, hands6.py, pair.py, lo6.cjs, occ6.cjs, v6check.cjs.
+
+## v7 — milestone 1 (items 1–4)
+- Director (game.js director/reappear/waterZoneAt): one monster active near the player. In a flood zone only that zone's water crawler; dry monsters back off out of sight (Enemy.offUpdate: walk away / crawler sinks) and go dormant. Leaving water: crawler sinks away, one dry monster may return after ~6 s. Titan only spawns on dry ground when nothing else is active. Fewer spawns; train spider + train-ceiling crawler + lurkers removed.
+- Survivor safety: hp 60→160, damage ×0.4 (×0.22 while cowering), 2 s invulnerability after a hit, shuffle-back flee + huddle with whimpers/frightened breathing; monsters prefer the player (survivor target penalty 1.5→9); telegraphs: stalker 0.55 s wind-up + growl, crawler crouch before leap and 0.45 s swipe wind-up, water crawler 0.42 s.
+- Floats: swept landing (+0.14 m), foot-width check for floats, coyote 0.14 s, jump buffer 0.16 s. Hoppables = wet pallets/wooden crates only, yellow tape stripe + top-edge highlight fading in within 3.2 m. Junk (cardboard/plastic) is half-sunk, tilted and pushed off the lane.
+- Doors: d1 x40 open, d2 x97 jammed (crowbar timing: 3 hits in green), d3 x153 stuck (barge: fill meter), d4 x211 jammed, d5 x256 stuck. Noise alerts monsters (hear), no spawns. Overlay #mg (big PRY/BARGE button, BACK; Space/E/Enter/click). State saved in flags.doors.
+- Tests: tools/v7check.cjs (desktop + mobile) 0 errors; shots notes/shots/v7_d*/v7_me_*.
