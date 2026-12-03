@@ -6,6 +6,7 @@ import { L, groundAt, ceilingAt, waterAt, blockX, rayLevel, surfY } from './leve
 import { In, consume } from './input.js';
 import { SFX } from './audio.js';
 import { fx } from './fx.js';
+import { Laser } from './laser.js';
 import { settings, char, loadout } from './save.js';
 
 const HEIGHT = 1.8, CROUCH_H = 1.2, GRAV = 13;
@@ -17,7 +18,7 @@ export class Player {
     this.guns = {}; this.cur = 'side'; this.cool = 0; this.recoil = 0; this.reload = null; this.swapT = 0; this.stepT = 0; this.depth = 0; this.surf = 'concrete'; this.heal = null; this.controlLock = false; this.cine = false;
     this.gunRoot = new THREE.Group(); scene.add(this.gunRoot); this.lightPoint = new THREE.Vector3(); this.muzzle = new THREE.Vector3();
     this.handShell = new THREE.Group(); this.handShell.add(casingMesh('shell')); scene.add(this.handShell); this.handShell.visible = false; this.handMag = new THREE.Group(); scene.add(this.handMag); this.handMag.visible = false;
-    this.noise = 0; this.lastAimInput = 0; this.aimElev = 0; this.trail = []; this.trailD = 0;
+    this.laser = new Laser(scene); this.noise = 0; this.lastAimInput = 0; this.aimElev = 0; this.trail = []; this.trailD = 0;
     this.setLoadout();
   }
   setLoadout(state) {
@@ -40,7 +41,7 @@ export class Player {
     if (this.reload && Math.random() < 0.3) this.reload = null;
     if (this.hp <= 0) { this.hp = 0; this.die(); } return true;
   }
-  die(msg) { if (this.dead) return; this.dead = true; this.deathMsg = msg; this.h.play('Death01', { once: true, fade: 0.15 }); this.h.stopArms(); this.holster = true; this.showGun(); }
+  die(msg) { if (this.dead) return; this.dead = true; this.laser.hide(); this.deathMsg = msg; this.h.play('Death01', { once: true, fade: 0.15 }); this.h.stopArms(); this.holster = true; this.showGun(); }
   // ---------------- update ----------------
   update(dt, ctx) {
     const h = this.h; this.inv = Math.max(0, this.inv - dt); this.cool = Math.max(0, this.cool - dt); this.recoil = Math.max(0, this.recoil - dt * (this.gun && this.gun.W.pellets > 1 ? 4.2 : 7));
@@ -114,6 +115,7 @@ export class Player {
     if (this.heal) { this.heal.t += dt; if (this.heal.t > 2) { this.hp = Math.min(100, this.hp + 60); this.heal = null; SFX.pickup(); ctx.toast && ctx.toast('+60 health'); } }
     // ---- animation ----
     this.animate(dt, run, mx);
+    this.laser.update(this, ctx, dt);
   }
   assist(a, ctx) { if (!settings.aimAssist || !ctx.enemies) return a; let best = null, bd = 0.22; const sh = this.shoulder;
     for (const e of ctx.enemies) { if (e.dead || !e.visible) continue; const c = e.center(); const d = Math.hypot(c.x - sh.x, c.y - sh.y); if (d > 18) continue; const ea = Math.atan2(c.y - sh.y, c.x - sh.x); const da = Math.abs(angDiff(ea, a)); if (da < bd) { bd = da; best = ea; } }
@@ -140,8 +142,9 @@ export class Player {
     fx.muzzle(mz, this.aimDir, W.pellets > 1 ? 1.5 : W.slot === 'prim' ? 1.15 : 0.9);
     SFX.gun(W.snd, this.x, this.y + 1.4);
     const o = { x: mz.x, y: mz.y };
+    let base = this.aim; { const lz = this.laser.hit; if (this.laser.on && lz) { const ddx = lz.x - mz.x, ddy = lz.y - mz.y; if (ddx * ddx + ddy * ddy > 0.6) base = Math.atan2(ddy, ddx); } } /* bullets go to the laser dot */
     for (let p = 0; p < W.pellets; p++) {
-      const a = this.aim + (gauss() * W.spread) * (this.crouch ? 0.7 : 1) * (Math.abs(this.vx) > 2.5 ? 1.6 : 1);
+      const a = base + (gauss() * W.spread) * (this.crouch ? 0.7 : 1) * (Math.abs(this.vx) > 2.5 ? 1.6 : 1);
       const dx = Math.cos(a), dy = Math.sin(a); let range = W.range; let hitE = null, tE = range;
       for (const e of ctx.enemies) { if (e.dead) continue; const t = e.rayHit(o.x, o.y, dx, dy, range); if (t !== null && t < tE) { tE = t; hitE = e; } }
       const lh = rayLevel(o.x, o.y, dx, dy, range);
@@ -158,14 +161,14 @@ export class Player {
   }
   eject() { const m = this.gun.model, W = this.gun.W; const ep = m.group.localToWorld(m.eject.clone()); const up = new THREE.Vector3(-this.aimDir.y, this.aimDir.x, 0).multiplyScalar(this.facing);
     fx.casing(ep, new THREE.Vector3(up.x * 1.5 - this.aimDir.x * 1.2, 2.2 + Math.random(), (this.facing > 0 ? 1 : -1) * (0.6 + Math.random() * 0.6)), W.casing); }
-  startReload() { const g = this.gun; this.reload = { t: 0, empty: g.mag === 0, shells: 0, phase: 0, stop: false }; if (!g.W.shell) { SFX.magOut(this.x, this.y + 1.2); } }
+  startReload() { const g = this.gun; this.reload = { t: 0, empty: g.mag === 0, shells: 0, phase: 0, stop: false }; if (!g.W.shell) { SFX.magOut(this.x, this.y + 1.2); } else if (g.W.bolt) SFX.bolt(this.x, this.y + 1.2); }
   tickReload(dt) {
     const r = this.reload, g = this.gun, W = g.W; r.t += dt; if (window.RT_FREEZE !== undefined) r.t = window.RT_FREEZE * (W.shell ? W.reload : W.reload + (r.empty ? W.rack : 0)); const m = g.model;
     if (W.shell) {
       const per = W.reload; const k = r.t / per;
       if (k >= 0.75 && !r.ins) { r.ins = true; if (g.reserve > 0 && g.mag < W.mag) { g.mag++; g.reserve--; SFX.shellIn(this.x, this.y + 1.2); } }
-      if (k >= 1) { r.t = 0; r.ins = false; if (g.mag >= W.mag || g.reserve <= 0 || r.stop) { if (r.empty && !r.pumped) { r.pumping = true; } else { this.reload = null; } } }
-      if (r.pumping) { r.pt = (r.pt || 0) + dt; if (r.pt > 0.12 && !r.pumped) { r.pumped = true; SFX.pump(this.x, this.y + 1.2); } if (r.pt > W.pump) this.reload = null; }
+      if (k >= 1) { r.t = 0; r.ins = false; if (g.mag >= W.mag || g.reserve <= 0 || r.stop) { if ((r.empty || W.bolt) && !r.pumped) { r.pumping = true; } else { this.reload = null; } } }
+      if (r.pumping) { r.pt = (r.pt || 0) + dt; if (r.pt > 0.12 && !r.pumped) { r.pumped = true; (W.bolt ? SFX.bolt : SFX.pump).call(SFX, this.x, this.y + 1.2); } if (r.pt > W.pump) this.reload = null; }
       return;
     }
     const dur = W.reload + (r.empty ? W.rack : 0); const k = r.t / dur;
@@ -233,7 +236,7 @@ export class Player {
     m.group.position.copy(m.grip).negate(); m.group.updateMatrixWorld(true);
     // slide / pump animation
     if (m.parts.slide) { const st = W.rate - this.cool; const cyc = this.cool > 0 ? (st < 0.022 ? st / 0.022 : Math.max(0, 1 - (st - 0.022) / 0.05)) : 0; const back = Math.max(cyc, (g.mag === 0 && !r) ? 1 : 0); const rkk = r ? r.t / (W.reload + (r.empty ? W.rack : 0)) : 0; const rk = r && r.empty && (rkk < 0.86 || (rkk > 0.88 && rkk < 0.93)) ? 1 : 0; m.parts.slide.position.x = m.parts.slide.userData.x0 - Math.max(back, rk) * 0.03; }
-    let pump = 0; if (W.shell) { if (this.pumpT) { this.pumpT += dt; const k = this.pumpT / W.pump; if (k > 0.25 && !this.pumpEj) { this.pumpEj = true; SFX.pump(this.x, this.y + 1.3); this.eject(); } pump = Math.sin(Math.min(1, k) * Math.PI); if (k >= 1) { this.pumpT = 0; this.pumpEj = false; } } if (r && r.pumping) pump = Math.sin(Math.min(1, (r.pt || 0) / W.pump) * Math.PI); m.parts.pump.position.x = m.parts.pump.userData.x0 - pump * 0.085; }
+    let pump = 0; if (W.shell) { if (this.pumpT) { this.pumpT += dt; const k = this.pumpT / W.pump; if (k > 0.25 && !this.pumpEj) { this.pumpEj = true; (W.bolt ? SFX.bolt : SFX.pump).call(SFX, this.x, this.y + 1.3); this.eject(); } pump = Math.sin(Math.min(1, k) * Math.PI); if (k >= 1) { this.pumpT = 0; this.pumpEj = false; } } if (r && r.pumping) pump = Math.sin(Math.min(1, (r.pt || 0) / W.pump) * Math.PI); if (W.bolt) { let open = 0; if (this.pumpT) { const k = Math.min(1, this.pumpT / W.pump); open = Math.min(smooth(k / 0.3), 1 - smooth((k - 0.62) / 0.38)); } if (r) open = r.pumping ? 1 - smooth((r.pt || 0) / W.pump) : 1; this.boltOpen = open; const lift = smooth(open / 0.3), back = smooth((open - 0.3) / 0.7); m.parts.pump.rotation.x = -lift * 1.05; m.parts.pump.position.x = m.parts.pump.userData.x0 - back * 0.088; } else m.parts.pump.position.x = m.parts.pump.userData.x0 - pump * 0.085; }
     // hands: palm-centred poses with finger curls (degrees per joint)
     const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(gr.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(gr.quaternion), side = new THREE.Vector3(0, 0, 1).applyQuaternion(gr.quaternion);
     const gripW = gr.localToWorld(new THREE.Vector3(0, 0, 0)); const G = (v) => m.group.localToWorld(v.clone());
@@ -250,19 +253,19 @@ export class Player {
       // pistol: real joint targets in gun space (x fwd, y up, z = shooter's right). Grip below the guard spans y 0.01..-0.05,
       // front strap x ~0.035, back strap x ~-0.03, panels at z +-0.015. Middle knuckle sits at the front-right corner just under
       // the guard; metacarpals run perpendicular to the 20 deg grip rake; middle/ring/pinky wrap the front strap onto the left panel.
-      const F = window.FH || [0.036, 0.019, 0.025, 0.14, 0.0, 85, 92, 38];
+      const F = window.FH || m.hand?.F || [0.036, 0.019, 0.025, 0.14, 0.0, 85, 92, 38];
       const fy = fwd.clone().multiplyScalar(0.93).addScaledVector(up, -F[3]); const fn = side.clone().negate().addScaledVector(fwd, F[4]);
-      const T = window.FT || [0.055, 0.058, -0.032];
+      const T = window.FT || m.hand?.T || [0.055, 0.058, -0.032];
       const c = { i: firing ? [0, 38, 24] : (window.ICR || [6, 34, 28]), m: [F[5], F[6], F[7]], r: [F[5] + 3, F[6], F[7]], p: [F[5] + 6, F[6] - 6, F[7]], t: [0, 10, 6] };
-      const I = window.FI || [0.078, 0.043, 0.02];
-      c.aim = { t: { pt: GR(T[0], T[1], T[2]) }, i: { pt: firing ? GR(0.06, 0.042, 0.004) : GR(I[0], I[1], I[2]) } };
+      const I = window.FI || m.hand?.I || [0.078, 0.043, 0.02];
+      c.aim = { t: { pt: GR(T[0], T[1], T[2]) }, i: { pt: firing ? GR(...(m.hand?.fireI || [0.06, 0.042, 0.004])) : GR(I[0], I[1], I[2]) } };
       h.handAt('R', 'f_middle01', GR(F[0], F[1], F[2]), fy, fn, c, poleR);
     } else h.poseHand('R', gripW.clone().addScaledVector(side, 0.021).addScaledVector(up, 0.02).addScaledVector(fwd, -0.004), fwd.clone().multiplyScalar(0.97).addScaledVector(up, -0.2), side.clone().negate(), CR, poleR);
     // support hand keyframes
     const P = (pos, Y, N, c) => ({ pos, Y, N, c });
     const cupC = { i: [48, 55, 35], m: [62, 70, 45], r: [66, 70, 45], p: [70, 70, 42], t: [4, 6, 4] };
     let sup;
-    if (W.shell) { const pp = m.parts.pump.getWorldPosition(new THREE.Vector3()); sup = P(pp.addScaledVector(up, -0.03).addScaledVector(side, -0.01), fwd.clone().multiplyScalar(0.75).addScaledVector(side, 0.55).addScaledVector(up, -0.05), up.clone().multiplyScalar(0.9).addScaledVector(side, 0.25), { i: [40, 50, 35], m: [52, 60, 40], r: [55, 62, 40], p: [58, 62, 40], t: [25, 12, 6] }); }
+    if (W.shell) { const pp = m.supportPt ? G(m.supportPt) : m.parts.pump.getWorldPosition(new THREE.Vector3()); sup = P(pp.addScaledVector(up, -0.03).addScaledVector(side, -0.01), fwd.clone().multiplyScalar(0.75).addScaledVector(side, 0.55).addScaledVector(up, -0.05), up.clone().multiplyScalar(0.9).addScaledVector(side, 0.25), { i: [40, 50, 35], m: [52, 60, 40], r: [55, 62, 40], p: [58, 62, 40], t: [25, 12, 6] }); }
     else if (W.slot === 'side') { const S = window.SH || [0.036, -0.004, -0.032, 0.35, 0.3, 70, 80, 40];
       // support hand: palm on the exposed left panel, fingers over the firing fingers under the guard, thumb forward under the slide
       const sy = fwd.clone().multiplyScalar(0.72).addScaledVector(up, -S[3]).addScaledVector(side, S[4]); const ST = window.ST || [0.14, 0.04, -0.028];
@@ -274,10 +277,10 @@ export class Player {
       if (W.shell) {
         if (!r.pumping) { const k = (r.t / W.reload) % 1; const sad = G(m.saddle || m.port); const port = G(m.port);
           const atSad = P(sad.clone().addScaledVector(side, -0.03), fwd.clone().multiplyScalar(0.3).addScaledVector(up, -0.95), side.clone(), grab);
-          const below = P(port.clone().addScaledVector(up, -0.07).addScaledVector(fwd, -0.03), fwd.clone(), up.clone(), grab);
-          const push = P(port.clone().addScaledVector(up, -0.035).addScaledVector(fwd, 0.01), fwd.clone(), up.clone(), { ...grab, t: [10, 5, 0] });
+          const sg = m.portTop ? -1 : 1; const below = P(port.clone().addScaledVector(up, -0.07 * sg).addScaledVector(fwd, -0.03), fwd.clone(), up.clone().multiplyScalar(sg), grab);
+          const push = P(port.clone().addScaledVector(up, -0.035 * sg).addScaledVector(fwd, 0.01), fwd.clone(), up.clone().multiplyScalar(sg), { ...grab, t: [10, 5, 0] });
           pose = blendKeys([[0, sup], [0.3, atSad], [0.4, atSad], [0.62, below], [0.76, push], [1, sup]], k);
-          this.handShell.visible = k > 0.33 && k < 0.76; if (m.saddleShells) { const n = m.saddleShells.length; m.saddleShells.forEach((sh2, i) => sh2.visible = i < Math.min(n, g.reserve) - (k > 0.33 && k < 0.76 ? 1 : 0)); }
+          { const ck = W.cart || 'shell'; if (this.handShell.userData.k !== ck) { this.handShell.clear(); this.handShell.add(casingMesh(ck)); this.handShell.userData.k = ck; } } this.handShell.visible = k > 0.33 && k < 0.76; if (m.saddleShells) { const n = m.saddleShells.length; m.saddleShells.forEach((sh2, i) => sh2.visible = i < Math.min(n, g.reserve) - (k > 0.33 && k < 0.76 ? 1 : 0)); }
         }
       } else {
         const dur = W.reload + (r.empty ? W.rack : 0); const k = r.t / dur; const mw = G(m.magwell || m.grip); const belt = h.magPouch ? h.magPouch.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.05 * f, 0.07, 0)) : h.bonePos('hips').add(new THREE.Vector3(0.1 * f, 0.03, 0.17 * f));
@@ -304,6 +307,7 @@ export class Player {
     for (const [s, o] of [['R', 0], ['L', Math.PI]]) { const ry = this.y + 1.55 + 0.15 * Math.sin(ph + o); const t = new THREE.Vector3(l.x + (s === 'R' ? 0.2 : -0.2) * -1, Math.round(ry / 0.3) * 0.3, -0.12); h.twoBone(B['upper_arm' + s], B['forearm' + s], B['hand' + s], t, h.bonePos('upper_arm' + s).add(new THREE.Vector3(0, -0.5, 0.5))); }
     const hd = h.bonePos('head'); this.lightPoint.copy(hd).add(new THREE.Vector3(0, 0.15, 0.1)); }
 }
+const smooth = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
 function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
 function falloff(d) { return d < 6 ? 1 : Math.max(0.25, 1 - (d - 6) / 18); }
 function blendKeys(keys, k) { k = Math.max(0, Math.min(1, k)); let i = 0; while (i < keys.length - 2 && k > keys[i + 1][0]) i++; const [t0, a] = keys[i], [t1, b] = keys[i + 1]; const u = ease((k - t0) / Math.max(1e-5, t1 - t0)); const lc = (x, y) => [0, 1, 2].map((j) => (x[j] || 0) + ((y[j] || 0) - (x[j] || 0)) * u); const c = {}; for (const key of ['i', 'm', 'r', 'p', 't']) c[key] = lc(a.c[key] || a.c.m, b.c[key] || b.c.m); const ac = u < 0.3 ? a.c.aim : u > 0.7 ? b.c.aim : null; if (ac) c.aim = ac;

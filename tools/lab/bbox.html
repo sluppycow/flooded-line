@@ -1,0 +1,5 @@
+<html><body><script type="importmap">{"imports":{"three":"../../lib/three.module.min.js","three/addons/":"../../lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+new GLTFLoader().load(new URLSearchParams(location.search).get('f'),g=>{g.scene.updateMatrixWorld(true);const out=[];g.scene.traverse(o=>{if(o.isMesh||o.isGroup||o.type==='Object3D'){const b=new THREE.Box3().setFromObject(o);if(!b.isEmpty())out.push(o.name+' ['+o.type+'] min '+b.min.toArray().map(v=>v.toFixed(3))+' max '+b.max.toArray().map(v=>v.toFixed(3)));}});window.info=out;window.done=1;});
+</script></body></html>

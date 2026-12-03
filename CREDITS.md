@@ -17,7 +17,8 @@ Made for Aidyn Shippey (@sluppycow). Game code, level design, story, radio scrip
 - Textures *mychief-subway-tile-wet, concrete-grimy, rust-steel, rusty-plate, floor-wet* (Poly Haven bases, CC0), *catwalk-grate* (ambientCG MetalWalkway008 by Lennart Demes, CC0), *water-murky* (procedural, CC0).
 
 ## Poly Haven models (CC0 1.0) — https://polyhaven.com
-- [Service Pistol (reference)](https://polyhaven.com/a/service_pistol) — Mateusz Sadek
+- [Service Pistol (the 8-shot steel-frame pistol)](https://polyhaven.com/a/service_pistol) — Mateusz Sadek
+- [Bolt Action Rifle 7.62 (the 7.62x54R rifle)](https://polyhaven.com/a/bolt_action_rifle_7_62) — Mateusz Sadek
 - [Mounted Fluorescent Lights](https://polyhaven.com/a/mounted_fluorescent_lights) — Ulan Cabanilla
 - [Wet Floor Sign 01](https://polyhaven.com/a/WetFloorSign_01) — Fran Calvente
 - [Metal Trash Can](https://polyhaven.com/a/metal_trash_can)
@@ -74,6 +75,9 @@ Every sound is a real recording — no synthesized gunshots, monsters or radio t
 - “[6 short water splashes](https://opengameart.org/content/6-short-water-splashes)” by **ezwa (pdsounds.org); cut by qubodup** — CC0 / public domain — used for `mc_splashs01`, `mc_splashs02`, `mc_splashs03`
 - “[Radio static during a thunderstorm](https://commons.wikimedia.org/wiki/File:Radiostatictstorm.wav)” by **Couch-scratching-cats** — CC0 — used for `mc_squelch`, `mc_static`
 - “[London Underground 1996 Stock train departing a station](https://commons.wikimedia.org/wiki/File:London_Underground_1996_Stock_train_departing_a_station.ogg)” by **Philt3r** — CC-BY 4.0 — used for `mc_traindepart`
+
+### OpenGameArt recordings
+- “[Gunshot Sounds](https://opengameart.org/content/gunshot-sounds)” by **Vincent Sevedge (Tabasco)** — CC-BY 3.0 (listed CC0 on OpenGameArt; credited anyway) — real target-shooting recordings: Mosin-Nagant rifle shots (`oga_mosin1`–`4`) for the 7.62x54R bolt-action rifle, CZ-52 pistol shots (`oga_cz1`–`3`) for the 8-shot steel-frame pistol. Trimmed, high-passed and lightly de-noised.
 
 ### freesound.org recordings (CC0 1.0)
 No attribution required; credited with thanks. Downloaded as freesound HQ previews.

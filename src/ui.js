@@ -21,6 +21,7 @@ const SET_DEFS = [
   ['touchOpacity', 'Touch control opacity', 'range', [0.2, 1, 0.05], (v) => Math.round(v * 100) + '%'],
   ['invertY', 'Invert aim stick (phone)', 'check'],
   ['aimAssist', 'Aim assist (phone)', 'check'],
+  ['laser', 'Laser sights', 'check'],
 ];
 export function show(id) { for (const s of ['menu', 'settings', 'loadout', 'character', 'credits', 'pause', 'dead', 'ending']) $(s).classList.toggle('hidden', s !== id); }
 export function hideAll() { show('__none'); }

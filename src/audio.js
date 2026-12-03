@@ -178,7 +178,7 @@ const VOICES = {
 };
 const VOICE_KEYS = [...new Set([...Object.values(VOICES).flatMap((v) => [...v.idle, ...v.approach, ...v.attack].map((o) => o.k)), 'mx_rico1', 'mx_rico2', 'mx_rico3', 'mx_clang', 'mm_call_distant_01', 'mm_call_distant_02', 'mm_call_distant_03', 'mm_step_concrete_01', 'mm_step_concrete_02', 'mm_step_concrete_03', 'mm_step_concrete_04', 'mm_step_water_01', 'mm_step_water_02', ...Object.values(VOICES).flatMap((v) => (v.roar || []).map((o) => o.k))])];
 const POOL = {
-  pistol: ['mc_pistol01', 'mc_pistol02', 'mc_pistol03'], shotgun: ['mc_shotgun01', 'mc_shotgun02', 'mc_shotgun03', 'mc_shotgun04'],
+  pistol: ['mc_pistol01', 'mc_pistol02', 'mc_pistol03'], rifle: ['oga_mosin1', 'oga_mosin2', 'oga_mosin3', 'oga_mosin4'], steel: ['oga_cz1', 'oga_cz2', 'oga_cz3'], shotgun: ['mc_shotgun01', 'mc_shotgun02', 'mc_shotgun03', 'mc_shotgun04'],
   magOut: ['mc_magout1', 'mc_magout2'], magIn: ['mc_magin1', 'mc_magin2'], slide: ['mc_slide2'], pump: ['mc_pump1'], shellIn: ['mc_shellin02', 'mc_shellin03', 'mc_shellin01'],
   brass: ['fs_brass1', 'fs_brass2', 'fs_brass3'], shell: ['fs_shells', 'shell_drop'],
   growl: ['mc_growl01', 'mc_growl02', 'mc_growl03', 'mc_growl04', 'snarl', 'snarl2'], attack: ['mc_attack01', 'mc_attack02', 'mc_attack03', 'roar_attack'],
@@ -206,7 +206,11 @@ const synth = {};
 for (const k of Object.keys(SFX)) synth[k] = SFX[k];
 const VOICE = { titan: 0.6, wcrawler: 1.1, lurker: 1, stalker: 0.9, crawler: 1.3, brute: 0.68, spitter: 1.05 };
 Object.assign(SFX, {
-  gun(kind, x, y) { const sg = kind === 'shotgun'; playPool(sg ? 'shotgun' : 'pistol', x, y, { vol: sg ? 1.0 : 0.9, rate: kind === 'revolver' ? 0.85 : kind === 'carbine' ? 1.08 : 1, wet: 1.25 }); },
+  gun(kind, x, y) { const sg = kind === 'shotgun'; /* real recordings: rifle = Mosin-Nagant, steel = CZ-52 (OpenGameArt 'Gunshot Sounds', V. Sevedge, CC-BY 3.0) */
+    if (kind === 'rifle') { playPool('rifle', x, y, { vol: 1.0, rate: 1, wet: 1.4, off: 0 }); return; }
+    if (kind === 'steel') { playPool('steel', x, y, { vol: 0.95, rate: 1, wet: 1.25, off: 0 }); return; }
+    playPool(sg ? 'shotgun' : 'pistol', x, y, { vol: sg ? 1.0 : 0.9, rate: 1, wet: 1.25 }); },
+  bolt(x, y) { playPool('slide', x, y, { vol: 0.9, wet: 0.3, rate: 0.62, dur: 0.45 }); setTimeout(() => playPool('pump', x, y, { vol: 0.6, wet: 0.3, rate: 1.5, dur: 0.3 }), 230); },
   dry(x, y) { play('mc_dry', x, y, { vol: 0.8, wet: 0.2, off: 0 }); },
   magOut(x, y) { playPool('magOut', x, y, { vol: 0.85, wet: 0.25, dur: 0.4 }); },
   magIn(x, y) { playPool('magIn', x, y, { vol: 0.95, wet: 0.25, dur: 0.4 }); },

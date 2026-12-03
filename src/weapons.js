@@ -4,9 +4,9 @@ import { A, pbr, cloneModel } from './assets.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 export const WEAPONS = {
   pistol: { name: '9MM SERVICE PISTOL', slot: 'side', mag: 15, reserve: 45, dmg: 24, pellets: 1, spread: 0.012, rate: 0.17, auto: false, reload: 1.55, rack: 0.35, recoil: 0.2, kick: 0.035, snd: 'pistol', range: 60, desc: 'Reliable 15-round sidearm.', twoHand: true, casing: 'pistol' },
-  p45: { name: '.45 COMPACT', slot: 'side', mag: 8, reserve: 32, dmg: 40, pellets: 1, spread: 0.018, rate: 0.24, auto: false, reload: 1.45, rack: 0.35, recoil: 0.3, kick: 0.05, snd: 'revolver', range: 50, desc: 'Fewer rounds, heavy stopping power.', twoHand: true, casing: 'pistol', tint: 0x6a6258 },
+  p8: { name: '8-SHOT STEEL-FRAME PISTOL', slot: 'side', mag: 8, reserve: 32, dmg: 38, pellets: 1, spread: 0.016, rate: 0.3, auto: false, reload: 1.9, rack: 0.4, recoil: 0.28, kick: 0.045, snd: 'steel', range: 55, desc: 'Old-school steel service pistol with wood grips. Fewer rounds, hits harder, slower to reload.', twoHand: true, casing: 'pistol' },
   shotgun: { name: '12GA PUMP SHOTGUN', slot: 'prim', mag: 6, reserve: 18, dmg: 13, pellets: 9, spread: 0.085, rate: 0.9, auto: false, reload: 0.55, shell: true, pump: 0.42, recoil: 0.32, kick: 0.07, snd: 'shotgun', range: 24, desc: 'Devastating up close. Loads one shell at a time.', casing: 'shell' },
-  carbine: { name: '5.56 CARBINE', slot: 'prim', mag: 30, reserve: 90, dmg: 20, pellets: 1, spread: 0.022, rate: 0.085, auto: true, reload: 2.3, rack: 0.3, recoil: 0.09, kick: 0.02, snd: 'carbine', range: 70, desc: 'Full-auto, 30-round magazine.', casing: 'rifle' },
+  rifle: { name: '7.62x54R BOLT-ACTION RIFLE', slot: 'prim', mag: 5, reserve: 25, dmg: 90, pellets: 1, spread: 0.004, rate: 1.15, auto: false, reload: 0.62, shell: true, bolt: true, cart: 'cart', pump: 0.95, recoil: 0.5, kick: 0.11, snd: 'rifle', range: 120, desc: 'Scoped hunting rifle. One shot, one kill, then cycle the bolt. Loads one round at a time.', casing: 'rifle' },
 };
 export const GADGETS = {
   flare: { name: 'ROAD FLARES', uses: 3, desc: 'Throw a burning flare. Light that creatures keep away from.' },
@@ -106,18 +106,44 @@ export function buildGun(id) {
     g.add(bx(0.006, 0.008, 0.006, m.brass, 0.6, 0.032, 0));
     const lt = cy(0.016, 0.065, m.poly, 0.52, -0.037, 0, 14); g.add(lt); g.add(RB(0.034, 0.024, 0.024, m.metal, 0.52, -0.019, 0, 0.004)); g.add(new THREE.Mesh(new THREE.TorusGeometry(0.0165, 0.0025, 6, 18), m.metal).rotateY(Math.PI / 2).translateZ(0).translateX(0).translateY(-0.016)); g.children[g.children.length - 1].position.set(0.505, -0.016, 0); const ln = new THREE.Mesh(new THREE.CircleGeometry(0.013, 14), m.lens); ln.rotation.y = Math.PI / 2; ln.position.set(0.553, -0.035, 0); g.add(ln);
     out.grip = new THREE.Vector3(-0.075, -0.055, 0); out.support = new THREE.Vector3(0.18, -0.03, 0); out.muzzle = new THREE.Vector3(0.6, 0.016, 0); out.eject = new THREE.Vector3(0.07, 0.01, 0.02); out.light = new THREE.Vector3(0.56, -0.035, 0); out.butt = new THREE.Vector3(-0.39, -0.03, 0); out.port = new THREE.Vector3(0.06, -0.038, 0);
-  } else if (id === 'carbine') {
-    g.add(bx(0.25, 0.055, 0.034, m.metal, 0.07, 0, 0)); g.add(bx(0.25, 0.05, 0.05, m.poly2, 0.32, 0.0, 0));
-    for (let i = 0; i < 7; i++) g.add(bx(0.018, 0.006, 0.052, m.poly, 0.215 + i * 0.034, 0.027, 0));
-    g.add(cy(0.008, 0.2, m.steel, 0.54, 0.0, 0, 10)); g.add(cy(0.012, 0.05, m.metal, 0.655, 0, 0, 10));
-    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.19, 0.026), m.metal); mag.geometry.translate(0, -0.095, 0); mag.position.set(0.075, -0.025, 0); mag.rotation.z = 0.18; g.add(mag); out.parts.mag = mag; mag.userData.p0 = mag.position.clone();
-    const pg = bx(0.03, 0.09, 0.03, m.poly, -0.015, -0.06, 0, -0.3); g.add(pg);
-    g.add(bx(0.22, 0.03, 0.03, m.poly, -0.17, -0.005, 0)); g.add(bx(0.18, 0.05, 0.034, m.poly, -0.2, -0.03, 0, 0.1)); g.add(bx(0.03, 0.1, 0.04, m.poly2, -0.3, -0.03, 0));
-    const optic = cy(0.018, 0.08, m.poly, 0.1, 0.06, 0, 14); g.add(optic); g.add(bx(0.05, 0.02, 0.025, m.poly, 0.1, 0.035, 0));
-    const lt = cy(0.015, 0.08, m.poly, 0.4, -0.042, 0, 12); g.add(lt); g.add(bx(0.03, 0.012, 0.022, m.metal, 0.4, -0.027, 0)); const ln = new THREE.Mesh(new THREE.CircleGeometry(0.012, 12), m.lens); ln.rotation.y = Math.PI / 2; ln.position.set(0.441, -0.04, 0); g.add(ln);
-    out.grip = new THREE.Vector3(-0.02, -0.055, 0); out.support = new THREE.Vector3(0.33, -0.03, 0); out.muzzle = new THREE.Vector3(0.68, 0, 0); out.eject = new THREE.Vector3(0.09, 0.02, 0.02); out.light = new THREE.Vector3(0.44, -0.04, 0); out.butt = new THREE.Vector3(-0.31, -0.02, 0); out.magwell = new THREE.Vector3(0.08, -0.1, 0);
+  } else if (id === 'p8' && A.models.service_pistol) {
+    // Poly Haven "Service Pistol" (Mateusz Sadek, CC0): steel-frame semi-auto with walnut grips. Model space: +x forward, +y up. 0.222 m long.
+    const SX = window.P8X ?? -0.004, SY = window.P8Y ?? 0.008; const src = cloneModel('service_pistol'); const inner = new THREE.Group(); inner.position.set(SX, SY, 0); inner.add(src); g.add(inner);
+    const named = {}; src.traverse((o) => { if (o.isMesh) { o.castShadow = true; named[o.name.replace('service_pistol_', '')] = o; } });
+    if (named.bullet) named.bullet.visible = false;
+    g.updateMatrixWorld(true); const sl = new THREE.Group(); g.add(sl); const magG = new THREE.Group(); g.add(magG); sl.updateMatrixWorld(true); magG.updateMatrixWorld(true);
+    if (named.slide_a) sl.attach(named.slide_a); if (named.magazine_loaded) magG.attach(named.magazine_loaded);
+    out.parts.slide = sl; sl.userData.x0 = 0; out.parts.mag = magG; magG.userData.p0 = magG.position.clone();
+    // clip-on compact weapon light + laser under the barrel, ahead of the trigger guard
+    const lt = cloneModel('mc_light'); const lw = new THREE.Group(); lw.rotation.y = Math.PI / 2; lw.position.set(0.087 + SX, 0.047 + SY, 0); lw.add(lt); g.add(lw);
+    lt.traverse((o) => { if (o.isMesh) o.castShadow = true; if (/lens/.test(o.name) && o.isMesh) o.material = m.lens; });
+    out.grip = new THREE.Vector3(0, window.GOFF ?? -0.014, 0); out.support = new THREE.Vector3(0.0, -0.015, -0.025);
+    out.muzzle = new THREE.Vector3(0.172 + SX, 0.0625 + SY, 0); out.eject = new THREE.Vector3(0.02 + SX, 0.075 + SY, 0.012); out.light = new THREE.Vector3(0.157 + SX, 0.027 + SY, 0);
+    out.magwell = new THREE.Vector3(0.0 + SX, -0.05 + SY, 0); out.slideTop = new THREE.Vector3(-0.02 + SX, 0.085 + SY, 0); out.hand = { F: [0.027, 0.02, 0.026, 0.14, 0, 85, 92, 38], T: [0.045, 0.06, -0.032], I: [0.066, 0.034, 0.02], fireI: [0.05, 0.034, 0.004] };
+  } else if (id === 'rifle' && A.models.bolt_action_rifle_7_62) {
+    // Poly Haven "Bolt Action Rifle 7.62" (Mateusz Sadek, CC0): Mosin-type scoped 7.62x54R, 1.23 m, +x muzzle. Origin kept in model space.
+    const src = cloneModel('bolt_action_rifle_7_62'); g.add(src); src.updateMatrixWorld(true); const named = {};
+    src.traverse((o) => { if (o.isMesh || o.isGroup) { if (o.isMesh) { o.castShadow = true; } named[o.name.replace('bolt_action_rifle_7_62_', '')] = o; } });
+    if (named.bullet_54mm) named.bullet_54mm.visible = false;
+    const bp = new THREE.Vector3(); if (named.bolt_a) named.bolt_a.getWorldPosition(bp); const bg = new THREE.Group(); bg.position.copy(bp); g.add(bg); bg.updateMatrixWorld(true);
+    if (named.bolt_a) bg.attach(named.bolt_a); if (named.bolt_b) bg.attach(named.bolt_b); out.parts.pump = bg; bg.userData.x0 = bg.position.x; bg.userData.bolt = true;
+    // clamp-on weapon light + laser under the handguard
+    const lt = cloneModel('mc_light'); const lw = new THREE.Group(); lw.rotation.y = Math.PI / 2; lw.position.set(0.355, 0.0265, 0); lw.add(lt); g.add(lw);
+    lt.traverse((o) => { if (o.isMesh) o.castShadow = true; if (/lens/.test(o.name) && o.isMesh) o.material = m.lens; });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0245, 0.0245, 0.013, 20, 1, true), m.steel); band.rotation.z = Math.PI / 2; band.position.set(0.39, 0.0435, 0); band.castShadow = true; g.add(band);
+    const bnd2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0237, 0.0237, 0.013, 20, 1, true), m.steel); bnd2.rotation.z = Math.PI / 2; bnd2.position.set(0.39, 0.0435, 0); bnd2.material = m.steel.clone(); bnd2.material.side = THREE.BackSide; g.add(bnd2);
+    g.add(bx(0.028, 0.006, 0.026, m.steel, 0.39, 0.0235, 0));
+    out.grip = new THREE.Vector3(-0.335, window.RGY ?? -0.05, 0); out.supportPt = new THREE.Vector3(0.17, 0.03, 0); out.support = out.supportPt.clone(); out.muzzle = new THREE.Vector3(0.598, 0.0435, 0); out.eject = new THREE.Vector3(-0.2, 0.07, 0.02);
+    out.light = new THREE.Vector3(0.427, 0.0065, 0); out.butt = new THREE.Vector3(-0.63, -0.045, 0); out.port = new THREE.Vector3(-0.2, 0.062, 0); out.portTop = true; out.saddle = new THREE.Vector3(-0.28, -0.03, -0.04);
+  } else if (id === 'p8' || id === 'rifle') {
+    // models failed to load: plain stand-in so the game keeps running
+    g.add(bx(id === 'rifle' ? 1.2 : 0.2, 0.05, 0.03, m.metal, id === 'rifle' ? 0 : 0.05, 0.03, 0));
+    out.grip = new THREE.Vector3(id === 'rifle' ? -0.33 : 0, -0.03, 0); out.support = new THREE.Vector3(0.15, 0.0, 0); out.muzzle = new THREE.Vector3(id === 'rifle' ? 0.6 : 0.2, 0.04, 0); out.eject = new THREE.Vector3(0, 0.07, 0.02); out.light = new THREE.Vector3(0.1, 0.0, 0); out.butt = new THREE.Vector3(-0.6, -0.04, 0); out.port = new THREE.Vector3(-0.2, 0.0, 0);
+    out.parts.pump = new THREE.Group(); out.parts.pump.userData.x0 = 0; g.add(out.parts.pump);
   }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
   return out;
 }
-export function casingMesh(kind) { const m = M(); if (kind === 'shell') { const g = new THREE.Group(); g.add(cy(0.0095, 0.05, m.hull, 0, 0, 0, 10)); g.add(cy(0.0098, 0.014, m.brass, -0.025, 0, 0, 10)); return g; } return cy(kind === 'rifle' ? 0.0045 : 0.005, kind === 'rifle' ? 0.045 : 0.019, m.brass, 0, 0, 0, 8); }
+export function casingMesh(kind) { const m = M();
+  if (kind === 'cart') { const g = new THREE.Group(); g.add(cy(0.0058, 0.05, m.brass, 0, 0, 0, 12)); g.add(cy(0.0066, 0.003, m.brass, -0.0265, 0, 0, 12)); const nk = cy(0.0042, 0.012, m.brass, 0.031, 0, 0, 12, 0.0058); g.add(nk); g.add(cy(0.0039, 0.026, m.steel, 0.05, 0, 0, 12, 0.0039)); const tip = cy(0.0012, 0.01, m.steel, 0.068, 0, 0, 10, 0.0039); g.add(tip); return g; }
+  if (kind === 'shell') { const g = new THREE.Group(); g.add(cy(0.0095, 0.05, m.hull, 0, 0, 0, 10)); g.add(cy(0.0098, 0.014, m.brass, -0.025, 0, 0, 10)); return g; } return cy(kind === 'rifle' ? 0.0058 : 0.005, kind === 'rifle' ? 0.053 : 0.019, m.brass, 0, 0, 0, 10); }
