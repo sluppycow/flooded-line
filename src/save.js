@@ -9,7 +9,7 @@ export const settings = read(K.settings, DEFAULT_SETTINGS);
 export const char = read(K.char, DEFAULT_CHAR);
 if (!['cap', 'none'].includes(char.head)) char.head = 'cap'; // the ballistic helmet and jacket hood were removed; old saves fall back to the cap
 export const loadout = read(K.loadout, DEFAULT_LOADOUT);
-if (loadout.sidearm === 'p45') loadout.sidearm = 'p8'; if (loadout.primary === 'carbine') loadout.primary = 'rifle'; /* guns renamed in v5 */
+if (loadout.sidearm === 'p45') loadout.sidearm = 'p8'; /* guns renamed in v5 */
 export const saveSettings = () => write(K.settings, settings);
 export const saveChar = () => write(K.char, char);
 export const saveLoadout = () => write(K.loadout, loadout);

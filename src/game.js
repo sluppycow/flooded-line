@@ -70,15 +70,15 @@ export class Game {
     this.resetWorld(null); this.P.dead = false; this.P.holster = false; this.P.cine = false; this.P.cineAnim = false; this.P.controlLock = false; this.P.hp = 100; { const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); } this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.P.battery = 100; this.P.setLoadout(); this.P.h.root.visible = true; this.P.anim = null;
     this.hideEnemies(); this.menuT = 0; $('fade').style.opacity = 0; if (!In.phone) setTimeout(() => { const b = $('mContinue').classList.contains('hidden') ? $('mPlay') : $('mContinue'); if (this.state === 'menu') b.focus({ preventScroll: true }); }, 60);
   }
-  openLoadout(from) { this.loadoutFrom = from; this.state = from === 'locker' ? 'locker' : 'loadout'; UIm.buildLoadout(() => { this.P.setLoadout(this.state === 'locker' ? this.P.state() : null); }); UIm.show('loadout'); if (from !== 'locker') { this.P.place(-4.6, 1.1); } this.prevState = from; $('hud').classList.add('hidden'); $('touch').classList.remove('on'); }
+  openLoadout(from) { this.loadoutFrom = from; this.state = from === 'locker' ? 'locker' : 'loadout'; UIm.buildLoadout((slot) => { this.P.setLoadout(this.state === 'locker' ? this.P.state() : null); if (slot) this.P.cur = slot === 'primary' ? 'prim' : 'side'; this.P.showGun(); }); UIm.show('loadout'); if (from !== 'locker') { this.P.place(-4.6, 1.1); this.P.cur = 'prim'; this.P.showGun(); this.charSpin = 0; } this.prevState = from; $('hud').classList.add('hidden'); $('touch').classList.remove('on'); }
   closeLoadout() { if (this.loadoutFrom === 'locker') { UIm.hideAll(); this.state = 'play'; $('hud').classList.remove('hidden'); if (In.phone) $('touch').classList.add('on'); } else { this.toMenu(); } }
   hideEnemies() { for (const e of this.enemies) { const r = (e.h && e.h.root) || e.root; if (r) r.visible = false; } }
   openChar() { this.hideEnemies(); this.state = 'char'; UIm.buildCharacter(() => this.P.redress()); UIm.show('character'); const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.charSpin = 0; }
   // customize screen: same dark flooded backdrop as the menu; a dim cold key from the camera side and a weak amber rim so the gear reads without lifting the room
   charLights(on) { if (!R.rim) { R.rim = new THREE.PointLight(0xe3a45a, 0, 6, 1.5); R.scene.add(R.rim); } const P = this.P;
     if (!on) { R.rim.intensity = 0; return; }
-    const c = R.camera.position; R.key.intensity = 1.5; R.key.distance = 7; R.key.position.set(c.x - 0.9, P.y + 2.1, c.z + 0.2);
-    R.rim.intensity = 2.6; R.rim.position.set(P.x - 1.2 - (c.x - P.x) * 0.4, P.y + 2.0, -1.4); }
+    const c = R.camera.position; R.key.intensity = on === 2 ? 8 : 1.5; R.key.distance = 7; R.key.position.set(c.x - 0.9, P.y + 2.1, c.z + 0.2);
+    R.rim.intensity = on === 2 ? 5 : 2.6; R.rim.position.set(P.x - 1.2 - (c.x - P.x) * 0.4, P.y + 2.0, -1.4); }
     pause() { if (this.state !== 'play') return; this.state = 'paused'; UIm.show('pause'); $('controlsHelp').classList.add('hidden'); }
   resume() { UIm.hideAll(); this.state = 'play'; In.fire = false; }
   // ---------------- game flow ----------------
@@ -116,7 +116,7 @@ export class Game {
     this.updateCamera(dt);
     const lp = P.lightPoint.lengthSq() ? P.lightPoint : V(P.x, P.y + 1.4, 0.1); const ldir = P.ladder ? V(0, 0.25, -1).normalize() : P.aimDir;
     setFlashlight(P.lightOn && !P.dead, lp, ldir, P.battery);
-    this.charLights(st === 'char');
+    this.charLights(st === 'char' ? 1 : st === 'loadout' ? 2 : 0);
     updateLights(dt, this.camT.x, this.camT.y); if (st !== 'paused') updateFX(dt);
     // distant shadows: something crosses the far tunnel behind a cross passage now and then (silhouette against the signal light)
     if (st === 'play' && L.passages) { this.passT = (this.passT ?? 12) - dt; const sh = this.passer;
@@ -254,12 +254,12 @@ export class Game {
       const fwd = tgt.clone().sub(R.camera.position).normalize(); const right = new THREE.Vector3().crossVectors(fwd, V(0, 1, 0)).normalize(); const mobile = In.phone || innerHeight < 470;
       R.camera.lookAt(tgt.clone().addScaledVector(right, -(mobile ? 1.0 : 0.7))); // agent sits right of the options panel
       if (R.camera.fov !== 34) { R.camera.fov = 34; R.camera.updateProjectionMatrix(); } this.menuFovSet = true; this.camT.set(P.x, P.y + 1, 0); P.aim = -0.08; P.aimDir.set(Math.cos(P.aim), Math.sin(P.aim), 0); return; }
-    if (this.state === 'loadout' || this.state === 'locker' && false) { this.charSpin = (this.charSpin || 0) + dt * 0.45; const r = 2.6, ang = this.charSpin; R.camera.position.set(P.x + 0.75 + Math.sin(ang) * r, 2.25, Math.cos(ang) * r); R.camera.lookAt(P.x + 0.75 * 0 + 0.0, 2.05, 0); R.camera.position.x += 0; this.camT.set(P.x, 2, 0); P.lightOn = true; P.aim = 0; return; }
+    if (this.state === 'loadout' || this.state === 'locker' && false) { this.charSpin = (this.charSpin || 0) + dt * 0.5; /* close-up of the selected gun: a slow sway around the front-right of the character so the hands, the light/laser mount and the magazine all read; character sits right of the menu panel */ const ang = 0.55 + 0.75 * Math.sin(this.charSpin * 0.6), r = In.phone ? 1.6 : 1.7; const cx = P.x + 0.3, cy = P.y + 1.36; const shift = In.phone ? 0.78 : 0.4; R.camera.position.set(cx + Math.sin(ang) * r - shift, cy + 0.1, Math.cos(ang) * r); R.camera.lookAt(cx - shift, cy - 0.02, 0); R.camera.position.x += 0; this.camT.set(P.x, 2, 0); P.lightOn = true; P.aim = 0; return; }
     let tx = P.x + P.aimDir.x * 1.3 + P.vx * 0.3, ty = P.y + 1.05 + P.aimDir.y * 0.4;
     const k = this.snapCam ? 1 : 1 - Math.exp(-dt * 3.2); this.snapCam = false; this.camT.x += (tx - this.camT.x) * k; this.camT.y += (ty - this.camT.y) * k; this.camT.z = 0;
     const dist = In.phone ? 6.4 : 7.0; R.camera.position.set(this.camT.x, this.camT.y + 0.55, dist); R.camera.lookAt(this.camT.x, this.camT.y, 0);
   }
-  hud() { const P = this.P, g = P.gun; $('hpFill').style.width = P.hp + '%'; $('batFill').style.width = P.battery + '%'; $('wName').textContent = g.W.name + (P.reload ? ' · RELOADING' : ''); $('aMag').textContent = g.mag; $('aRes').textContent = g.reserve;
+  hud() { const P = this.P, g = P.gun; $('hpFill').style.width = P.hp + '%'; $('batFill').style.width = P.battery + '%'; $('wName').textContent = g.W.name + (g.W.modes ? (g.semi ? ' · SEMI' : ' · AUTO') : '') + (P.reload ? ' · RELOADING' : ''); $('wName').classList.toggle('tap', !!g.W.modes && In.phone); $('aMag').textContent = g.mag; $('aRes').textContent = g.reserve;
     const gn = (i) => { const gd = P.gadgets[i]; return gd ? `${In.phone ? 'G' + (i + 1) : i + 1}: ${GADGETS[gd.id].name} ×${gd.uses}` : '-'; }; $('g1').textContent = gn(0); $('g2').textContent = gn(1);
     // train car near panel fades when the agent is inside
     for (const f of L.fades) { const inside = P.x > f.x0 - 0.3 && P.x < f.x1 + 0.3 && P.y > f.y0 - 0.5 && P.y < f.y1; f.a += ((inside ? 0.06 : 1) - f.a) * 0.12; for (const m of f.mats) { m.transparent = true; m.opacity = f.a * (m === f.mats[1] ? 0.55 : 1); m.depthWrite = f.a > 0.9; } }

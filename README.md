@@ -31,3 +31,6 @@ Any static server works, e.g. `python3 -m http.server 8140` in this folder, then
 
 ## Credits
 See [CREDITS.md](CREDITS.md). Code library: three.js (MIT). All assets are CC0 or CC-BY; CC-BY items (the Rosswet Mobile monster mesh and several sounds) are attributed there.
+
+### v6 notes
+Loadout primaries: 5.56 carbine (V = auto/semi; tap the gun name on phones), 12 ga pump, 7.62x54R bolt rifle. Carbine model: Tabasco, OpenGameArt (CC-BY 3.0/CC0), modified. Gun shots: Free Firearm Sound Library (CC0). See CREDITS.md.

@@ -76,8 +76,11 @@ Every sound is a real recording — no synthesized gunshots, monsters or radio t
 - “[Radio static during a thunderstorm](https://commons.wikimedia.org/wiki/File:Radiostatictstorm.wav)” by **Couch-scratching-cats** — CC0 — used for `mc_squelch`, `mc_static`
 - “[London Underground 1996 Stock train departing a station](https://commons.wikimedia.org/wiki/File:London_Underground_1996_Stock_train_departing_a_station.ogg)” by **Philt3r** — CC-BY 4.0 — used for `mc_traindepart`
 
-### OpenGameArt recordings
-- “[Gunshot Sounds](https://opengameart.org/content/gunshot-sounds)” by **Vincent Sevedge (Tabasco)** — CC-BY 3.0 (listed CC0 on OpenGameArt; credited anyway) — real target-shooting recordings: Mosin-Nagant rifle shots (`oga_mosin1`–`4`) for the 7.62x54R bolt-action rifle, CZ-52 pistol shots (`oga_cz1`–`3`) for the 8-shot steel-frame pistol. Trimmed, high-passed and lightly de-noised.
+### Gun recordings (v6)
+- “[The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library)” by **the Free Firearm Sound Library team (Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney; uploaded by bart)** — CC0 1.0 — real, close- and mid-distance range recordings: Mosin Nagant 7.62x54R shots (`ffsl_mosin1`–`4`) for the bolt-action rifle, Bersa .380 pistol shots (`ffsl_bersa1`–`3`) for the 8-shot steel-frame pistol, AR-15 5.56 shots (`ffsl_ar1`–`4`) for the carbine. Each shot was cut from the longer take, high-passed at 35 Hz, loudness-normalised and faded; the engine adds the tunnel reverb. The earlier OpenGameArt “Gunshot Sounds” set was dropped in v6 (noisier).
+
+### 3D models added in v6
+- “[Various Small Arms (Assault Rifles, Sniper, Pistol)](https://opengameart.org/content/various-small-arms-assault-rifles-sniper-pistol)” by **Tabasco** — CC-BY 3.0 (also released to the public domain / CC0 on 2023-12-15). Only the **M4 / AR-15** mesh is used: scaled to real size, smoothed, re-UV'd and re-skinned here with PBR metal and polymer; its magazine, weapon light mount and clamp are modelled for this game (carbine = `ar_carbine_base.glb`). Modified from the original.
 
 ### freesound.org recordings (CC0 1.0)
 No attribution required; credited with thanks. Downloaded as freesound HQ previews.

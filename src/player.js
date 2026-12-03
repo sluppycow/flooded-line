@@ -128,16 +128,16 @@ export class Player {
     if (consume('reload') && !this.reload && g.mag < W.mag && g.reserve > 0) this.startReload();
     if (this.reload) this.tickReload(dt);
     // fire
-    const want = W.auto ? In.fire : consume('fireDown');
+    if (W.modes && consume('firemode')) { g.semi = !g.semi; SFX.dry(this.x, this.y); } const want = W.auto && !g.semi ? In.fire : consume('fireDown');
     if (want && this.reload && W.shell && g.mag > 0) { this.reload.stop = true; }
     if (want && !this.reload && this.cool <= 0 && !this.heal) {
       if (g.mag <= 0) { SFX.dry(this.x, this.y + 1.4); this.cool = 0.25; if (g.reserve > 0) this.startReload(); }
       else this.fire(ctx);
     }
-    if (!W.auto) consume('fireDown');
+    if (!W.auto || g.semi) consume('fireDown');
   }
   fire(ctx) {
-    const g = this.gun, W = g.W; g.mag--; this.cool = W.rate; this.recoil = 1; this.noise = 30;
+    const g = this.gun, W = g.W; g.mag--; this.cool = g.semi && W.semiRate ? W.semiRate : W.rate; this.recoil = 1; this.noise = 30;
     const m = g.model; const mz = m.group.localToWorld(m.muzzle.clone()); this.muzzle.copy(mz);
     fx.muzzle(mz, this.aimDir, W.pellets > 1 ? 1.5 : W.slot === 'prim' ? 1.15 : 0.9);
     SFX.gun(W.snd, this.x, this.y + 1.4);
@@ -230,13 +230,14 @@ export class Player {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), f > 0 ? 0 : Math.PI);
     const elevL = f > 0 ? ang : Math.PI - ang; q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), elevL));
     if (r && !W.shell) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -tilt * 0.8));
+    /* bolt guns: cant the rifle toward the camera and push it out while loading so the open action, raised bolt handle and the round going in read from the side */ this.boltRoll = (this.boltRoll || 0) + (((r && W.bolt) ? 1 : 0) - (this.boltRoll || 0)) * Math.min(1, dt * 7); if (this.boltRoll > 0.001) { q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.62 * f * this.boltRoll)); grip.addScaledVector(dir, 0.1 * this.boltRoll); grip.y -= 0.03 * this.boltRoll; }
     grip.y -= low * 0.18 + tilt * 0.06;
     const gr = this.gunRoot; gr.position.copy(grip); gr.quaternion.copy(q); gr.updateMatrixWorld(true);
     // offset group so the model's grip point sits on 'grip'
     m.group.position.copy(m.grip).negate(); m.group.updateMatrixWorld(true);
     // slide / pump animation
     if (m.parts.slide) { const st = W.rate - this.cool; const cyc = this.cool > 0 ? (st < 0.022 ? st / 0.022 : Math.max(0, 1 - (st - 0.022) / 0.05)) : 0; const back = Math.max(cyc, (g.mag === 0 && !r) ? 1 : 0); const rkk = r ? r.t / (W.reload + (r.empty ? W.rack : 0)) : 0; const rk = r && r.empty && (rkk < 0.86 || (rkk > 0.88 && rkk < 0.93)) ? 1 : 0; m.parts.slide.position.x = m.parts.slide.userData.x0 - Math.max(back, rk) * 0.03; }
-    let pump = 0; if (W.shell) { if (this.pumpT) { this.pumpT += dt; const k = this.pumpT / W.pump; if (k > 0.25 && !this.pumpEj) { this.pumpEj = true; (W.bolt ? SFX.bolt : SFX.pump).call(SFX, this.x, this.y + 1.3); this.eject(); } pump = Math.sin(Math.min(1, k) * Math.PI); if (k >= 1) { this.pumpT = 0; this.pumpEj = false; } } if (r && r.pumping) pump = Math.sin(Math.min(1, (r.pt || 0) / W.pump) * Math.PI); if (W.bolt) { let open = 0; if (this.pumpT) { const k = Math.min(1, this.pumpT / W.pump); open = Math.min(smooth(k / 0.3), 1 - smooth((k - 0.62) / 0.38)); } if (r) open = r.pumping ? 1 - smooth((r.pt || 0) / W.pump) : 1; this.boltOpen = open; const lift = smooth(open / 0.3), back = smooth((open - 0.3) / 0.7); m.parts.pump.rotation.x = -lift * 1.05; m.parts.pump.position.x = m.parts.pump.userData.x0 - back * 0.088; } else m.parts.pump.position.x = m.parts.pump.userData.x0 - pump * 0.085; }
+    let pump = 0; if (W.shell) { if (this.pumpT) { this.pumpT += dt; const k = this.pumpT / W.pump; if (k > 0.25 && !this.pumpEj) { this.pumpEj = true; (W.bolt ? SFX.bolt : SFX.pump).call(SFX, this.x, this.y + 1.3); this.eject(); } pump = Math.sin(Math.min(1, k) * Math.PI); if (k >= 1) { this.pumpT = 0; this.pumpEj = false; } } if (r && r.pumping) pump = Math.sin(Math.min(1, (r.pt || 0) / W.pump) * Math.PI); if (W.bolt) { let open = 0; if (this.pumpT) { const k = Math.min(1, this.pumpT / W.pump); open = Math.min(smooth(k / 0.3), 1 - smooth((k - 0.62) / 0.38)); } if (r) open = r.pumping ? 1 - smooth((r.pt || 0) / W.pump) : 1; this.boltOpen = open; const lift = smooth(open / 0.3), back = smooth((open - 0.3) / 0.7); m.parts.pump.rotation.x = -lift * 1.05; m.parts.pump.position.x = m.parts.pump.userData.x0 - back * 0.075; } else m.parts.pump.position.x = m.parts.pump.userData.x0 - pump * 0.085; }
     // hands: palm-centred poses with finger curls (degrees per joint)
     const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(gr.quaternion), up = new THREE.Vector3(0, 1, 0).applyQuaternion(gr.quaternion), side = new THREE.Vector3(0, 0, 1).applyQuaternion(gr.quaternion);
     const gripW = gr.localToWorld(new THREE.Vector3(0, 0, 0)); const G = (v) => m.group.localToWorld(v.clone());
@@ -265,7 +266,7 @@ export class Player {
     const P = (pos, Y, N, c) => ({ pos, Y, N, c });
     const cupC = { i: [48, 55, 35], m: [62, 70, 45], r: [66, 70, 45], p: [70, 70, 42], t: [4, 6, 4] };
     let sup;
-    if (W.shell) { const pp = m.supportPt ? G(m.supportPt) : m.parts.pump.getWorldPosition(new THREE.Vector3()); sup = P(pp.addScaledVector(up, -0.03).addScaledVector(side, -0.01), fwd.clone().multiplyScalar(0.75).addScaledVector(side, 0.55).addScaledVector(up, -0.05), up.clone().multiplyScalar(0.9).addScaledVector(side, 0.25), { i: [40, 50, 35], m: [52, 60, 40], r: [55, 62, 40], p: [58, 62, 40], t: [25, 12, 6] }); }
+    if (W.shell) { const pp = m.supportPt ? G(m.supportPt) : m.parts.pump.getWorldPosition(new THREE.Vector3()); sup = P(pp.addScaledVector(up, -0.021).addScaledVector(side, -0.008), fwd.clone().multiplyScalar(0.62).addScaledVector(side, 0.74).addScaledVector(up, -0.05), up.clone().multiplyScalar(0.9).addScaledVector(side, 0.25), { i: [58, 66, 46], m: [66, 74, 50], r: [70, 76, 50], p: [72, 76, 50], t: [25, 12, 6] }); }
     else if (W.slot === 'side') { const S = window.SH || [0.036, -0.004, -0.032, 0.35, 0.3, 70, 80, 40];
       // support hand: palm on the exposed left panel, fingers over the firing fingers under the guard, thumb forward under the slide
       const sy = fwd.clone().multiplyScalar(0.72).addScaledVector(up, -S[3]).addScaledVector(side, S[4]); const ST = window.ST || [0.14, 0.04, -0.028];

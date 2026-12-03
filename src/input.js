@@ -10,7 +10,7 @@ export function initInput(canvas) {
   In.phone = isTouch(); document.body.classList.toggle('touch', In.phone);
   addEventListener('keydown', (e) => {
     if (e.repeat) { if (e.code === 'Space') In.held.add('skip'); return; } keys.add(e.code); In.lastDevice = 'kb';
-    const map = { KeyE: 'use', KeyR: 'reload', KeyQ: 'swap', KeyF: 'light', Digit1: 'g1', Digit2: 'g2', Escape: 'pause', KeyP: 'pause', Space: 'jump', Enter: 'confirm' };
+    const map = { KeyE: 'use', KeyR: 'reload', KeyQ: 'swap', KeyF: 'light', KeyV: 'firemode', Digit1: 'g1', Digit2: 'g2', Escape: 'pause', KeyP: 'pause', Space: 'jump', Enter: 'confirm' };
     if (map[e.code]) press(map[e.code]); if (e.code === 'Space') In.held.add('skip'); if (e.code === 'KeyC' || e.code === 'ControlLeft') { crouchToggle = !crouchToggle; }
     if (['Space', 'ArrowUp', 'ArrowDown', 'Tab'].includes(e.code)) e.preventDefault();
   });
@@ -44,6 +44,7 @@ function initTouch() {
   stick(L, (dx, dy, m) => { In.moveX = Math.abs(dx) > 0.22 ? Math.sign(dx) * Math.min(1, (Math.abs(dx) - 0.15) / 0.6) : 0; In.moveY = Math.abs(dy) > 0.45 ? -Math.sign(dy) : 0; In.run = tRun || m > 0.95 && Math.abs(dx) > 0.85; }, () => { In.moveX = 0; In.moveY = 0; In.run = tRun; });
   stick(R, (dx, dy, m) => { const inv = settings.invertY ? -1 : 1; In.aimStick.x = dx; In.aimStick.y = -dy * inv; In.aimStick.mag = m; In.aimStick.active = m > 0.18; const fire = m > 0.78; In.fire = fire; R.classList.toggle('firing', fire); if (fire && !In.held.has('fireDown')) { press('fireDown'); In.held.add('fireDown'); } if (!fire) In.held.delete('fireDown'); }, () => { In.aimStick.active = false; In.fire = false; In.aimStick.mag = 0; R.classList.remove('firing'); In.held.delete('fireDown'); });
   const btn = (id, k, hold) => { const el = document.getElementById(id); el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); el.classList.add('down'); press(k); if (hold) In.held.add(hold); }, { passive: false }); const up = (e) => { e.preventDefault(); el.classList.remove('down'); if (hold) In.held.delete(hold); }; el.addEventListener('touchend', up); el.addEventListener('touchcancel', up); };
+  const wn = document.getElementById('wName'); wn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); press('firemode'); }, { passive: false });
   btn('tJump', 'jump', 'skip'); btn('tReload', 'reload'); btn('tUse', 'use', 'skip'); btn('tSwap', 'swap'); btn('tLight', 'light'); btn('tG1', 'g1'); btn('tG2', 'g2'); btn('tPause', 'pause');
   const tc = document.getElementById('tCrouch'); tc.addEventListener('touchstart', (e) => { e.preventDefault(); tCrouch = !tCrouch; In.crouch = tCrouch; tc.classList.toggle('down', tCrouch); }, { passive: false });
   const tr = document.getElementById('tRun'); tr.addEventListener('touchstart', (e) => { e.preventDefault(); tRun = !tRun; In.run = tRun; tr.classList.toggle('down', tRun); }, { passive: false });

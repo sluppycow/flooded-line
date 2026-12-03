@@ -7,7 +7,7 @@ import { initInput, In, consume, clearPressed, applyTouchStyle } from './input.j
 import { initAudio, updateAudio, AU, audioState } from './audio.js';
 import { initFX, updateFX, fx } from './fx.js';
 import { Player } from './player.js';
-import { settings } from './save.js';
+import { settings, loadout } from './save.js';
 import { Game } from './game.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@ async function boot() {
   await loadAll(settings.quality, (k) => { $('bootBar').firstElementChild.style.width = Math.round(k * 100) + '%'; });
   $('bootMsg').textContent = 'Building tunnels...'; await new Promise((r) => setTimeout(r, 30));
   buildLevel(R.scene, settings.quality); initFX(R.scene); initReflect(L.waters, CT.rippleNormal());
-  const game = new Game(); window.__game = game; await game.init();
+  const game = new Game(); window.__game = game; window.__loadout = loadout; await game.init();
   $('bootMsg').textContent = 'Ready'; window.gameReady = true;
   const q = new URLSearchParams(location.search);
   if (q.get('test')) { game.testStart(q); $('boot').classList.add('hidden'); }

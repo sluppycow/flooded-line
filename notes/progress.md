@@ -62,3 +62,13 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Real recordings added: OpenGameArt "Gunshot Sounds" (Vincent Sevedge, CC-BY 3.0): 4 Mosin-Nagant shots -> rifle, 3 CZ-52 shots -> steel pistol. Bolt cycle reuses the MyChief slide/pump recordings (pitched/layered). No synthesized sound.
 - Weapon light on both new guns is the MyChief compact light (clip-on under the barrel/handguard). `src/laser.js`: per-frame ray from the muzzle along the aim direction -> first of level (rayLevel), water surface, enemy (rayHit); dot sprite (screen-size compensated so it is ~22 px desktop / ~30 px phone), emitter glow at the light, thin additive beam (fades out if nothing is hit). `Player.fire()` now aims bullets at the dot. Setting "Laser sights" (default on). No camera shake anywhere.
 - Test hooks: `?sid=p8&pri=rifle` choose guns in test mode; tools/lab/side.cjs / bbox.cjs for model measurements.
+
+## v6 — carbine back, hands, mounts, laser occlusion, loadout preview
+- **5.56 CARBINE returns** (`carbine`, loadout primary, alongside the bolt rifle): Tabasco's low-poly M4 (OpenGameArt "Various Small Arms", CC-BY 3.0 / CC0) converted from Blender 2.49 -> GLB (`assets/models/ar_carbine_base.glb`, scaled to 0.84 m, UV'd, smoothed), re-skinned with PBR (acg_rubber metal/polymer), own STANAG 30-rd magazine (extruded curved profile, ribs, floor plate), handguard ribs + delta ring, weapon light + laser on a modelled clamp. Auto/semi: V key, or tap the gun name on a phone. Sounds: Free Firearm Sound Library AR-15.
+- **Sounds**: Free Firearm Sound Library (CC0): Mosin (rifle), Bersa .380 (steel pistol), AR-15 (carbine). Removed the OpenGameArt Sevedge set.
+- **Mounts**: ringBand() extruded clamp + lug + thumbscrew for p8 (barrel clamp), rifle (forend band) and carbine (handguard clamp).
+- **Laser occlusion**: dot + beam now depth-tested, pulled 0.5 m toward the camera along the view ray (perspective-compensated) so lane clutter doesn't swallow it but foreground pillars/pipes hide it. Beam is a camera-facing 3D quad.
+- **Hands**: long-gun support hand sits tight under the forend with wrapped fingers; carbine support point moved; rifle is canted/pushed out while loading so the open action + round show.
+- **Bug found + fixed**: the Poly Haven service pistol GLB has a second 'slide-back' copy (*_b) and an empty magazine 0.15 m above the gun; they rendered as a floating pistol since v5. Now hidden.
+- **Loadout preview**: shows the selected gun (primary on open, switches on pick), slow sway camera close on the upper body, key+rim lights, character shifted right of the panel on phone.
+- Test tools: tools/guns6.py, hands6.py, pair.py, lo6.cjs, occ6.cjs, v6check.cjs.
