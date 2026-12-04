@@ -132,3 +132,12 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Cause: the woman model's skin texture is very pale (mean ~0.85 R); under the flashlight (spot intensity 360) the lit face clips to a blank white blob at gameplay distance. Texture itself is intact (close-ups show eyes/brows/lips). Luis (worker, darker skin) is readable, unchanged.
 - Fix (src/survbody.js fixPaleFace, woman model only): per-vertex head-bone weight stored as attribute `aHead`; shader scales `outgoingLight` on the head only by 0.08 where the lit result is bright (smoothstep 0.25..1.2), so arms/hands and dim lighting are unchanged.
 - Shots: notes/shots/v10-face-fix-renee-before-after-a.jpg, v10-face-fix-renee-game-a.jpg, v10-face-fix-renee-close-a.jpg.
+
+## v10 — chapter 4 Old Mercer St
+- Chapter 4 builder (src/levels2.js `mercer`, registered as CHAPTER_BUILDERS[4]): closed street entrance passage (brick, bricked-up street stair with plywood + CLOSED sign, old ticket booth, bar turnstile line, OLD MERCER ST / CLOSED 1978 sign) -> old tiled platform 8..196 (warm cream glazed tile, mosaic bands, cast-iron columns with caged bulbs, old benches, boarded news kiosk NEWS · CANDY, boarded wall openings, floor litter + abandoned belongings) -> squatter camp 165..175 (cardboard bedding, crates, suitcase, survivor Owen Briggs sitting on a crate) -> sealed exit (steel gate + EXIT SEALED notice). Doors: pry steel door 72, barge timber door 136. One monster per area (stalker 40, ceiling crawler 108, stalker 184). Checkpoints -3, 66, 130.
+- Track bed in front of the platform: the bottom strip of the frame is the vertical front face of the platform body (camera at y 2.7 / z 7 looks nearly level), so the rails/water on the track top are never in frame. Camera-side lights added earlier lit that face into a bright gravel band; removed, so the strip is dark like Harlow's platform.
+- Radio lines m_entry, m_plat, m_cp1, m_mid, m_cp2, m_camp, owen.
+- Owen (commuter model) had the same blown-out white face as Renee; pale-face fix now also applied to the commuter model.
+- Flow: ch3 end screen shows NEXT CHAPTER: OLD MERCER ST (ch 4).
+- Checks: ch4 desktop (dch4c) + iPhone 844x390 (mch4b): ERRORS 0.
+- Shots: notes/shots/v10-ch4-entry-a.jpg, v10-ch4-turnstiles-a.jpg, v10-ch4-kiosk-a.jpg, v10-ch4-camp-owen-a.jpg, v10-ch4-exit-a.jpg, v10-ch4-iphone-camp-a.jpg, v10-ch4-iphone-turnstiles-a.jpg, v10-ch3-end-next-ch4-a.jpg, v10-ch4-owen-face-a.jpg.
