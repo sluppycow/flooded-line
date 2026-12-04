@@ -68,7 +68,7 @@
 }
 
 /* ---- v11: boot art (operator silhouette, red rim light, ECG line, stencil title) ---- */
-#boot.gbui{background:#1c1e26 url("../assets/ui/boot-art.svg") center top/cover no-repeat}
+#boot.gbui{background-color:#1c1e26;background-image:url("../assets/ui/boot-operator.webp"),url("../assets/ui/boot-art.svg");background-position:center top,center top;background-size:cover,cover;background-repeat:no-repeat,no-repeat}
 .gbui .gb-kicker,.gbui .gb-logo,.gbui .gb-rule,.gbui .gb-foot{display:none!important}
 .gbui .gb-col{position:absolute;inset:0;width:auto;display:block;pointer-events:none}
 .gbui .gb-col > *{pointer-events:auto}

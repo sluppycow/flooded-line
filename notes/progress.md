@@ -176,3 +176,11 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Same palette, title, composition and layout. Silent resume path unchanged.
 - Checks: tools/v7check.cjs desktop + iPhone (local 8155): ERRORS 0 / 0.
 - Shots: notes/shots/v11b-loading-desktop-title.jpg, -iphone-title.jpg, -desktop-loading.jpg, -iphone-loading.jpg.
+
+## v11c — boot screen: 3D rim-lit gas-mask operator replaces the hand-drawn vector (Dec 3, late)
+- Aidyn rejected the v11b vector gas-mask operator ("looks weird… the lines don't even make sense"). Removed the vector operator group from `assets/ui/boot-art.svg` (background, streaks, ECG, pulse, stencil title unchanged).
+- New operator layer `assets/ui/boot-operator.webp` (2048x1138, lossless WebP, ~194 KB): offline headless-Three.js render (`tools/lab/bootop.html`) of the game operator (Quaternius UBC body) in the GP-5 rubber hood gas mask + rain shell, Idle_Loop t=0, profile facing right (ry=90). No front/fill light: red-orange (#ff4a2a) rim directional (ra=30, re=10, ri=8) + fresnel rim (pow 8, k 2.5). A separate white matte pass gives an opaque silhouette alpha so the body stays pure black over the slate background. Interior shoulder glow softened by distance-from-edge (floor 0.35). One glowing red eye point in the mask lens with a short horizontal flare to the right (drawn as a light overlay so it extends past the silhouette).
+- Placement: scale 1.2x of the 2x render, shifted so the back/arm is cut by the left edge; head-and-shoulders top to bottom.
+- CSS: `#boot.gbui` now stacks operator webp over boot-art.svg, both `center top / cover`. Note: Chrome drops a multi-layer `background:` shorthand that has the colour in the first layer, so longhands are used.
+- Checks: v7check desktop and iPhone 0 errors; silent resume still skips boot.
+- Shots: notes/shots/v11c-loading-desktop-title.jpg, notes/shots/v11c-loading-iphone-title.jpg.
