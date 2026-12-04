@@ -469,9 +469,11 @@ function outfall(K) {
   decal(CT.textPanel(['OUTFALL', '~SERVICE TUNNEL · TO THE SURFACE'], { w: 768, h: 240, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234', font: 'bold 80px Helvetica, Arial' }), 2.0, 2.9, ZB + 0.2, 2.6, 0.8);
   box(-5.6, -3.8, 0, 1.9, ZB + 0.05, ZB + 0.6, M.steel, 1); prop('power_box_01', -1.0, 1.7, ZB + 0.05, 1.1, 0);
   prop('korean_fire_extinguisher_01', 6.0, 0, ZB + 0.25, 1); prop('wooden_crate_01', 14.5, 0, ZB + 0.6, 1.0, 0.3);
+  prop('painted_wooden_bench', -4.2, 0, ZB + 0.55, 1.0, 0); prop('Barrel_01', -6.2, 0, ZB + 0.6, 1.0, 0.4); prop('plastic_crate_03', 10.2, 0, ZB + 0.5, 1.0, 0.2);
+  prop('cement_bag', 15.4, 0, ZB + 0.7, 1.0, 1.2); prop('metal_toolbox', -2.6, 0, ZB + 0.5, 1.0, 0.1); prop('utility_box_02', 11.0, 1.6, ZB + 0.05, 1.0, 0);
   // big outfall pipe mouth in the back wall
   cyl(19, 1.4, ZB + 0.25, 1.0, 0.5, 'z', M.rust, 24); cyl(19, 1.4, ZB + 0.45, 0.82, 0.2, 'z', new THREE.MeshBasicMaterial({ color: 0x050707 }), 24);
-  for (const [x, f] of [[-3, 0], [8, 0.2], [18, 0]]) fluo(x, C1 - 0.2, -1.0, { i: 12, flicker: f });
+  for (const [x, f] of [[-3, 0], [8, 0.2], [18, 0]]) fluo(x, C1 - 0.2, -1.0, { i: 20, dist: 14, flicker: f });
 
   // ===== 2. Outfall tunnel x 24..86: raised concrete walkway (play lane) along the back, flow channel in front =====
   const C2 = 5.6, WY = 0.45;
@@ -490,10 +492,12 @@ function outfall(K) {
   { const g = new THREE.CylinderGeometry(0.38, 0.38, 62, 18); g.rotateZ(Math.PI / 2); g.translate(55, 3.9, ZB + 0.6); K.add(g, M.rust); }
   for (let x = 27; x < 86; x += 6) box(x - 0.07, x + 0.07, 3.45, 3.55, ZB, ZB + 0.65, M.steel, 1);
   for (const x of [36, 54, 72]) cyl(x, 3.9, ZB + 0.6, 0.44, 0.12, 'x', M.steel, 18);  /* pipe flanges */
-  for (const [x, f] of [[30, 0], [42, 0.25], [54, 0], [66, 0.4], [78, 0]]) bulb(x, 3.2, ZB + 0.3, { i: 11, dist: 12, flicker: f });
+  for (const [x, f] of [[30, 0], [42, 0.25], [54, 0], [66, 0.4], [78, 0]]) bulb(x, 3.2, ZB + 0.3, { i: 16, dist: 13, flicker: f });
   decal(CT.textPanel(['OUTFALL TUNNEL', '~4.8 M DIA. · BUILT 1931'], { w: 640, h: 220, bg: '#d8d2be', fg: '#1d2a22', border: '#1d2a22', font: 'bold 60px Helvetica, Arial' }), 48, 2.3, ZB + 0.03, 1.9, 0.66);
   decal(CT.graffiti(2), 70, 1.9, ZB + 0.03, 2.2, 1.1, { rough: 0.5 });
   propR('old_tyre', 40, -0.3, 2.2, 1, 1.2, 0.3, 0); propR('trashbag', 61, -0.1, 2.0, 1, 0, 0.4, 0);
+  prop('wooden_crate_01', 33, WY, ZB + 0.6, 0.9, 0.2); prop('Barrel_01', 57.5, WY, ZB + 0.6, 0.95, 0); prop('metal_trash_can', 76, WY, ZB + 0.55, 0.6, 0);
+  prop('korean_fire_extinguisher_01', 44.5, WY, ZB + 0.25, 1); prop('plastic_bottle_gallon', 63.5, WY, ZB + 0.4, 1, 0.5);
   L.bdoorDefs = [{ id: 'o1', x: 86, kind: 'pry', mat: 'steel' }];
 
   // ===== 3. Gate chamber x 86..140: sluice gate machinery, survivor (outfall maintenance worker) =====
@@ -509,10 +513,11 @@ function outfall(K) {
   cyl(107.5, 5.6, ZB + 0.3, 0.07, 1.4, 'y', M.steel, 10); box(106.9, 108.1, 6.0, 6.5, ZB + 0.05, ZB + 0.6, M.green, 1);   /* spindle + gearbox */
   // handwheel on the gearbox front
   { const g = new THREE.TorusGeometry(0.42, 0.05, 8, 24); g.translate(107.5, 6.25, ZB + 0.66); K.add(g, M.rust); }
-  decal(CT.textPanel(['SLUICE GATE 2', '~OUTFALL CHAMBER'], { w: 512, h: 200, bg: '#243028', fg: '#e3dcc4', border: '#b39234', font: 'bold 56px Helvetica, Arial' }), 107.5, 4.75, ZB + 0.42, 1.8, 0.7);
+  decal(CT.textPanel(['SLUICE GATE 2', '~OUTFALL CHAMBER'], { w: 512, h: 200, bg: '#243028', fg: '#e3dcc4', border: '#b39234', font: 'bold 56px Helvetica, Arial' }), 97.5, 3.1, ZB + 0.03, 1.8, 0.7);
   // survivor camp-ish: crate, toolbox, thermos-ish can, blanket bag on the walkway
   prop('metal_toolbox', 119.5, WY, -2.6, 1.0, 0.4); prop('can_rusted', 120.4, WY, -2.2, 1.0, 0);
   prop('cardboard_box_01', 126.0, WY, -2.9, 1.1, 0.3); prop('vintage_suitcase', 116.5, WY, -2.8, 0.9, 1.0);
+  prop('Barrel_01', 93.5, WY, ZB + 0.6, 1.0, 0); prop('utility_box_02', 95.5, 1.9, ZB + 0.05, 1.0, 0); prop('korean_fire_extinguisher_01', 131, WY, ZB + 0.25, 1); prop('painted_wooden_bench', 128.5, WY, ZB + 0.55, 1.0, 0);
   for (const [x, f, d] of [[92, 0, 0], [104, 0, 0], [116, 0.3, 0], [128, 0, 0], [136, 0, 1]]) fluo(x, C3 - 0.2, -1.0, { i: 16, flicker: f, dead: d });
   bulb(122, 3.4, ZB + 0.3, { i: 12, dist: 12 });
   L.bdoorDefs.push({ id: 'o2', x: 140, kind: 'barge', mat: 'steel' });
