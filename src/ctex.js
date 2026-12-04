@@ -21,7 +21,10 @@ export function textPanel(lines, { w = 512, h = 256, bg = '#1a1a1a', fg = '#e8e2
   if (stripe) { for (let x = -h; x < w; x += 60) { g.fillStyle = '#d9a91c'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 30, 0); g.lineTo(x + 30 + h, h); g.lineTo(x + h, h); g.fill(); } g.fillStyle = bg; g.fillRect(20, 20, w - 40, h - 40); }
   if (border) { g.strokeStyle = border; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); }
   g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; const lh = h / (lines.length + 1);
-  lines.forEach((l, i) => { if (l.startsWith('~')) { g.font = font.replace(/\d+px/, (m) => Math.round(parseInt(m) * 0.55) + 'px'); l = l.slice(1); } g.fillText(l, w / 2, lh * (i + 1)); });
+  lines.forEach((l, i) => { let f = font; if (l.startsWith('~')) { f = font.replace(/\d+px/, (m) => Math.round(parseInt(m) * 0.55) + 'px'); l = l.slice(1); }
+    // v10: shrink a line that would run past the panel edge (the ch4 CLOSED sign lost the start and end of its subtitle)
+    g.font = f; const tw = g.measureText(l).width, maxW = w - 56; if (tw > maxW) { g.font = f.replace(/\d+px/, (m) => Math.floor(parseInt(m) * maxW / tw) + 'px'); }
+    g.fillText(l, w / 2, lh * (i + 1), w - 56); });   // maxWidth: hard guarantee the line stays inside the panel
   grime(g, w, h, grimeAmt); return cache[k] = tex(c);
 }
 // spray-paint graffiti tag: soft overspray, uneven coverage, pitted by the wall grain, a few drips. No crisp edge, outline or sheen.

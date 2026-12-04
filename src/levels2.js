@@ -333,21 +333,37 @@ function mercer(K) {
   // bricked-up street stair at the back-left: brick infill with a steel lintel, plywood nailed over it
   box(-6.8, -3.4, py, py + 2.9, ZB + 0.01, ZB + 0.12, M.brick, 1.1); box(-7.0, -3.2, py + 2.9, py + 3.15, ZB, ZB + 0.3, M.steel, 1);
   for (let i = 0; i < 3; i++) box(-6.6 + i * 1.1, -5.65 + i * 1.1, py + 0.2, py + 2.6, ZB + 0.13, ZB + 0.17, ply, 0.9, { rotZ: i === 1 ? 0.04 : -0.03 });
-  decal(CT.textPanel(['CLOSED', '~STATION CLOSED 1978 · NO ENTRY'], { w: 640, h: 240, bg: '#cfc7ae', fg: '#6e1a12', border: '#6e1a12', font: 'bold 84px Helvetica, Arial' }), -5.1, py + 1.6, ZB + 0.19, 1.7, 0.64);
-  // old ticket booth: timber frame, glass (broken), brass-look grille
-  box(-2.2, 0.6, py, py + 2.5, ZB + 0.02, ZB + 1.3, M.tie, 1);
-  box(-2.05, 0.45, py + 1.0, py + 2.25, ZB + 1.3, ZB + 1.32, M.glass, 1);
-  for (let i = 0; i < 7; i++) box(-1.95 + i * 0.36, -1.93 + i * 0.36, py + 1.0, py + 2.25, ZB + 1.32, ZB + 1.35, M.steel, 0.3);
+  decal(CT.textPanel(['CLOSED', '~STATION CLOSED 1978'], { w: 640, h: 240, bg: '#cfc7ae', fg: '#6e1a12', border: '#6e1a12', font: 'bold 110px Helvetica, Arial' }), -5.75, py + 1.75, ZB + 0.19, 1.9, 0.64);
+  // old ticket booth: timber frame with an open window (v10: the solid box behind the glass read as a black hole)
+  const boothIn = pbr('ph_walnut', { color: 0xc9a57e, key: 'boothin' }); boothIn.emissive = new THREE.Color(0x6b4a2a); boothIn.emissiveIntensity = 0.55; boothIn.emissiveMap = boothIn.map;
+  box(-2.2, -2.0, py, py + 2.5, ZB + 0.02, ZB + 1.3, M.tie, 1); box(0.4, 0.6, py, py + 2.5, ZB + 0.02, ZB + 1.3, M.tie, 1);   // side posts
+  box(-2.2, 0.6, py, py + 0.95, ZB + 0.02, ZB + 1.3, M.tie, 1);                                                              // counter front
+  box(-2.2, 0.6, py + 0.95, py + 1.02, ZB + 0.02, ZB + 1.45, M.tie, 1);                                                      // counter top
+  box(-2.2, 0.6, py + 2.25, py + 2.5, ZB + 0.02, ZB + 1.3, M.tie, 1);                                                        // header
+  box(-2.0, 0.4, py + 1.0, py + 2.25, ZB + 0.02, ZB + 0.08, boothIn, 1);                                                     // lit interior back panel
+  box(-2.0, 0.4, py + 1.02, py + 1.08, ZB + 0.08, ZB + 0.9, boothIn, 1);                                                     // interior shelf
+  prop('metal_toolbox', -1.5, py + 1.08, ZB + 0.45, 0.6, 0.2); prop('can_rusted', -0.2, py + 1.08, ZB + 0.5, 0.8, 0);
+  light(-0.8, py + 2.05, ZB + 0.6, 0xffd9a0, 5, 3.2, { kind: 'bulb' });
+  cyl(-0.8, py + 2.18, ZB + 0.6, 0.07, 0.1, 'y', M.steel, 10);
+  for (let i = 0; i < 7; i++) box(-1.95 + i * 0.36, -1.93 + i * 0.36, py + 1.02, py + 2.25, ZB + 1.3, ZB + 1.33, M.steel, 0.3);
   box(-2.3, 0.7, py + 2.5, py + 2.66, ZB, ZB + 1.5, M.tie, 1);
   decal(CT.textPanel(['TICKETS'], { w: 320, h: 110, bg: '#1d2b24', fg: '#e3d2a0', border: null, font: 'bold 60px Helvetica, Arial' }), -0.8, py + 2.38, ZB + 1.34, 0.9, 0.26);
-  // v10: old turnstile line: four steel posts carrying a row of horizontal comb bars at three heights, with a coin-slot
-  // head on each post (a side-on view of a bar turnstile; the earlier rotor arms read as coat-rack sticks)
-  for (const px of [1.6, 3.0, 4.4, 5.8]) {
-    box(px - 0.06, px + 0.06, py, py + 1.05, -1.75, -1.63, M.steel, 0.5);
-    box(px - 0.16, px + 0.16, py, py + 0.04, -1.86, -1.52, iron, 0.5);
-    box(px - 0.11, px + 0.11, py + 1.0, py + 1.2, -1.82, -1.56, iron, 0.5);
+  // v10: old waist-high tripod turnstiles seen side-on: a steel cabinet in each lane divider, a rotor hub on the cabinet's
+  // front face and three steel arms in the screen plane (one reaching across the lane at waist height, two angled down)
+  const armM = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.35, metalness: 0.85 });
+  const armBar = (hx, hy, hz, ang, len, r = 0.045) => { const g = new THREE.CylinderGeometry(r, r * 0.85, len, 10); g.translate(0, len / 2, 0); g.rotateZ(ang); g.translate(hx, hy, hz); const m = new THREE.Mesh(g, armM); m.castShadow = true; K.G.add(m); };
+  for (const tx of [1.5, 3.0, 4.5, 6.0]) {
+    box(tx - 0.2, tx + 0.2, py, py + 0.86, -2.05, -1.15, iron, 0.8);                 // cabinet
+    box(tx - 0.23, tx + 0.23, py + 0.86, py + 0.92, -2.08, -1.12, M.steel, 0.6);     // cabinet top
+    box(tx + 0.2, tx + 0.21, py + 0.5, py + 0.66, -1.75, -1.5, M.steel, 0.3);        // coin slot plate on the cabinet end
+    if (tx < 6.0) {
+      const hx = tx + 0.1, hy = py + 0.8, hz = -1.02;
+      cyl(hx, hy, hz - 0.06, 0.075, 0.16, 'z', M.steel, 12);                          // rotor hub
+      armBar(hx, hy, hz + 0.04, -Math.PI / 2, 1.15);                                  // arm across the lane (horizontal)
+      armBar(hx, hy, hz, Math.PI / 6, 0.62);                                          // angled arms down
+      armBar(hx, hy, hz, -Math.PI / 6 - Math.PI, 0.62);
+    }
   }
-  for (const by of [0.3, 0.6, 0.9]) cyl(3.7, py + by, -1.69, 0.022, 4.2, 'x', M.steel, 8);
   decal(CT.stationSign('OLD MERCER ST', 'CLOSED 1978'), 4.2, py + 2.55, ZB + 0.03, 2.4, 0.6, { rough: 0.4 });
   for (const x of [-4, 3]) bulb(x, py + 3.1, -1.0, { i: 9, dist: 10, flicker: x === 3 ? 0.3 : 0 });
   prop('vintage_suitcase', -1.2, py, -2.4, 1.0, 0.3); prop('trashbag', 6.6, py, -2.6, 1.1, 0.4);
@@ -422,7 +438,8 @@ function mercer(K) {
   box(195.35, 195.6, py, py + 2.7, -3.0, 0.2, iron, 0.8);            // steel gate frame across the sealed stair
   for (let i = 0; i < 9; i++) box(195.3, 195.36, py + 0.05, py + 2.65, -2.9 + i * 0.35, -2.86 + i * 0.35, M.steel, 0.4);
   box(195.28, 195.36, py + 1.25, py + 1.33, -3.0, 0.2, M.steel, 0.4);
-  decal(CT.textPanel(['EXIT SEALED', '~MERCER ST CLOSED 1978'], { w: 640, h: 240, bg: '#cfc7ae', fg: '#6e1a12', border: '#6e1a12', font: 'bold 84px Helvetica, Arial' }), 195.26, py + 1.9, -1.4, 1.6, 0.6, { ry: -Math.PI / 2 });
+  // v10: the notice on the gate itself is side-on and at the right edge of the frame; put the readable notice on the back wall just before the gate
+  decal(CT.textPanel(['EXIT SEALED', '~NO WAY UP · MERCER ST CLOSED 1978'], { w: 768, h: 260, bg: '#e2dbc4', fg: '#4a0f0a', border: '#4a0f0a', font: 'bold 100px Helvetica, Arial', grimeAmt: 0.1 }), 190.6, py + 1.75, ZB + 0.04, 2.4, 0.8);
 
   // ===== data =====
   L.floatRanges = [];
