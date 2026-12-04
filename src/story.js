@@ -62,4 +62,12 @@ Object.assign(LINES, {
   m_cp2: [['DISPATCH', 'Checkpoint logged. The next door is timber, braced from the other side. You\'ll have to barge it.']],
   m_camp: [['OWEN BRIGGS (RADIO)', 'Hey... hey! I saw your light. I\'m down at the end of the platform, by my camp. Please don\'t shoot.']],
   owen: [['OWEN BRIGGS', 'I\'ve been sleeping down here for months. Then the water came, and something came with it. I heard it on the tracks every night.'], ['AGENT (YOU)', 'You\'re coming with me. The exit stair at the end is bricked up, but we\'ll find a way.'], ['DISPATCH', 'Copy that. Get him to the end of the platform.']],
+  // Chapter 5 — Outfall
+  o_entry: [['DISPATCH', 'Agent, you\'re in the outfall service tunnel under Old Mercer Street. It climbs all the way up to the river outfall. Daylight\'s at the top.'], ['AGENT (YOU)', 'Copy. Looking for the maintenance worker first.']],
+  o_tunnel: [['DISPATCH', 'Stay on the raised walkway. The channel beside you is still running out to the river.']],
+  o_cp1: [['DISPATCH', 'Checkpoint logged. There\'s a steel door ahead. Crowbar it.']],
+  o_chamber: [['NADIA SERRANO (RADIO)', 'Hello? I can hear someone on the walkway. I\'m in the gate chamber, by sluice gate two. Please be careful, there\'s something in the channel.']],
+  o_cp2: [['DISPATCH', 'Checkpoint logged. One more door, then the tunnel climbs to the surface.']],
+  o_rise: [['DISPATCH', 'That\'s daylight ahead, agent. The outfall mouth opens onto the riverbank. Get her up there.']],
+  nadia: [['NADIA SERRANO', 'Thank God. I came down to check the sluice when the flood hit, and the gate jammed shut behind me. I\'ve been stuck here since.'], ['AGENT (YOU)', 'You\'re coming with me. We\'re going up to the outfall.'], ['DISPATCH', 'Good. Bring her up to the daylight, agent.']],
 });
