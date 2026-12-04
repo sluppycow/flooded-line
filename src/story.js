@@ -45,4 +45,13 @@ Object.assign(LINES, {
   y_cp2: [['DISPATCH', 'Checkpoint logged. Wheel shop is just past the next door.']],
   y_shop: [['LUIS ORTEGA (RADIO)', 'Hello? Is that... I heard footsteps. I\'m in the wheel shop, behind the lathe. Please hurry.']],
   luis: [['LUIS ORTEGA', 'Thank God. It came up out of the pit two nights ago. I\'ve been up on the wheel racks since.'], ['AGENT (YOU)', 'Stay close. We\'re heading for the interceptor tunnel at the end of the shop.']],
+  // Chapter 3 — Deep Pump Station
+  p_access: [['DISPATCH', 'Agent, you\'re in the access gallery of the Eastside interceptor. Renee Cole, the pump station engineer, is stuck past the pump hall, in the screen chamber.'], ['AGENT (YOU)', 'Copy. The pumps are dead?'], ['DISPATCH', 'Dead since the river backed up the interceptor. Watch the sump.']],
+  p_tunnel: [['DISPATCH', 'You\'re in the interceptor itself. Stay on the side bench. The channel below is still running.']],
+  p_cp1: [['DISPATCH', 'Checkpoint logged. Pump hall is through the next door. It\'s jammed.']],
+  p_hall: [['DISPATCH', 'Pump hall. Three big sets, none of them turning. The sump in front of the bench is deep.']],
+  p_sump: [['RENEE COLE (RADIO)', 'Is someone there? I\'m in the screen chamber, past the pump hall. Please, I can hear it moving in the water.']],
+  p_cp2: [['DISPATCH', 'Checkpoint logged. One more door, then the screen chamber.']],
+  p_screen: [['DISPATCH', 'Screen chamber. The sluice gate at the far end leads toward Old Mercer Street.']],
+  renee: [['RENEE COLE', 'Thank God. The screens jammed and I couldn\'t get the sluice open from this side. I\'ve been up here since last night.'], ['AGENT (YOU)', 'Stay behind me. We\'re going out through the sluice gate.']],
 });

@@ -161,3 +161,133 @@ CHAPTER_BUILDERS[2] = yard;
 // objective text for chapter 2
 CHAPTER_BUILDERS.objectives = CHAPTER_BUILDERS.objectives || {};
 CHAPTER_BUILDERS.objectives[2] = (g) => { const s = g.survivors.find((x) => x.id === 'luis'); return s && s.following ? 'Escort Luis Ortega to the interceptor exit at the end of the wheel shop.' : 'Find Luis Ortega in the wheel shop and get him out through the interceptor exit.'; };
+
+// ---------------- Chapter 3: DEEP PUMP STATION — Eastside storm-drain interceptor ----------------
+function pump(K) {
+  const { L, M, box, cyl, surf, wall, ceil, water, trough, tunnelShell, foreground, decal, prop, fluo, bulb, light, halo, floaters, serviceDoors, clearTroughs, ZB, ZF } = K;
+  workCar.K = K;
+  // ===== Access gallery (start) x -7..12 =====
+  const AC = 4.6;
+  box(-8, 12, -0.6, 0, ZB, ZF, M.rough, 2); box(-7.6, -7, 0, AC, ZB, ZF, M.rough, 2);
+  tunnelShell(-7, 12, AC, {});
+  surf(-7, 12, 0, 0, 'concrete', { solidBelow: true }); wall(-7, -5, 10); ceil(-7, 12, AC - 0.3);
+  box(-5.8, -3.6, 0, 1.9, ZB + 0.05, ZB + 0.6, M.steel, 1); /* switchgear cabinet */
+  for (let i = 0; i < 3; i++) { const gy = 1.55 - i * 0.4; cyl(-5.2 + i * 0.5, gy, ZB + 0.62, 0.07, 0.03, 'z', M.edge, 12); }
+  prop('power_box_01', -1.6, 1.6, ZB + 0.05, 1.2, 0); prop('korean_fire_extinguisher_01', 0.4, 0, ZB + 0.25, 1);
+  decal(CT.textPanel(['DEEP PUMP STATION', '~EASTSIDE INTERCEPTOR · ACCESS GALLERY'], { w: 640, h: 200, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234', font: 'bold 54px Helvetica, Arial' }), 1.2, 2.6, ZB + 0.03, 2.6, 0.8);
+  for (const x of [-4, 4, 10]) fluo(x, AC - 0.1, -1.0, { i: 8, flicker: x === 4 ? 0.25 : 0 });
+  // big inlet pipe coming through the back wall, discharging onto the gallery floor edge
+  cyl(8.5, 1.5, ZB + 0.7, 0.75, 1.6, 'z', M.rust, 20); cyl(8.5, 1.5, ZB + 0.05, 0.9, 0.12, 'z', M.steel, 20);
+
+  // ===== Interceptor tunnel x 12..72: egg-shaped storm drain, dry side bench (play lane) + low-water channel in front =====
+  const IC = 6.4;
+  tunnelShell(12, 72, IC, { rib: 3.6, noBench: true });
+  ceil(12, 72, IC - 0.3);
+  // side bench along the back: the walking lane, 0.5 m above the channel invert
+  box(12, 72, -0.8, 0.5, ZB, 0.4, M.dirtyConc, 2); surf(12, 72, 0.5, 0.5, 'concrete', { solidBelow: true });
+  box(12, 72, 0.46, 0.5, 0.28, 0.4, M.edge, 0.32);
+  // steps down from gallery (0.0) — gallery is lower? gallery floor 0, bench 0.5: steps up
+  for (let i = 0; i < 3; i++) { const sx = 12 + i * 0.4; box(sx, sx + 0.4, -0.8, 0.125 * (i + 1) + 0.0, ZB, 0.4, M.dirtyConc, 1); }
+  surf(12, 12.4, 0, 0.125, 'concrete'); surf(12.4, 12.8, 0.125, 0.25, 'concrete'); surf(12.8, 13.2, 0.25, 0.375, 'concrete'); surf(13.2, 13.6, 0.375, 0.5, 'concrete');
+  box(13.2, 13.6, -0.8, 0.5, ZB, 0.4, M.dirtyConc, 1);
+  // channel in front: invert at -0.3, shallow flow at -0.18 (below the bench edge 0.5 and below the channel lip)
+  box(12, 72, -1.0, -0.3, 0.4, ZF, M.dirtyConc, 2);
+  water(12, 72, -0.18, { visualOnly: true });
+  // curved crown: stepped haunches where the walls meet the ceiling (reads as the arched drain)
+  for (const [dy, dz] of [[0.0, 0.0], [0.35, 0.45], [0.6, 1.1]]) { box(12, 72, IC - 0.3 - dy - 0.35, IC - 0.3 - dy, ZB, ZB + 0.25 + dz, M.concrete, 2); }
+  // high-level overflow pipe along the back wall + brackets
+  { const g = new THREE.CylinderGeometry(0.32, 0.32, 60, 16); g.rotateZ(Math.PI / 2); g.translate(42, 4.3, ZB + 0.55); K.add(g, M.rust); }
+  for (let x = 15; x < 72; x += 6) box(x - 0.06, x + 0.06, 3.9, 4.0, ZB, ZB + 0.6, M.steel, 1);
+  // tide marks / silt line on the bench face and walls
+  box(12, 72, 0.05, 0.16, 0.4, 0.41, M.tie, 1);
+  for (const [x, f] of [[18, 0], [30, 0.3], [42, 0], [54, 0.5], [66, 0]]) bulb(x, 4.0, ZB + 0.3, { i: 11, dist: 12, flicker: f });
+  for (const x of [24, 48]) { const l = light(x, 1.6, 1.8, 0xcfe0ea, 8, 10, { kind: 'bulb' }); }
+  decal(CT.textPanel(['INTERCEPTOR', '~EASTSIDE · 4.2 M DIA.'], { w: 512, h: 200, bg: '#d8d2be', fg: '#1d2a22', border: '#1d2a22', font: 'bold 56px Helvetica, Arial' }), 36, 2.6, ZB + 0.03, 1.8, 0.7);
+  decal(CT.graffiti(3), 58, 2.2, ZB + 0.03, 2.2, 1.1, { rough: 0.5 });
+  L.bdoorDefs = [{ id: 'p1', x: 72, kind: 'pry', mat: 'steel' }];
+
+  // ===== Pump hall x 72..140: tall brick hall, pump sets on the back wall, flooded sump 100..122 in front =====
+  const PC = 9.0;
+  tunnelShell(72, 140, PC, { rib: 4.0, noBench: true, wall: M.brick });
+  ceil(72, 140, PC - 0.3);
+  // bench continues at 0.5 through the hall (continuous lane over the sump)
+  box(72, 140, -0.8, 0.5, ZB, 0.4, M.dirtyConc, 2); surf(72, 140, 0.5, 0.5, 'concrete', { solidBelow: true });
+  box(72, 100, 0.46, 0.5, 0.28, 0.4, M.edge, 0.32); box(122, 140, 0.46, 0.5, 0.28, 0.4, M.edge, 0.32);
+  // front floor outside sump
+  box(72, 100, -1.0, -0.3, 0.4, ZF, M.dirtyConc, 2); box(122, 140, -1.0, -0.3, 0.4, ZF, M.dirtyConc, 2);
+  // sump 100..122: deep concrete basin in front of the bench, water well below its rim
+  box(100, 122, -3.2, -2.6, 0.4, ZF, M.dirtyConc, 2); box(99.7, 100, -2.6, -0.3, 0.4, ZF, M.dirtyConc, 2); box(122, 122.3, -2.6, -0.3, 0.4, ZF, M.dirtyConc, 2);
+  box(100, 122, -2.6, 0.5, 0.4, 0.52, M.dirtyConc, 2);
+  water(100, 122, -1.3, { z0: 0.52 });
+  for (let x = 101; x < 122; x += 2.4) box(x, x + 0.14, -2.6, 0.45, 0.52, 0.6, M.steel, 1);
+  for (let x = 99, i = 0; x < 123; x += 0.8, i++) box(x, x + 0.8, 0.2, 0.48, 0.4, 0.415, i % 2 ? M.rubber : M.edge, 0.4);
+  // steel handrail along the bench edge over the sump
+  for (const x of [100, 105.5, 111, 116.5, 122]) box(x - 0.04, x + 0.04, 0.5, 1.55, 0.3, 0.38, M.steel, 1);
+  box(100, 122, 1.5, 1.56, 0.29, 0.39, M.steel, 1); box(100, 122, 1.0, 1.05, 0.3, 0.36, M.steel, 1);
+  // pump sets: vertical volute pump + motor on top + discharge riser, against the back wall
+  for (const px of [82, 111, 132]) {
+    box(px - 1.3, px + 1.3, 0.5, 0.8, ZB + 0.1, ZB + 1.9, M.dirtyConc, 1.5);          // plinth
+    cyl(px, 1.6, ZB + 1.0, 0.85, 1.6, 'y', M.blue, 20, 2);                               // volute casing
+    cyl(px, 2.75, ZB + 1.0, 0.55, 0.7, 'y', M.steel, 16);                                // coupling guard
+    cyl(px, 3.9, ZB + 1.0, 0.62, 1.6, 'y', M.green, 20, 2);                              // motor
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(px + Math.cos(a) * 0.62 - 0.02, px + Math.cos(a) * 0.62 + 0.02, 3.2, 4.6, ZB + 1.0 + Math.sin(a) * 0.62 - 0.02, ZB + 1.0 + Math.sin(a) * 0.62 + 0.02, M.steel, 1); }
+    cyl(px + 1.1, 3.6, ZB + 1.0, 0.3, 4.4, 'y', M.rust, 14);                             // discharge riser
+    cyl(px + 1.1, 5.9, ZB + 1.0, 0.42, 0.16, 'y', M.steel, 14);                          // flange
+    box(px - 0.5, px + 0.5, 1.3, 1.9, ZB + 1.85, ZB + 1.95, M.steel, 1);                 // suction flange on casing front
+  }
+  // common discharge header along the back wall, joined to each riser by a bend + non-return valve
+  { const g = new THREE.CylinderGeometry(0.42, 0.42, 68, 16); g.rotateZ(Math.PI / 2); g.translate(106, 6.3, ZB + 1.0); K.add(g, M.rust); }
+  for (const px of [82, 111, 132]) { box(px + 0.8, px + 1.4, 5.75, 6.0, ZB + 0.8, ZB + 1.2, M.rust, 1); cyl(px + 1.1, 5.2, ZB + 1.0, 0.46, 0.5, 'y', M.blue, 14); box(px + 1.1 - 0.03, px + 1.1 + 0.03, 5.45, 5.9, ZB + 1.0 - 0.03, ZB + 1.0 + 0.03, M.steel, 1); cyl(px + 1.1, 5.9, ZB + 1.0, 0.2, 0.04, 'x', M.edge, 14); }
+  // pipe supports from the wall to the header
+  for (let x = 76; x < 140; x += 8) box(x - 0.08, x + 0.08, 6.1, 6.5, ZB, ZB + 1.0, M.steel, 1);
+  // gauge board + valve handwheels on the bench wall between pumps
+  for (const gx of [96.5, 123]) { box(gx - 0.7, gx + 0.7, 2.2, 3.3, ZB + 0.02, ZB + 0.12, M.steel, 1); for (const [dx, dy] of [[-0.32, 0.25], [0.32, 0.25], [-0.32, -0.25], [0.32, -0.25]]) cyl(gx + dx, 2.75 + dy, ZB + 0.14, 0.17, 0.05, 'z', M.ply, 16); }
+  // overhead crane rail + travelling beam
+  box(72, 140, PC - 1.4, PC - 1.1, -1.6, -1.3, M.steel, 1); box(72, 140, PC - 1.4, PC - 1.1, 1.3, 1.6, M.steel, 1);
+  box(95, 95.5, PC - 1.9, PC - 1.1, -1.6, 1.6, M.edge, 1);
+  // control cabinets on bench against back wall
+  for (const cx of [90, 92.2]) { box(cx, cx + 1.8, 0.5, 2.5, ZB + 0.05, ZB + 0.7, M.steel, 1); for (let i = 0; i < 3; i++) cyl(cx + 0.4 + i * 0.5, 2.1, ZB + 0.72, 0.08, 0.03, 'z', i === 1 ? M.rust : M.edge, 12); }
+  decal(CT.textPanel(['PUMP HALL', '~EASTSIDE DEEP PUMP STATION'], { w: 640, h: 200, bg: '#243028', fg: '#e3dcc4', border: '#b39234', font: 'bold 56px Helvetica, Arial' }), 121, 6.2, ZB + 0.03, 2.6, 0.8);
+  for (const [x, f] of [[78, 0], [90, 0.2], [102, 0], [114, 0.4], [126, 0], [136, 0.3]]) { const l = light(x, PC - 1.0, -1.2, 0xfff1d8, 20, 20, { flicker: f, kind: 'sodium' }); halo(l, 3.0); }
+  for (const x of [86, 111, 124]) bulb(x, 3.2, ZB + 0.3, { i: 10, dist: 12 });
+  for (const x of [104, 111, 118]) light(x, -0.6, 1.8, 0xffd2a0, 14, 10, { kind: 'bulb' });   // sump lights
+  foreground(72, 140, { ibeam: true, step: 12, off: 6, top: PC });
+  L.bdoorDefs.push({ id: 'p2', x: 140, kind: 'barge', mat: 'steel' });
+
+  // ===== Screen chamber x 140..196: bar screens, survivor (engineer), exit sluice to Old Mercer St =====
+  const SC = 6.2;
+  tunnelShell(140, 196, SC, { rib: 3.2, noBench: true });
+  ceil(140, 196, SC - 0.3);
+  box(140, 196, -0.8, 0, ZB + 0.6, 1.6, M.rough, 2); surf(140, 196, 0, 0, 'concrete', { solidBelow: true });
+  // bar screens along the back wall (seen face-on): two inclined steel bar racks in channel frames, with a rake carriage on a rail above
+  for (const [a, b] of [[146, 154], [156.5, 164.5]]) {
+    box(a - 0.2, a, 0, 4.4, ZB + 0.05, ZB + 0.9, M.dirtyConc, 1.5); box(b, b + 0.2, 0, 4.4, ZB + 0.05, ZB + 0.9, M.dirtyConc, 1.5);
+    box(a - 0.2, b + 0.2, 4.2, 4.45, ZB + 0.05, ZB + 0.9, M.steel, 1);
+    for (let x = a + 0.25; x < b - 0.1; x += 0.28) box(x, x + 0.05, 0.05, 4.2, ZB + 0.45, ZB + 0.52, M.rust, 1);
+    for (const y of [1.2, 2.6]) box(a, b, y, y + 0.08, ZB + 0.53, ZB + 0.58, M.steel, 1);
+  }
+  box(144, 167, 4.7, 4.82, ZB + 0.6, ZB + 0.72, M.steel, 1); /* rake rail */
+  box(150.2, 151.4, 3.6, 4.7, ZB + 0.5, ZB + 0.85, M.edge, 1); /* rake carriage */
+  // screenings skip (steel bin) + hand rake leaning on it
+  box(168, 170.2, 0, 1.0, ZB + 0.4, ZB + 1.6, M.green, 1); box(168.1, 170.1, 0.9, 1.0, ZB + 0.5, ZB + 1.5, M.tie, 1);
+  box(170.4, 170.46, 0, 2.4, ZB + 0.7, ZB + 0.76, M.tie, 1, { rotZ: 0.25 });
+  // control panel for the screens
+  box(166, 167.6, 0, 1.8, ZB + 0.05, ZB + 0.6, M.steel, 1);
+  decal(CT.textPanel(['SCREEN CHAMBER', '~BAR SCREENS 1–2'], { w: 512, h: 200, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234', font: 'bold 56px Helvetica, Arial' }), 146, 3.6, ZB + 0.03, 1.8, 0.7);
+  for (const [x, f, d] of [[145, 0, 0], [155, 0.3, 0], [165, 0, 0], [175, 0, 0], [185, 0.2, 0], [193, 0, 0]]) fluo(x, SC - 0.2, -1.0, { i: 9, flicker: f, dead: d });
+  // exit: sluice gate (steel) at 195
+  box(194.8, 195.4, 0, SC, ZB, ZF, M.steel, 1.5); wall(195, -1, 10);
+  for (let y = 0.6; y < SC - 0.4; y += 0.9) box(194.75, 194.8, y, y + 0.08, ZB, ZF, M.rust, 1);
+
+  // ===== data =====
+  L.floatRanges = [];
+  L.survivorSpots = [{ id: 'renee', name: 'Renee Cole', role: 'pump station engineer', female: true, x: 178, y: 0, pose: 'sit', outfit: 1, model: 'woman' }];
+  L.pickupSpots = [{ kind: 'battery', x: -2, y: 0 }, { kind: 'prim', x: 26, y: 0.5 }, { kind: 'medkit', x: 60, y: 0.5 }, { kind: 'side', x: 94, y: 0.5 }, { kind: 'battery', x: 130, y: 0.5 }, { kind: 'medkit', x: 170, y: 0 }];
+  L.checkpoints = [{ x: -3, y: 0 }, { x: 66, y: 0.5 }, { x: 134, y: 0.5 }];
+  L.spawns = [{ type: 'stalker', x: 44, y: 0.5 }, { type: 'wcrawler', x: 111, y: -2.4 }, { type: 'stalker', x: 186, y: 0 }];
+  L.triggers.push({ id: 'p_access', x: 2, once: true }, { id: 'p_tunnel', x: 20, once: true }, { id: 'p_cp1', x: 66, once: true, cp: 1 }, { id: 'p_hall', x: 78, once: true }, { id: 'p_sump', x: 99, once: true }, { id: 'p_cp2', x: 134, once: true, cp: 2 }, { id: 'p_screen', x: 146, once: true }, { id: 'end', x: 191, once: true });
+  L.chapterEnd = { x: 195 };
+  serviceDoors(); floaters(); clearTroughs();
+}
+CHAPTER_BUILDERS[3] = pump;
+CHAPTER_BUILDERS.objectives[3] = (g) => { const s = g.survivors.find((x) => x.id === 'renee'); return s && s.following ? 'Escort Renee Cole to the sluice gate at the end of the screen chamber.' : 'Find Renee Cole in the screen chamber and get her out through the sluice gate.'; };
