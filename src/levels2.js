@@ -316,3 +316,109 @@ function pump(K) {
 }
 CHAPTER_BUILDERS[3] = pump;
 CHAPTER_BUILDERS.objectives[3] = (g) => { const s = g.survivors.find((x) => x.id === 'renee'); return s && s.following ? 'Escort Renee Cole to the sluice gate at the end of the screen chamber.' : 'Find Renee Cole in the screen chamber and get her out through the sluice gate.'; };
+
+// ---------------- Chapter 4: OLD MERCER ST — abandoned older station (closed 1978) ----------------
+function mercer(K) {
+  const { L, M, box, cyl, surf, wall, ceil, water, tunnelShell, foreground, decal, prop, propR, fluo, bulb, light, halo, floaters, serviceDoors, clearTroughs, ZB, ZF } = K;
+  const G = K.G; const py = 1.1, cy = 4.4;
+  // old glazed tile: warmer, dirtier cream than Harlow's grey-green tile
+  const oldTile = pbr('mc_tile_wet', { color: 0xb9a98a, key: 'ot' }); oldTile.roughness = 0.55;
+  const iron = pbr('rusty_painted_metal', { color: 0x3d4a40, key: 'iron' });
+  const ply = M.ply;
+
+  // ===== Closed street entrance passage (start) x -7..8, floor 1.1 =====
+  box(-8, 8, py - 1.7, py - 0.02, ZB, ZF, M.dirtyConc, 2); box(-7.6, -7, py, py + 3.4, ZB, ZF, M.brick, 2);
+  box(-8, 8, py, py + 3.4, ZB - 0.4, ZB, M.brick, 2.2); box(-8, 8.2, py + 3.2, py + 3.7, ZB, ZF + 1.5, M.layers, 3);
+  surf(-7, 8, py, py, 'tile', { solidBelow: true }); wall(-7, py - 1, py + 6); ceil(-7, 8, py + 3.2);
+  // bricked-up street stair at the back-left: brick infill with a steel lintel, plywood nailed over it
+  box(-6.8, -3.4, py, py + 2.9, ZB + 0.01, ZB + 0.12, M.brick, 1.1); box(-7.0, -3.2, py + 2.9, py + 3.15, ZB, ZB + 0.3, M.steel, 1);
+  for (let i = 0; i < 3; i++) box(-6.6 + i * 1.1, -5.65 + i * 1.1, py + 0.2, py + 2.6, ZB + 0.13, ZB + 0.17, ply, 0.9, { rotZ: i === 1 ? 0.04 : -0.03 });
+  decal(CT.textPanel(['CLOSED', '~STATION CLOSED 1978 · NO ENTRY'], { w: 640, h: 240, bg: '#cfc7ae', fg: '#6e1a12', border: '#6e1a12', font: 'bold 84px Helvetica, Arial' }), -5.1, py + 1.6, ZB + 0.19, 1.7, 0.64);
+  // old ticket booth: timber frame, glass (broken), brass-look grille
+  box(-2.2, 0.6, py, py + 2.5, ZB + 0.02, ZB + 1.3, M.tie, 1);
+  box(-2.05, 0.45, py + 1.0, py + 2.25, ZB + 1.3, ZB + 1.32, M.glass, 1);
+  for (let i = 0; i < 7; i++) box(-1.95 + i * 0.36, -1.93 + i * 0.36, py + 1.0, py + 2.25, ZB + 1.32, ZB + 1.35, M.steel, 0.3);
+  box(-2.3, 0.7, py + 2.5, py + 2.66, ZB, ZB + 1.5, M.tie, 1);
+  decal(CT.textPanel(['TICKETS'], { w: 320, h: 110, bg: '#1d2b24', fg: '#e3d2a0', border: null, font: 'bold 60px Helvetica, Arial' }), -0.8, py + 2.38, ZB + 1.34, 0.9, 0.26);
+  // v10: old turnstile line: four steel posts carrying a row of horizontal comb bars at three heights, with a coin-slot
+  // head on each post (a side-on view of a bar turnstile; the earlier rotor arms read as coat-rack sticks)
+  for (const px of [1.6, 3.0, 4.4, 5.8]) {
+    box(px - 0.06, px + 0.06, py, py + 1.05, -1.75, -1.63, M.steel, 0.5);
+    box(px - 0.16, px + 0.16, py, py + 0.04, -1.86, -1.52, iron, 0.5);
+    box(px - 0.11, px + 0.11, py + 1.0, py + 1.2, -1.82, -1.56, iron, 0.5);
+  }
+  for (const by of [0.3, 0.6, 0.9]) cyl(3.7, py + by, -1.69, 0.022, 4.2, 'x', M.steel, 8);
+  decal(CT.stationSign('OLD MERCER ST', 'CLOSED 1978'), 4.2, py + 2.55, ZB + 0.03, 2.4, 0.6, { rough: 0.4 });
+  for (const x of [-4, 3]) bulb(x, py + 3.1, -1.0, { i: 9, dist: 10, flicker: x === 3 ? 0.3 : 0 });
+  prop('vintage_suitcase', -1.2, py, -2.4, 1.0, 0.3); prop('trashbag', 6.6, py, -2.6, 1.1, 0.4);
+
+  // ===== Platform x 8..196: old tiled walls, cast-iron columns, boarded kiosk, tracks in front =====
+  // platform shell (old station): tiled back wall with mosaic bands, ceiling slab + cross beams; no foreground I-beam columns
+  // (the near-side columns sat right in front of the camera and blocked the view)
+  box(8, 196, -0.6, py - 0.021, ZB, 1.3, M.dirtyConc, 2);
+  box(8, 196, py - 0.02, py, ZB, 1.0, M.platform, 1.15);
+  box(8, 196, py - 0.012, py + 0.012, 1.0, 1.32, M.edge, 0.32);
+  box(8, 196, py - 0.08, py, 1.25, 1.42, M.dirtyConc, 1);
+  K.trackBed(8, 196, { z0: 1.3, z1: ZF + 1, zc: 2.5 });
+  box(8, 196, py, cy + 0.6, ZB - 0.4, ZB, oldTile, 1.2);
+  box(8, 196, py + 2.0, py + 2.35, ZB, ZB + 0.02, M.band, 1);
+  box(8, 196, py, py + 0.25, ZB, ZB + 0.03, M.band, 1);
+  box(8, 196, cy, cy + 0.5, ZB, ZF + 1.5, M.layers, 3);
+  for (let x = 9; x < 196; x += 3) box(x - 0.15, x + 0.15, cy - 0.35, cy, ZB, ZF + 1.4, M.green, 1);
+  surf(8, 196, py, py, 'tile', { solidBelow: true }); ceil(8, 196, cy);
+  // cast-iron columns on the platform (back half) with ornate capitals
+  for (let x = 14; x < 194; x += 9) { cyl(x, py + 1.6, -2.3, 0.13, 3.2, 'y', iron, 14); box(x - 0.24, x + 0.24, py, py + 0.12, -2.54, -2.06, iron, 0.6); box(x - 0.26, x + 0.26, py + 3.05, py + 3.25, -2.56, -2.04, iron, 0.6); }
+  // old mosaic name tablets + closed notices along the tiled wall
+  for (const x of [22, 62, 104, 150, 184]) decal(CT.stationSign('OLD MERCER ST', 'M LINE · CLOSED 1978'), x, py + 2.65, ZB + 0.035, 2.6, 0.65, { rough: 0.4 });
+  // boarded-up old news kiosk on the platform, x 84..90
+  box(84, 90, py, py + 2.7, ZB + 0.02, ZB + 1.6, M.tie, 1); box(83.8, 90.2, py + 2.7, py + 2.9, ZB, ZB + 1.9, M.tie, 1);
+  for (let i = 0; i < 4; i++) box(84.3 + i * 1.4, 85.5 + i * 1.4, py + 0.5, py + 2.2, ZB + 1.61, ZB + 1.65, ply, 0.9, { rotZ: (i % 2 ? 0.05 : -0.04) });
+  decal(CT.textPanel(['NEWS · CANDY'], { w: 512, h: 120, bg: '#5a1d18', fg: '#ead9b0', border: null, font: 'bold 64px Helvetica, Arial' }), 87, py + 2.45, ZB + 1.66, 1.8, 0.36);
+  // squatter camp near the end: mattress of cardboard, blankets (tarps), crates, suitcase, lantern bulb
+  prop('cardboard_box_01', 170.5, py, -2.6, 1.4, 0.2); prop('cardboard_box_01', 172.2, py, -2.9, 1.2, -0.4);
+  box(167.5, 170.2, py, py + 0.12, -3.1, -1.9, M.sand, 0.8); /* flattened cardboard bedding */
+  prop('vintage_suitcase', 166.2, py, -2.7, 1.0, 1.2); prop('plastic_crate_03', 173.6, py, -2.4, 1.1, 0.3);
+  prop('wooden_crate_01', 174.8, py, -2.8, 1.0, 0.1); prop('trashbag', 165.0, py, -3.0, 1.0, 0.8);
+  bulb(170, py + 3.1, -1.4, { i: 10, dist: 10 });
+  // benches (old wood slats on iron ends) against the back wall
+  for (const bx of [34, 58, 118, 142]) { for (let s = 0; s < 3; s++) box(bx - 1, bx + 1, py + 0.42 + s * 0.005, py + 0.46, ZB + 0.35 + s * 0.13, ZB + 0.45 + s * 0.13, M.tie, 0.6); box(bx - 1, bx + 1, py + 0.5, py + 0.9, ZB + 0.25, ZB + 0.3, M.tie, 0.6); for (const lx of [bx - 0.85, bx + 0.85]) box(lx - 0.03, lx + 0.03, py, py + 0.9, ZB + 0.25, ZB + 0.45, iron, 0.4); }
+  // fallen ceiling panels, broken tiles, puddles, posters
+  propR('painted_wooden_bench', 96.5, py + 0.22, -1.2, 1, 1.45, 0.25, 0);
+  propR('metal_trash_can', 47.3, py + 0.22, -2.0, 0.55, 0, 0.6, Math.PI / 2 - 0.05);
+  [[28, 0], [52, 1], [76, 2], [124, 3], [160, 4]].forEach(([x, n]) => decal(CT.poster(n), x, py + 1.35, ZB + 0.03, 0.7, 1.05));
+  [[40, 1], [70, 2], [112, 0], [156, 3]].forEach(([x, n]) => decal(CT.graffiti(n), x, py + 0.9 + (n % 2) * 0.5, ZB + 0.03, 2.4, 1.2, { rough: 0.5 }));
+  // v10: dereliction dressing so the platform isn't an empty tiled strip (abandoned 1978: belongings, crates, chairs, rubbish)
+  propR('vintage_suitcase', 18.5, py, -2.9, 1, 0, 0.5, 0); propR('cardboard_box_01', 20.2, py, -3.0, 1.1, 0, 1.1, 0);
+  propR('plastic_monobloc_chair_01', 43.0, py, -2.4, 1, 0, 2.4, 0); propR('trashbag', 45.0, py, -3.0, 1.0, 0, 0.2, 0);
+  propR('wooden_crate_01', 52.0, py, -2.9, 1.0, 0, 0.2, 0); propR('metal_toolbox', 53.0, py + 0.0, -1.6, 1, 0, 0.6, 0);
+  propR('old_tyre', 64.5, py, -2.6, 1, 1.3, 0.3, 0); propR('compost_bags', 68.0, py, -3.0, 0.9, 0, 0.4, 0);
+  propR('can_rusted', 92.5, py, -0.6, 1, Math.PI / 2, 1.1, 0); propR('plastic_bottle_gallon', 94.0, py + 0.08, 0.3, 1, Math.PI / 2, 0.3, 0);
+  propR('vintage_suitcase', 110.0, py, -2.8, 1, 0, 1.9, Math.PI / 2); propR('trashbag', 112.0, py, -3.0, 1.0, 0, 0.8, 0);
+  propR('plastic_crate_03', 126.0, py, -2.7, 1.1, 0, 0.3, 0); propR('cardboard_box_01', 127.2, py, -3.0, 1.0, 0, 1.4, 0);
+  propR('plastic_monobloc_chair_01', 146.5, py + 0.25, -1.8, 1, 0, 1.0, Math.PI / 2);
+  propR('trashbag', 157.0, py, -3.0, 1.1, 0, 2.1, 0.1); propR('wooden_crate_01', 159.0, py, -2.8, 0.9, 0, 0.5, 0);
+  // boarded openings / old service doors in the tiled wall (timber over steel frames)
+  for (const dx of [46, 116, 178]) { box(dx - 0.7, dx + 0.7, py, py + 2.3, ZB + 0.01, ZB + 0.06, M.steel, 1); for (let i = 0; i < 3; i++) box(dx - 0.62, dx + 0.62, py + 0.35 + i * 0.7, py + 0.6 + i * 0.7, ZB + 0.06, ZB + 0.1, ply, 0.9, { rotZ: (i % 2 ? 0.06 : -0.05) }); }
+  // lights: old caged bulbs on the columns, a few dead fluorescents hanging
+  for (let x = 14; x < 194; x += 9) bulb(x + 0.3, py + 2.9, -2.0, { i: 11, dist: 11, flicker: (Math.round(x) % 27 === 14) ? 0.35 : 0 });
+  for (const [x, f, d] of [[20, 0, 0], [44, 0.3, 0], [68, 0, 1], [92, 0, 0], [116, 0.2, 0], [140, 0, 0], [164, 0.4, 0], [188, 0, 1]]) fluo(x, cy - 0.2, -1.0, { i: 12, flicker: f, dead: d });
+  // track bed in front: shallow standing water below the platform edge (1.1) — reads at the bottom of the frame
+
+  // ===== doors between areas =====
+  L.bdoorDefs = [{ id: 'm1', x: 72, kind: 'pry', mat: 'steel' }, { id: 'm2', x: 136, kind: 'barge', mat: 'wood' }];
+
+  // exit: bricked-up stair + steel gate at 196
+  box(195.6, 196.2, py, cy, ZB, ZF, M.brick, 1.5); wall(196, py - 1, cy + 2);
+
+  // ===== data =====
+  L.floatRanges = [];
+  L.survivorSpots = [{ id: 'owen', name: 'Owen Briggs', role: 'squatter', x: 169, y: py, pose: 'sit', outfit: 1, model: 'commuter' }];
+  L.pickupSpots = [{ kind: 'battery', x: -2, y: py }, { kind: 'prim', x: 30, y: py }, { kind: 'medkit', x: 60, y: py }, { kind: 'side', x: 100, y: py }, { kind: 'battery', x: 128, y: py }, { kind: 'medkit', x: 186, y: py }];
+  L.checkpoints = [{ x: -3, y: py }, { x: 66, y: py }, { x: 130, y: py }];
+  L.spawns = [{ type: 'stalker', x: 40, y: py }, { type: 'crawler', x: 108, y: cy - 0.3, ceil: true }, { type: 'stalker', x: 184, y: py }];
+  L.triggers.push({ id: 'm_entry', x: 2, once: true }, { id: 'm_plat', x: 16, once: true }, { id: 'm_cp1', x: 66, once: true, cp: 1 }, { id: 'm_mid', x: 80, once: true }, { id: 'm_cp2', x: 130, once: true, cp: 2 }, { id: 'm_camp', x: 150, once: true }, { id: 'end', x: 192, once: true });
+  L.chapterEnd = { x: 196 };
+  serviceDoors(); floaters(); clearTroughs();
+}
+CHAPTER_BUILDERS[4] = mercer;
+CHAPTER_BUILDERS.objectives[4] = (g) => { const s = g.survivors.find((x) => x.id === 'owen'); return s && s.following ? 'Escort Owen Briggs to the bricked-up exit stair at the end of the platform.' : 'Find the squatter hiding on the Old Mercer St platform.'; };

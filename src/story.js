@@ -54,4 +54,12 @@ Object.assign(LINES, {
   p_cp2: [['DISPATCH', 'Checkpoint logged. One more door, then the screen chamber.']],
   p_screen: [['DISPATCH', 'Screen chamber. The sluice gate at the far end leads toward Old Mercer Street.']],
   renee: [['RENEE COLE', 'Thank God. The screens jammed and I couldn\'t get the sluice open from this side. I\'ve been up here since last night.'], ['AGENT (YOU)', 'Stay behind me. We\'re going out through the sluice gate.']],
+  // Chapter 4 — Old Mercer St
+  m_entry: [['DISPATCH', 'Agent, you\'re in the closed street entrance at Old Mercer Street. They bricked up the stair in 1978. Someone\'s been living down here since the flood.'], ['AGENT (YOU)', 'Copy. Going through the old turnstiles to the platform.']],
+  m_plat: [['DISPATCH', 'Old Mercer St platform. Power\'s been off for decades, but a few of the old bulbs are still on a tap.']],
+  m_cp1: [['DISPATCH', 'Checkpoint logged. There\'s a steel door across the platform ahead. Crowbar it.']],
+  m_mid: [['DISPATCH', 'Boarded-up news kiosk on your left. Keep moving. Watch the ceiling: we\'ve had reports of something crawling up there.']],
+  m_cp2: [['DISPATCH', 'Checkpoint logged. The next door is timber, braced from the other side. You\'ll have to barge it.']],
+  m_camp: [['OWEN BRIGGS (RADIO)', 'Hey... hey! I saw your light. I\'m down at the end of the platform, by my camp. Please don\'t shoot.']],
+  owen: [['OWEN BRIGGS', 'I\'ve been sleeping down here for months. Then the water came, and something came with it. I heard it on the tracks every night.'], ['AGENT (YOU)', 'You\'re coming with me. The exit stair at the end is bricked up, but we\'ll find a way.'], ['DISPATCH', 'Copy that. Get him to the end of the platform.']],
 });

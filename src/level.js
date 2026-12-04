@@ -157,7 +157,7 @@ function station(x0, x1, name) {
   box(x0, x1, cy, cy + 0.5, ZB, ZF + 1.5, M.layers, 3);
   for (let x = x0 + 1; x < x1; x += 3) box(x - 0.15, x + 0.15, cy - 0.35, cy, ZB, ZF + 1.4, M.green, 1);
   foreground(x0, x1, { ibeam: true, step: 6, off: 2, top: cy });
-  for (let x = x0 + 6; x < x1 - 2; x += 14) decal(CT.stationSign(name, name === 'HARLOW ST' ? 'L LINE · UPTOWN' : 'SAFE HAVEN'), x, py + 2.65, ZB + 0.03, 2.6, 0.65, { rough: 0.35 });
+  for (let x = x0 + 6; x < x1 - 2; x += 14) decal(CT.stationSign(name, name === 'HARLOW ST' ? 'L LINE · UPTOWN' : name === 'OLD MERCER ST' ? 'M LINE · CLOSED 1978' : 'SAFE HAVEN'), x, py + 2.65, ZB + 0.03, 2.6, 0.65, { rough: 0.35 });
 }
 
 
