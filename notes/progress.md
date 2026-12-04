@@ -141,3 +141,19 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Flow: ch3 end screen shows NEXT CHAPTER: OLD MERCER ST (ch 4).
 - Checks: ch4 desktop (dch4c) + iPhone 844x390 (mch4b): ERRORS 0.
 - Shots: notes/shots/v10-ch4-entry-a.jpg, v10-ch4-turnstiles-a.jpg, v10-ch4-kiosk-a.jpg, v10-ch4-camp-owen-a.jpg, v10-ch4-exit-a.jpg, v10-ch4-iphone-camp-a.jpg, v10-ch4-iphone-turnstiles-a.jpg, v10-ch3-end-next-ch4-a.jpg, v10-ch4-owen-face-a.jpg.
+
+## v10 — cheap ch4 fixes
+- CLOSED sign: reads CLOSED / STATION CLOSED 1978 (subtitle shortened so it fits), moved left/up so the agent no longer covers it.
+- Exit notice: EXIT SEALED / NO WAY UP · MERCER ST CLOSED 1978 now on the back wall facing the camera (was on the side-on gate, unreadable).
+- Ticket booth: open frame with a lit walnut interior, shelf, toolbox, can, grille bars (was a black box).
+- Turnstiles: waist-high tripod turnstiles (iron cabinets, rotor hub, three light metal arms) replace the bar line.
+- End screen: NEXT CHAPTER label no longer wraps (nowrap); ch4 end shows NEXT CHAPTER: OUTFALL.
+- Ending radio: FEMA "come inside" only in ch1; ch2-4 Dispatch "You're out of <place>, agent. Keep moving." + survivor line.
+- Note: local test server 8140 served stale ES modules; tests now use a fresh server (port 8155).
+
+## v10 — chapter 5 Outfall (final chapter)
+- Builder `outfall` (src/levels2.js, CHAPTER_BUILDERS[5]): service junction (concrete culvert, OUTFALL sign, pipe mouth, bench, barrel, crates) -> outfall tunnel (raised walkway with yellow edge over a running channel, big rusty pipe on brackets, OUTFALL TUNNEL sign) -> pry steel door -> gate chamber (sluice gate 2 with frame, spindle, gearbox + handwheel; Nadia Serrano, outfall maintenance worker, sitting on a crate with her kit) -> barge steel door -> rising tunnel (walkway ramps 0.45 -> 2.25 with a handrail; channel and water climb with it) -> outfall mouth: big daylight opening in the back wall onto the riverbank (sky, far tree line, river, near bank) behind a steel trash rack.
+- Radio lines o_entry, o_tunnel, o_cp1, o_chamber (Nadia on radio), o_cp2, o_rise, nadia.
+- Ending: end trigger x 186.5, outro camera centred on the daylight portal; agent and Nadia walk into daylight; Dispatch: "Daylight, agent. You brought her out. It's over..." End screen: ALL CHAPTERS COMPLETE (one line), no NEXT button, "Daylight. Everyone made it to the surface."
+- Checks: ch5 desktop (dch5v10a) + iPhone 844x390 (mch5v10a): ERRORS 0. ch4 regression desktop (dch4v10f) + iPhone (mch4v10f): ERRORS 0.
+- Shots: v10-ch5-junction-a, -tunnel-a, -gate-a, -nadia-a, -nadia-face-a, -ramp-a, -mouth-a, -ending-daylight-a, -end-all-complete-a, -iphone-nadia-a, -iphone-mouth-a, -grid-a; v10-ch4-end-next-outfall-a, v10-ch4-fix-closed-booth-a, -turnstiles-a, -exit-sealed-a.
