@@ -127,3 +127,8 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Flow: chapter select shows 3. DEEP PUMP STATION selectable once unlocked, 4-5 COMING SOON. Ch2 end screen: NEXT CHAPTER: DEEP PUMP STATION -> loads ch3 in play, boot hidden. Silent reload mid-ch3 stays in ch3. Ch3 end: CHAPTER 3 COMPLETE, NEXT CHAPTER hidden (ch4 not built).
 - Walk test: gallery y 0 -> bench y 0.5 through the steps at x 12..13.6.
 - Checks: ch3 desktop (dch3f) + iPhone 844x390 (mch3e): ERRORS 0. ch2 iPhone (mch2m): ERRORS 0. Harlow regression v7check (ch3reg): ERRORS 0.
+
+## v10 — Renee white face fix
+- Cause: the woman model's skin texture is very pale (mean ~0.85 R); under the flashlight (spot intensity 360) the lit face clips to a blank white blob at gameplay distance. Texture itself is intact (close-ups show eyes/brows/lips). Luis (worker, darker skin) is readable, unchanged.
+- Fix (src/survbody.js fixPaleFace, woman model only): per-vertex head-bone weight stored as attribute `aHead`; shader scales `outgoingLight` on the head only by 0.08 where the lit result is bright (smoothstep 0.25..1.2), so arms/hands and dim lighting are unchanged.
+- Shots: notes/shots/v10-face-fix-renee-before-after-a.jpg, v10-face-fix-renee-game-a.jpg, v10-face-fix-renee-close-a.jpg.
