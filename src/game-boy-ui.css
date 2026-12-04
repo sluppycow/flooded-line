@@ -66,3 +66,25 @@
   .gbui .gb-go{border-color:rgba(232,176,74,.6)}
   .gbui .gb-logo{transition:none}
 }
+
+/* ---- v11: boot art (operator silhouette, red rim light, ECG line, stencil title) ---- */
+#boot.gbui{background:#1c1e26 url("../assets/ui/boot-art.svg") center/cover no-repeat}
+.gbui .gb-kicker,.gbui .gb-logo,.gbui .gb-rule,.gbui .gb-foot{display:none!important}
+.gbui .gb-col{position:absolute;inset:0;width:auto;display:block;pointer-events:none}
+.gbui .gb-col > *{pointer-events:auto}
+/* loading status: small, bottom-right, clear of the ECG line */
+.gbui .gb-load{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:auto;margin:0;max-height:none;text-align:right}
+.gbui #bootBar{display:none}
+.gbui .gb-row{justify-content:flex-end;gap:14px;font-size:11px;letter-spacing:.22em;color:rgba(214,206,206,.72);text-shadow:0 0 6px rgba(0,0,0,.8)}
+.gbui #bootPct{color:#ff7a5a;min-width:3.2em;text-align:right}
+/* title state: TAP TO BEGIN sits in the lower middle, under the ECG line */
+.gbui .gb-go{position:absolute;left:58%;transform:translateX(-50%);bottom:max(34px,calc(env(safe-area-inset-bottom) + 22px));margin:0;min-width:min(46vw,280px);padding:14px 24px;padding-left:calc(24px + .38em);
+  border-color:rgba(255,106,69,.45);background:rgba(12,12,18,.55);letter-spacing:.34em}
+.gbui .gb-go:hover,.gbui .gb-go:focus-visible{border-color:#ff6a45;background:rgba(60,18,12,.55)}
+.gbui .gb-hint{position:absolute;left:58%;transform:translateX(-50%);bottom:max(12px,calc(env(safe-area-inset-bottom) + 4px));margin:0;font-size:10px;letter-spacing:.26em;white-space:nowrap}
+.gbui[data-state=loading] .gb-hint{display:none}
+@media (max-height:520px){
+  .gbui .gb-load{right:max(18px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom))}
+  .gbui .gb-go{bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));padding:10px 20px;padding-left:calc(20px + .34em);font-size:13px}
+  .gbui .gb-hint{bottom:max(6px,env(safe-area-inset-bottom));font-size:9px}
+}
