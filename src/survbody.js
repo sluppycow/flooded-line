@@ -48,7 +48,7 @@ export function ensureSurvivor(kind) {
   const done = () => { busy = false; };
   const tryLoad = (k) => gl.load(`assets/models/surv/survivor_${kind}${low ? '_lo' : ''}.glb${k ? '?r=' + k : ''}`, (g) => {
     g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; if (o.material) o.material.envMapIntensity = 0.6; } });
-    if (kind === 'woman') fixPaleFace(g.scene);
+    if (kind === 'woman' || kind === 'commuter') fixPaleFace(g.scene); // v10: Owen (ch4 squatter, commuter model) also blew out to a white face
     SV[kind] = { gltf: g, lift: footLifts(g) }; done(); for (const w of waiters) w(); }, undefined, () => { if (k < 2) tryLoad(k + 1); else { loading[kind] = false; done(); } });
   tryLoad(0);
 }

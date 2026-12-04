@@ -418,6 +418,7 @@ function mercer(K) {
 
   // exit: bricked-up stair + steel gate at 196 (v10: gate + closed notice so the end reads as a sealed exit, not a bare wall)
   box(195.6, 196.2, py, cy, ZB, ZF, M.brick, 1.5); wall(196, py - 1, cy + 2);
+  bulb(190, cy - 0.5, -1.2, { i: 10, dist: 10 });
   box(195.35, 195.6, py, py + 2.7, -3.0, 0.2, iron, 0.8);            // steel gate frame across the sealed stair
   for (let i = 0; i < 9; i++) box(195.3, 195.36, py + 0.05, py + 2.65, -2.9 + i * 0.35, -2.86 + i * 0.35, M.steel, 0.4);
   box(195.28, 195.36, py + 1.25, py + 1.33, -3.0, 0.2, M.steel, 0.4);
