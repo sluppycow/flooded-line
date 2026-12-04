@@ -30,7 +30,10 @@ export class Survivor {
     if (this.following && !this.safe) {
       // threat check
       let threat = null; for (const e of g.enemies) if (!e.dead && e.visible && Math.abs(e.x - this.x) < 3.5 && Math.abs(e.y - this.y) < 2.5) threat = e;
-      const want = 1.3 + this.order * 1.0; const idx = Math.min(P.trail.length - 1, Math.round(want / 0.15)); const tp = P.trail[idx] || { x: P.x, y: P.y };
+      const want = 1.3 + this.order * 1.0; let tp = null; { /* v9: walk back along the breadcrumb trail by arc length and interpolate, so the follow target glides instead of jumping crumb to crumb */
+        let acc = 0, px = P.x, py = P.y; for (let i = 0; i < P.trail.length; i++) { const c = P.trail[i]; const seg = Math.hypot(c.x - px, c.y - py);
+          if (acc + seg >= want) { const k = seg > 1e-6 ? (want - acc) / seg : 0; tp = { x: px + (c.x - px) * k, y: py + (c.y - py) * k, ladder: c.ladder }; break; } acc += seg; px = c.x; py = c.y; }
+        if (!tp) tp = P.trail.length ? P.trail[P.trail.length - 1] : { x: P.x, y: P.y }; }
       const dx = tp.x - this.x, dy = tp.y - this.y; const d = Math.hypot(dx, dy);
       if (threat && !this.climb && d < 4) { this.cower = true; this.facing = Math.sign(threat.x - this.x) || this.facing; if (!this.hitT) this.anim('Cower_Loop', { fade: 0.15 });
         /* flee: shuffle back away from the creature while there is floor, then huddle */ const away = Math.sign(this.x - threat.x) || 1; if (Math.abs(threat.x - this.x) < 2.2) { const nx = this.x + away * 2.4 * dt; const gr = groundAt(nx, this.y + 0.3, 0.4); if (gr && Math.abs(gr.y - this.y) < 0.35) { this.x = nx; this.y = gr.y; } }
@@ -38,10 +41,10 @@ export class Survivor {
       else {
         this.cower = false; const wd = Math.max(0, waterAt(this.x) - this.y); this.limp = this.hp < 100; const maxs = (this.limp ? (d > 4 ? 2.5 : 2.0) : (d > 4 ? 4.4 : 3.6)) * (1 - Math.min(1, wd) * 0.45);
         const step = Math.min(d, maxs * dt); if (d > 0.02) { this.x += dx / d * step; this.y += dy / d * step; }
-        const spd = step / dt; this.climb = tp.ladder && Math.abs(dy) > 0.01 && Math.abs(dx) < 0.1;
+        const spd = dt > 0 ? Math.abs(this.x - (this._px ?? this.x)) / dt : 0; this._px = this.x; this.climb = tp.ladder && Math.abs(dy) > 0.01 && Math.abs(dx) < 0.1;
         if (Math.abs(dx) > 0.03) this.facing = Math.sign(dx);
         if (!this.hitT) { const scared = g.enemies.some((e) => !e.dead && e.visible && Math.abs(e.x - this.x) < 9 && Math.abs(e.y - this.y) < 3);
-          if (this.climb) this.anim('Walk_Loop', { speed: Math.sign(dy) * 0.8 }); else if (this.limp && spd > 0.25) this.anim('Limp_Loop', { speed: spd / 1.15 }); else if (spd > 2.6) this.anim('Jog_Fwd_Loop', { speed: spd / 4 }); else if (spd > 0.25) this.anim('Walk_Loop', { speed: spd / 1.6 }); else this.anim(scared ? 'Idle_Scared_Loop' : 'Idle_Loop', { fade: 0.4 }); }
+          if (this.climb) this.anim('Walk_Loop', { speed: Math.sign(dy) * 0.8 }); else if (this.limp && spd > 0.25) this.anim('Limp_Loop', { speed: spd / (this.h.isGB ? 0.5 : 0.55) }); else if (spd > (this.jogOn ? 2.2 : 2.6)) { this.jogOn = true; this.anim('Jog_Fwd_Loop', { speed: spd / (this.h.isGB ? 4.8 : 5.6) }); } else if (spd > 0.12) { this.jogOn = false; this.anim('Walk_Loop', { speed: spd / (this.h.isGB ? 0.92 : 1.06) }); } else this.anim(scared ? 'Idle_Scared_Loop' : 'Idle_Loop', { fade: 0.4 }); }
         if (spd > 0.4) { this.stepT -= dt * spd / 1.3; if (this.stepT <= 0) { this.stepT = 0.5; const s = wd > 0.05 ? 'water' : 'concrete'; SFX.step(this.x, this.y, s, spd > 2.6); if (wd > 0.05) fx.ripple(this.x, waterAt(this.x), 0.5); } }
       }
     }

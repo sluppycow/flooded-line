@@ -8,6 +8,7 @@ HELL PIPE (formerly Flooded Line) — made for Aidyn Shippey (@sluppycow). Game 
 ## Characters and animation
 - Player and survivor body/skeleton and all humanoid animation clips: **Universal Animation Library** and **Universal Base Characters** by [Quaternius](https://quaternius.com) — CC0 1.0.
 
+- Player **run** (v9): motion-capture clip *09_05 run* from the [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) (Carnegie Mellon University; BVH conversion by Bruce Hahne / cgspeed). The database is free for all uses; retargeted to the Quaternius skeleton and made in-place/looping for this game.
 ## MyChief asset pack (assembled for this game)
 - Gear: polymer-17 pistol (base mesh by locarem, OpenGameArt, CC0; reworked by MyChief), compact weapon light, 12 ga pump shotgun, hard-cap knee pads, GP gas mask (from Poly Haven *Old Gas Mask*, CC0) — CC0 1.0.
 - Monsters: **Drowned swimmer** (water lurker) and **Gaunt** (stalker) — “[Thin Zombie](https://opengameart.org/content/thin-zombie-awake-zombie-asset)” by **Rosswet Mobile**, **CC-BY 3.0**; re-textured, with extra CC0 Quaternius UAL animations, by MyChief.

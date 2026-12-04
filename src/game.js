@@ -281,12 +281,12 @@ export class Game {
     } else if (this.state === 'ending') {
       const k = Math.min(1, t / 10); this.camOverride = () => { R.camera.position.set(262 + k * 6, 2.5 + k * 0.7, 6.2 + k * 0.6); R.camera.lookAt(266 + k * 4, 1.9, 0); this.camT.set(266, 2, 0); };
       // walk everyone in
-      P.cine = true; P.lightOn = false; P.vx = 1.4; P.x = Math.min(P.x + dt * 1.4, 276); if (!P.cineAnim) { P.cineAnim = true; P.h.stopArms(0.2); P.h.play('Walk_Loop', { part: 'full' }); P.holster = true; P.showGun(); P.facing = 1; }
+      P.cine = true; P.lightOn = false; P.vx = 0; P.x = Math.min(P.x + dt * 1.3, 276); P.h.outroWalk = true; /* v9: vx 0 so the physics step does not move the agent a second time (it used to double the outro walk speed) */ if (!P.cineAnim) { P.cineAnim = true; P.h.stopArms(0.2); P.h.play('Walk_Loop', { part: 'full' }); P.holster = true; P.showGun(); P.facing = 1; }
       if (t > 4 && !this.endSaid) { this.endSaid = true; const n = this.survivors.filter((s) => s.following && !s.dead).length; this.radio.say('SGT. OKOYE (FEMA)', n ? 'Get them inside. Blankets, medic, now. You\'re safe here.' : 'Agent... come inside. You\'re safe.'); this.radio.say('DISPATCH', n ? `Agent, that's ${n} of 3 out of the Harlow Line alive. Good work. Dispatch out.` : 'You made it out, agent. Dispatch out.'); }
       if ((t > 14 && !this.radio.busy) || this.skipHold > 0.8 || t > 40) this.finish();
     }
   }
-  endIntro() { this.P.cineAnim = false; this.camOverride = null; this.cap1 = 0; this.stood = false; this.radio.clear(); this.P.place(-3.6, 1.1); this.P.h.play('Idle_Loop', { fade: 0.3 }); this.P.anim = null; this.checkpointBase(); this.beginPlay(); this.say('lockerHint'); this.updateObjective(); }
+  endIntro() { this.P.cineAnim = false; this.P.h.outroWalk = false; this.camOverride = null; this.cap1 = 0; this.stood = false; this.radio.clear(); this.P.place(-3.6, 1.1); this.P.h.play('Idle_Loop', { fade: 0.3 }); this.P.anim = null; this.checkpointBase(); this.beginPlay(); this.say('lockerHint'); this.updateObjective(); }
   checkpointBase() { this.cp = 0; this.save(); }
   startEnding() { this.state = 'ending'; this.cineT = 0; this.endSaid = false; document.body.classList.add('cine'); $('hud').classList.add('hidden'); $('cross').classList.add('hidden'); $('touch').classList.remove('on'); $('skipHint').classList.remove('hidden'); this.radio.clear(); this.P.cine = true; for (const s of this.survivors) if (s.following) s.safe = false; }
   finish() {

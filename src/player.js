@@ -200,15 +200,21 @@ export class Player {
   animate(dt, run, mx) {
     const h = this.h; const armed = !this.ladder && !this.holster && !this.dead && !this.cineUnarmed;
     let base = 'Idle_Loop', sp = 1; const speed = Math.abs(this.vx);
-    if (this.dead || this.cineAnim) { if (this.cineAnim) this.yaw = lerpAngle(this.yaw, this.facing > 0 ? Math.PI / 2 : -Math.PI / 2, Math.min(1, dt * 8)); h.update(dt); this.place3D(); return; }
+    if (this.dead || this.cineAnim) { if (this.cineAnim) { this.yaw = lerpAngle(this.yaw, this.facing > 0 ? Math.PI / 2 : -Math.PI / 2, Math.min(1, dt * 8));
+        // v9 outro: stride-match the walk so the feet plant (walk clip ground speed ~1.06 m/s)
+        const cs = dt > 0 && this._cx !== undefined ? Math.abs(this.x - this._cx) / dt : 1.3; this._cx = this.x; const nm = h.cur ? h.cur.getClip().name : '';
+        /* only the outro walks (the intro kneels/stands); switch to idle once the agent has stopped at the exit */
+        if (h.outroWalk) { if (cs < 0.05) { if (!/^Idle_Loop/.test(nm)) h.play('Idle_Loop', { part: 'full', fade: 0.4 }); } else { if (!/^Walk_Loop/.test(nm)) h.play('Walk_Loop', { part: 'full', fade: 0.25 }); h.cur.timeScale = cs / 1.06; } } }
+      h.update(dt); this.place3D(); return; }
     if (this.ladder) { base = 'Walk_Loop'; sp = Math.abs(this.vy) > 0.05 ? Math.sign(this.vy) * 0.8 : 0.0001; }
     else if (!this.grounded) base = 'Jump_Loop';
     else if (this.crouch) base = speed > 0.2 ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop';
-    else if (speed > 2.7) { base = 'Jog_Fwd_Loop'; sp = speed / 4.0; }
-    else if (speed > 0.15) { base = 'Walk_Loop'; sp = speed / 1.7; }
-    if (base.startsWith('Walk') || base.startsWith('Jog') || base.startsWith('Crouch_Fwd')) { if (Math.sign(this.vx) !== this.facing && !this.ladder) sp = -Math.abs(sp); }
+    else if (speed > (this.runAnim ? 2.3 : 2.7)) { this.runAnim = true; base = 'Run_Loop'; sp = speed / 3.0; } /* v9: CMU mocap run, stride-matched (clip ground speed ~3.0 m/s) */
+    else if (speed > 0.15) { this.runAnim = false; base = 'Walk_Loop'; sp = speed / 1.06; }
+    else this.runAnim = false;
+    if (base.startsWith('Walk') || base.startsWith('Jog') || base.startsWith('Run') || base.startsWith('Crouch_Fwd')) { if (Math.sign(this.vx) !== this.facing && !this.ladder) sp = -Math.abs(sp); }
     const part = armed ? 'lower' : 'full';
-    const key = base + part; if (this.anim !== key) { this.anim = key; h.play(base, { part, fade: 0.2 }); }
+    const key = base + part; if (this.anim !== key) { this.anim = key; h.play(base, { part, fade: (base === 'Run_Loop' || /^Run/.test(this.prevBase || '')) ? 0.32 : 0.2 }); this.prevBase = base; }
     if (h.cur) h.cur.timeScale = sp;
     if (armed) h.play('Pistol_Idle_Loop', { part: 'arms', layer: 'arms', fade: 0.15 }); else h.stopArms(0.15);
     // v8: running with a gun and not aiming/shooting -> low-ready (pistol) / patrol carry (long gun) that bobs and sways with the run cycle
