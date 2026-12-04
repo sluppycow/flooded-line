@@ -167,3 +167,12 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Silent resume: with `hp.live`=1 + save, boot hidden from the first paint and gameplay resumes directly.
 - Checks: tools/v7check.cjs desktop + iPhone (local 8155): ERRORS 0 / 0. iPhone safe-area simulated (L/R 47, bottom 21): status, TAP TO BEGIN and hint inside safe area.
 - Shots: notes/shots/v11-loading-desktop-loading.jpg, -desktop-title.jpg, -iphone-loading.jpg, -iphone-title.jpg, -iphone-safearea-loading.jpg, -iphone-safearea-title.jpg, -resume-skip.jpg.
+
+## v11b — boot art polish (gas mask operator)
+- Reworked the operator silhouette in `assets/ui/boot-art.svg`: FBI ball cap with a shorter curved brim and thickness, front-panel seam and crown button (no more duck-bill). Headset is a thicker ear cup with an inner ring, a yoke from the band over the cap, and a slim boom to a comms socket on the mask.
+- Bare face replaced with a tactical respirator in profile: circular eye lens with the red glowing eye showing through it, a front filter canister with a collar and barrel ridges, and harness straps routed around the ear cup (not through it).
+- Internal red-orange rim lines pick out cap seams, mask edges and straps, collar, vest/plate-carrier edge, shoulder strap, and the arm line. Black silhouette + thin glowing lines only. Collar hook removed from the outline.
+- Diagonal light streaks a bit stronger (gradient mid opacity .22→.40, slightly tighter blur). Travelling pulse longer/brighter (dash 130, 2.6s loop) so it reads as the loading indicator.
+- Same palette, title, composition and layout. Silent resume path unchanged.
+- Checks: tools/v7check.cjs desktop + iPhone (local 8155): ERRORS 0 / 0.
+- Shots: notes/shots/v11b-loading-desktop-title.jpg, -iphone-title.jpg, -desktop-loading.jpg, -iphone-loading.jpg.
