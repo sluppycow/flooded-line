@@ -1,6 +1,7 @@
 // v9: chapters 2-5 (after the Harlow Line). Built with the shared kit from level.js (same materials, collision data, water rules).
 import * as THREE from 'three';
 import { CHAPTER_BUILDERS } from './level.js';
+import { pbr } from './assets.js';
 import * as CT from './ctex.js';
 
 
@@ -8,7 +9,8 @@ import * as CT from './ctex.js';
 // o.flat = flat wagon (low deck with side stanchions and a load of rails) instead of a box body.
 function workCar(a, b, zc, ry, o = {}) {
   const K = workCar.K; const { M, box, cyl, decal } = K;
-  const body = { green: M.green, rust: M.rust, blue: M.blue }[o.body] || M.green;
+  // v9: lighter, painted liveries (the raw texture sets read as a flat pale wall in the dim rear bay / yard)
+  const body = { green: pbr('green_metal_rust', { color: 0x6fae7c, key: 'wc' }), rust: pbr('mc_rust', { color: 0xd08a5a, key: 'wc' }), blue: pbr('blue_metal_plate', { color: 0x8fb4e0, key: 'wc' }) }[o.body] || M.green;
   const zb = zc - 1.3, zf = zc + 1.3;
   box(a + 0.2, b - 0.2, ry + 0.3, ry + 0.62, zb + 0.1, zf - 0.1, M.steel, 1.5);
   for (const tx of [a + 2.3, b - 2.3]) {
@@ -16,6 +18,10 @@ function workCar(a, b, zc, ry, o = {}) {
     for (const wx of [tx - 0.62, tx + 0.62]) for (const wz of [zc - 0.78, zc + 0.78]) { cyl(wx, ry + 0.42, wz, 0.42, 0.11, 'z', M.rust, 18); cyl(wx, ry + 0.42, wz + (wz > zc ? 0.06 : -0.06), 0.1, 0.03, 'z', M.steel, 10); }
   }
   for (const ex of [a - 0.25, b + 0.05]) box(ex, ex + 0.2, ry + 0.36, ry + 0.52, zc - 0.1, zc + 0.1, M.steel, 1); /* couplers */
+  for (const tx of [a + 2.3, b - 2.3]) { const wz = zc + 0.86; /* bogie side frame + spring hangers on the camera side, in front of the wheels */
+    box(tx - 1.25, tx + 1.25, ry + 0.5, ry + 0.66, wz, wz + 0.06, M.steel, 1);
+    box(tx - 1.25, tx - 1.12, ry + 0.12, ry + 0.66, wz, wz + 0.06, M.steel, 1); box(tx + 1.12, tx + 1.25, ry + 0.12, ry + 0.66, wz, wz + 0.06, M.steel, 1);
+    for (const wx of [tx - 0.62, tx + 0.62]) { box(wx - 0.16, wx + 0.16, ry + 0.3, ry + 0.56, wz + 0.06, wz + 0.12, M.rust, 1); box(wx - 0.42, wx + 0.42, ry + 0.66, ry + 0.74, wz, wz + 0.05, M.rust, 1); } }
   if (o.flat) {
     box(a, b, ry + 0.62, ry + 0.8, zb, zf, M.tie, 1.2);
     for (let x = a + 0.6; x < b - 0.3; x += 2.4) for (const zz of [zb + 0.05, zf - 0.05]) box(x, x + 0.08, ry + 0.8, ry + 1.7, zz - 0.04, zz + 0.04, M.steel, 1);
@@ -33,6 +39,11 @@ function workCar(a, b, zc, ry, o = {}) {
   for (let x = a + 1.8; x < b - 0.5; x += 1.9) box(x, x + 0.035, fy + 0.1, cy - 0.05, zf, zf + 0.012, M.steel, 1);
   box(a, b, fy, fy + 0.18, zf, zf + 0.02, M.rust, 1);
   if (o.num) decal(CT.letters(o.num, '#d8cfb0', null, 512, 160, 'bold 110px Helvetica, Arial'), a + 1.6, fy + 0.62, zf + 0.03, 1.3, 0.4);
+  // end ladders, door rail + handle, roof ventilators: break up the flat side
+  for (const lx of [a + 0.25, b - 0.25]) { for (const dz of [-0.2, 0.2]) box(lx + dz - 0.02, lx + dz + 0.02, fy + 0.1, cy - 0.1, zf + 0.02, zf + 0.06, M.steel, 1); for (let y = fy + 0.35; y < cy - 0.2; y += 0.38) box(lx - 0.22, lx + 0.22, y, y + 0.03, zf + 0.03, zf + 0.06, M.steel, 1); }
+  box(b - 2.4, b - 0.4, fy + 2.2, fy + 2.26, zf + 0.03, zf + 0.07, M.steel, 1);
+  box(b - 1.25, b - 1.15, fy + 0.9, fy + 1.2, zf + 0.03, zf + 0.08, M.steel, 1);
+  for (let x = a + 2.5; x < b - 2; x += 4.5) box(x, x + 0.7, cy + 0.34, cy + 0.56, zc - 0.35, zc + 0.35, M.rust, 1);
 }
 
 // ---------------- Chapter 2: CALDER YARD — flooded rail maintenance depot ----------------
@@ -70,7 +81,11 @@ function yard(K) {
   // inspection pit 30..52: concrete pit 1.6 m deep under the rails, flooded to -0.45 (the water sits 0.45 m under the walkway top... and 1.05 m under the rail head)
   box(30, 52, -2.2, -1.6, 0.3, ZF, M.dirtyConc, 2); box(29.7, 30, -1.6, 0.0, 0.3, ZF, M.dirtyConc, 2); box(52, 52.3, -1.6, 0.0, 0.3, ZF, M.dirtyConc, 2);
   box(30, 52, -1.6, 0.6, 0.3, 0.42, M.dirtyConc, 2); /* pit side wall under the walkway edge */
-  water(30, 52, -0.45);
+  // floating debris on the pit water (planks, a crate, a drum lying on its side) so the water surface reads
+  for (const [x, z, l, rz] of [[33.5, 1.3, 1.8, 0.15], [39.2, 2.0, 1.4, -0.3], [46.8, 1.1, 2.0, 0.05]]) box(x, x + l, -0.1, -0.03, z - 0.12, z + 0.12, M.tie, 0.6, { rotZ: rz });
+  box(43.2, 44.0, -0.1, 0.45, 1.6, 2.3, M.ply || M.tie, 1, { rotZ: 0.08 });
+  { const g = new THREE.CylinderGeometry(0.29, 0.29, 0.88, 16); g.rotateZ(Math.PI / 2); g.translate(36.8, -0.02, 2.4); K.add(g, M.rust); }
+  water(30, 52, -0.1); /* v9: raised so the flooded pit reads at the bottom of the frame (0.27 m under the rail head, 0.7 m under the walkway) */
   // rails carried over the pit on steel stringer beams, with the pit's side ledges
   for (const rz of [1.0, 2.45]) { box(29.7, 52.3, -0.25, 0.0, rz - 0.14, rz + 0.14, M.steel, 1); }
   rail(29.7, 52.3);
@@ -97,7 +112,7 @@ function yard(K) {
   box(6, 70, 5.3, 5.75, ZB - 0.55, ZB + 0.04, M.steel, 1);
   // rear storage track at the walkway level (0.6) so it reads from the play lane
   box(6, 70, -0.6, 0.6, RB, ZB - 0.5, M.gravel, 1.6);
-  for (let x = 6.3; x < 70; x += 0.65) box(x, x + 0.24, 0.6, 0.7, -8.2, -5.3, M.tie, 0.6);
+  for (let x = 6.3; x < 70; x += 0.65) box(x, x + 0.24, 0.6, 0.7, -8.2, -5.95, M.tie, 0.6); /* v9: ties stop behind the cars' camera-side bogies */
   for (const rz of [-7.45, -6.0]) { box(6, 70, 0.7, 0.83, rz - 0.035, rz + 0.035, M.rail, 1); box(6, 70, 0.83, 0.87, rz - 0.05, rz + 0.05, M.railTop, 0.5); }
   // stored rolling stock on the rear track
   workCar(9, 23, -6.72, 0.87, { body: 'green', num: 'CY 214' });
@@ -108,7 +123,7 @@ function yard(K) {
   for (const x of [20, 52]) { const l = light(x, HC - 0.9, -6.7, 0xffc27a, 18, 16, { kind: 'sodium' }); halo(l, 2.6, '255,190,120'); }
   // pit + foreground track lights: low bulkhead lamps on the walkway face side, aimed into the pit
   // low caged lamps hung under the rails' stringers, lighting the pit walls and the foreground track
-  for (const x of [33, 41, 49]) bulb(x, -0.15, 0.75, { i: 26, dist: 10 });
+  for (const x of [33, 41, 49]) bulb(x, 0.25, 0.75, { i: 22, dist: 10 });
   for (const x of [12, 24, 60]) bulb(x, 1.4, 0.55, { i: 16, dist: 10 });
   // hazard band along the top of the walkway's front face beside the inspection pit (yellow / black diagonal-feel blocks) so the drop into the pit reads
   for (let x = 28.6, i = 0; x < 53.4; x += 0.8, i++) box(x, x + 0.8, 0.3, 0.58, 0.42, 0.435, i % 2 ? M.rubber : M.edge, 0.4);
@@ -121,14 +136,16 @@ function yard(K) {
   box(70, 140, 0, 3.4, ZB - 0.4, ZB, M.brick, 2.2); // depot back wall (brick) of the sheds behind the yard
   trough(92, 118);
   // stored rolling stock on a siding along the back wall of the yard (proper work cars with bogies, windows, roofs)
-  for (let x = 70.3; x < 140; x += 0.65) box(x, x + 0.24, 0, 0.1, ZB + 0.15, ZB + 2.6, M.tie, 0.6);
+  for (let x = 70.3; x < 140; x += 0.65) box(x, x + 0.24, 0, 0.1, ZB + 0.15, ZB + 2.05, M.tie, 0.6); /* v9: ties stop behind the siding cars' camera-side bogies */
   for (const rz of [ZB + 0.65, ZB + 2.1]) { box(70, 140, 0.1, 0.23, rz - 0.035, rz + 0.035, M.rail, 1); box(70, 140, 0.23, 0.27, rz - 0.05, rz + 0.05, M.railTop, 0.5); }
   workCar(73, 87, ZB + 1.37, 0.27, { body: 'blue', num: 'CY 118' });
   workCar(121, 136, ZB + 1.37, 0.27, { body: 'green', num: 'CY 205' });
   // yard floodlight masts
-  for (const x of [80, 110, 134]) { cyl(x, 4.5, ZB + 0.4, 0.12, 9, 'y', M.steel); box(x - 0.9, x + 0.9, 8.8, 9.1, ZB + 0.3, ZB + 0.55, M.steel, 1); const l = light(x, 8.6, ZB + 1.2, 0xfff1d8, 22, 26, { kind: 'flood' }); halo(l, 3.2); }
-  for (const x of [76, 88, 122, 132]) bulb(x, 3.3, ZB + 0.25, { i: 16, dist: 12 });
-  for (const x of [80, 128]) light(x, 2.2, -1.2, 0xffd9b0, 14, 12, { kind: 'bulb' });
+  for (const x of [80, 110, 134]) { cyl(x, 3.6, ZB + 0.4, 0.12, 7.2, 'y', M.steel); box(x - 0.9, x + 0.9, 7.0, 7.3, ZB + 0.3, ZB + 0.55, M.steel, 1); const l = light(x, 6.8, ZB + 1.2, 0xfff1d8, 26, 30, { kind: 'flood' }); halo(l, 3.2); }
+  for (const x of [76, 88, 122, 132]) bulb(x, 3.3, ZB + 0.25, { i: 22, dist: 14 });
+  for (const x of [80, 128]) light(x, 2.2, -1.2, 0xffd9b0, 20, 14, { kind: 'bulb' });
+  // wall-mounted floods on the brick wall behind the siding, lighting the stored cars
+  for (const x of [79, 100, 128]) { box(x - 0.22, x + 0.22, 3.9, 4.25, ZB + 0.02, ZB + 0.3, M.steel, 1); const l = light(x, 3.8, ZB + 0.9, 0xffe2b8, 24, 16, { kind: 'flood' }); halo(l, 1.8, '255,220,170'); }
   // signal gantry
   box(100 - 0.1, 100 + 0.1, 0, 6.4, ZB + 0.2, ZB + 0.4, M.steel, 1);
   L.bdoorDefs.push({ id: 'y2', x: 140, kind: 'barge', mat: 'wood' });
@@ -192,7 +209,7 @@ function pump(K) {
   box(13.2, 13.6, -0.8, 0.5, ZB, 0.4, M.dirtyConc, 1);
   // channel in front: invert at -0.3, shallow flow at -0.18 (below the bench edge 0.5 and below the channel lip)
   box(12, 72, -1.0, -0.3, 0.4, ZF, M.dirtyConc, 2);
-  water(12, 72, -0.18, { visualOnly: true });
+  water(12, 72, -0.02, { visualOnly: true }); /* v9: raised so the flow reads at the bottom of the frame (still 0.5 m under the bench edge) */
   // curved crown: stepped haunches where the walls meet the ceiling (reads as the arched drain)
   for (const [dy, dz] of [[0.0, 0.0], [0.35, 0.45], [0.6, 1.1]]) { box(12, 72, IC - 0.3 - dy - 0.35, IC - 0.3 - dy, ZB, ZB + 0.25 + dz, M.concrete, 2); }
   // high-level overflow pipe along the back wall + brackets
@@ -214,12 +231,15 @@ function pump(K) {
   box(72, 140, -0.8, 0.5, ZB, 0.4, M.dirtyConc, 2); surf(72, 140, 0.5, 0.5, 'concrete', { solidBelow: true });
   box(72, 100, 0.46, 0.5, 0.28, 0.4, M.edge, 0.32); box(122, 140, 0.46, 0.5, 0.28, 0.4, M.edge, 0.32);
   // front floor outside sump
-  box(72, 100, -1.0, -0.3, 0.4, ZF, M.dirtyConc, 2); box(122, 140, -1.0, -0.3, 0.4, ZF, M.dirtyConc, 2);
-  // sump 100..122: deep concrete basin in front of the bench, water well below its rim
-  box(100, 122, -3.2, -2.6, 0.4, ZF, M.dirtyConc, 2); box(99.7, 100, -2.6, -0.3, 0.4, ZF, M.dirtyConc, 2); box(122, 122.3, -2.6, -0.3, 0.4, ZF, M.dirtyConc, 2);
-  box(100, 122, -2.6, 0.5, 0.4, 0.52, M.dirtyConc, 2);
-  water(100, 122, -1.3, { z0: 0.52 });
-  for (let x = 101; x < 122; x += 2.4) box(x, x + 0.14, -2.6, 0.45, 0.52, 0.6, M.steel, 1);
+  box(72, 100, -1.0, -0.3, 0.4, ZF + 1.5, M.dirtyConc, 2); box(122, 140, -1.0, -0.3, 0.4, ZF + 1.5, M.dirtyConc, 2);
+  // sump 100..122: concrete wet well in front of the bench, water 0.55 m below the bench edge (v9: raised from -1.3 so it is inside the frame)
+  box(100, 122, -2.0, -1.4, 0.4, ZF + 1.5, M.dirtyConc, 2); box(99.7, 100, -1.4, -0.3, 0.4, ZF + 1.5, M.dirtyConc, 2); box(122, 122.3, -1.4, -0.3, 0.4, ZF + 1.5, M.dirtyConc, 2);
+  box(100, 122, -1.4, 0.5, 0.4, 0.52, M.dirtyConc, 2);
+  water(100, 122, -0.05, { z0: 0.52 });
+  box(100, 122, -0.42, -0.3, 0.52, 0.53, M.tie, 1);
+  for (const [x, z, l, rz] of [[103, 1.4, 1.7, 0.12], [116.5, 2.1, 1.5, -0.25]]) box(x, x + l, -0.05, 0.02, z - 0.12, z + 0.12, M.tie, 0.6, { rotZ: rz });
+  { const g = new THREE.CylinderGeometry(0.29, 0.29, 0.88, 16); g.rotateZ(Math.PI / 2); g.translate(108.5, 0.02, 1.9); K.add(g, M.blue); } /* wet tide band on the bench face just above the water */
+  for (let x = 101; x < 122; x += 2.4) box(x, x + 0.14, -1.4, 0.45, 0.52, 0.6, M.steel, 1);
   for (let x = 99, i = 0; x < 123; x += 0.8, i++) box(x, x + 0.8, 0.2, 0.48, 0.4, 0.415, i % 2 ? M.rubber : M.edge, 0.4);
   // steel handrail along the bench edge over the sump
   for (const x of [100, 105.5, 111, 116.5, 122]) box(x - 0.04, x + 0.04, 0.5, 1.55, 0.3, 0.38, M.steel, 1);
@@ -250,7 +270,7 @@ function pump(K) {
   decal(CT.textPanel(['PUMP HALL', '~EASTSIDE DEEP PUMP STATION'], { w: 640, h: 200, bg: '#243028', fg: '#e3dcc4', border: '#b39234', font: 'bold 56px Helvetica, Arial' }), 121, 6.2, ZB + 0.03, 2.6, 0.8);
   for (const [x, f] of [[78, 0], [90, 0.2], [102, 0], [114, 0.4], [126, 0], [136, 0.3]]) { const l = light(x, PC - 1.0, -1.2, 0xfff1d8, 20, 20, { flicker: f, kind: 'sodium' }); halo(l, 3.0); }
   for (const x of [86, 111, 124]) bulb(x, 3.2, ZB + 0.3, { i: 10, dist: 12 });
-  for (const x of [104, 111, 118]) light(x, -0.6, 1.8, 0xffd2a0, 14, 10, { kind: 'bulb' });   // sump lights
+  for (const x of [104, 118]) light(x, 0.35, 1.4, 0xffd2a0, 12, 10, { kind: 'bulb' });   // sump lights, just above the water
   foreground(72, 140, { ibeam: true, step: 12, off: 6, top: PC });
   L.bdoorDefs.push({ id: 'p2', x: 140, kind: 'barge', mat: 'steel' });
 
@@ -258,7 +278,7 @@ function pump(K) {
   const SC = 6.2;
   tunnelShell(140, 196, SC, { rib: 3.2, noBench: true });
   ceil(140, 196, SC - 0.3);
-  box(140, 196, -0.8, 0, ZB + 0.6, 1.6, M.rough, 2); surf(140, 196, 0, 0, 'concrete', { solidBelow: true });
+  box(140, 196, -0.8, 0, ZB, ZF + 1.5, M.rough, 2); surf(140, 196, 0, 0, 'concrete', { solidBelow: true }); /* v9: floor runs to the foreground (was ZB+0.6..1.6 -> black void at the bottom of the frame) */
   // bar screens along the back wall (seen face-on): two inclined steel bar racks in channel frames, with a rake carriage on a rail above
   for (const [a, b] of [[146, 154], [156.5, 164.5]]) {
     box(a - 0.2, a, 0, 4.4, ZB + 0.05, ZB + 0.9, M.dirtyConc, 1.5); box(b, b + 0.2, 0, 4.4, ZB + 0.05, ZB + 0.9, M.dirtyConc, 1.5);
@@ -274,7 +294,8 @@ function pump(K) {
   // control panel for the screens
   box(166, 167.6, 0, 1.8, ZB + 0.05, ZB + 0.6, M.steel, 1);
   decal(CT.textPanel(['SCREEN CHAMBER', '~BAR SCREENS 1–2'], { w: 512, h: 200, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234', font: 'bold 56px Helvetica, Arial' }), 146, 3.6, ZB + 0.03, 1.8, 0.7);
-  for (const [x, f, d] of [[145, 0, 0], [155, 0.3, 0], [165, 0, 0], [175, 0, 0], [185, 0.2, 0], [193, 0, 0]]) fluo(x, SC - 0.2, -1.0, { i: 9, flicker: f, dead: d });
+  for (const [x, f, d] of [[145, 0, 0], [155, 0.3, 0], [165, 0, 0], [175, 0, 0], [185, 0.2, 0], [193, 0, 0]]) fluo(x, SC - 0.2, -1.0, { i: 16, flicker: f, dead: d });
+  for (const x of [150, 160, 178, 190]) bulb(x, 3.6, ZB + 0.3, { i: 12, dist: 12, flicker: x === 160 ? 0.3 : 0 });
   // exit: sluice gate (steel) at 195
   box(194.8, 195.4, 0, SC, ZB, ZF, M.steel, 1.5); wall(195, -1, 10);
   for (let y = 0.6; y < SC - 0.4; y += 0.9) box(194.75, 194.8, y, y + 0.08, ZB, ZF, M.rust, 1);
@@ -284,7 +305,7 @@ function pump(K) {
   L.survivorSpots = [{ id: 'renee', name: 'Renee Cole', role: 'pump station engineer', female: true, x: 178, y: 0, pose: 'sit', outfit: 1, model: 'woman' }];
   L.pickupSpots = [{ kind: 'battery', x: -2, y: 0 }, { kind: 'prim', x: 26, y: 0.5 }, { kind: 'medkit', x: 60, y: 0.5 }, { kind: 'side', x: 94, y: 0.5 }, { kind: 'battery', x: 130, y: 0.5 }, { kind: 'medkit', x: 170, y: 0 }];
   L.checkpoints = [{ x: -3, y: 0 }, { x: 66, y: 0.5 }, { x: 134, y: 0.5 }];
-  L.spawns = [{ type: 'stalker', x: 44, y: 0.5 }, { type: 'wcrawler', x: 111, y: -2.4 }, { type: 'stalker', x: 186, y: 0 }];
+  L.spawns = [{ type: 'stalker', x: 44, y: 0.5 }, { type: 'wcrawler', x: 111, y: -0.05 }, { type: 'stalker', x: 186, y: 0 }];
   L.triggers.push({ id: 'p_access', x: 2, once: true }, { id: 'p_tunnel', x: 20, once: true }, { id: 'p_cp1', x: 66, once: true, cp: 1 }, { id: 'p_hall', x: 78, once: true }, { id: 'p_sump', x: 99, once: true }, { id: 'p_cp2', x: 134, once: true, cp: 2 }, { id: 'p_screen', x: 146, once: true }, { id: 'end', x: 191, once: true });
   L.chapterEnd = { x: 195 };
   serviceDoors(); floaters(); clearTroughs();
