@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { A, loadAll } from './assets.js';
 import { buildLevel, L, waterAt, groundAt } from './level.js';
+import './levels2.js'; // v9: registers chapter 2-5 level builders
+import { savedChapter } from './chapters.js';
 import * as CT from './ctex.js';
 import { initRender, R, updateLights, setFlashlight, render, resize, initReflect } from './render.js';
 import { initInput, In, consume, clearPressed, applyTouchStyle } from './input.js';
@@ -19,7 +21,7 @@ async function boot() {
   initRender(canvas); A.maxAniso = Math.min(settings.quality === 'low' ? 2 : 8, R.renderer.capabilities.getMaxAnisotropy());
   await loadAll(settings.quality, (k) => { GBUI.setProgress(k * 0.9, 'Loading assets...'); });
   GBUI.setProgress(0.93, 'Building tunnels...'); await new Promise((r) => setTimeout(r, 30));
-  buildLevel(R.scene, settings.quality); initFX(R.scene); initReflect(L.waters, CT.rippleNormal());
+  { const q = new URLSearchParams(location.search); const ch = +(q.get('ch') || 0) || (loadProgress() && savedChapter()) || 1; buildLevel(R.scene, settings.quality, ch); } initFX(R.scene); initReflect(L.waters, CT.rippleNormal());
   const game = new Game(); window.__game = game; window.__loadout = loadout; window.__L = L; window.__R = R; await game.init();
   window.gameReady = true;
   const q = new URLSearchParams(location.search);

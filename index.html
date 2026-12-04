@@ -65,6 +65,7 @@
     <nav id="menuNav">
       <button id="mContinue" class="mbtn hidden"><i>&gt;</i>CONTINUE</button>
       <button id="mPlay" class="mbtn"><i>&gt;</i>NEW OPERATION</button>
+      <button id="mChapters" class="mbtn hidden"><i>&gt;</i>CHAPTERS</button>
       <button id="mLoadout" class="mbtn"><i>&gt;</i>LOADOUT</button>
       <button id="mChar" class="mbtn"><i>&gt;</i>CUSTOMIZE CHARACTER</button>
       <button id="mSettings" class="mbtn"><i>&gt;</i>SETTINGS</button>
@@ -146,9 +147,12 @@
   <div class="panelBox narrow">
     <h2>SAFE HAVEN</h2>
     <div id="endStats" class="sub"></div>
+    <button id="eNext" class="btn hidden">NEXT CHAPTER</button>
     <button id="eMenu" class="btn">MAIN MENU</button>
   </div>
 </div>
+
+<div id="chapters" class="screen panel hidden"><div class="panelBox narrow"><h2>CHAPTERS</h2><div id="chList" class="sub" style="display:flex;flex-direction:column;gap:8px"></div><button id="chBack" class="btn">BACK</button></div></div>
 
 <!-- HUD -->
 <div id="hud" class="hidden">

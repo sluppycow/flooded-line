@@ -36,3 +36,13 @@ export const LINES = {
   noSurvivors: [['DISPATCH', 'You\'re clear, agent. ...I\'m sorry about the others.']],
   lockerHint: [['DISPATCH', 'Your field locker is behind you. Grab what you need, then the door to the platform.']],
 };
+Object.assign(LINES, {
+  // Chapter 2 — Calder Yard
+  y_office: [['DISPATCH', 'Agent, Calder Yard depot. The river came up through the inspection pits. Luis Ortega, yard mechanic, radioed from the wheel shop at the far end.'], ['AGENT (YOU)', 'Copy. Moving through the depot hall.']],
+  y_pit: [['DISPATCH', 'Inspection pit ahead, flooded. Stay on the side bench or use the pallets. Something is moving under that water.']],
+  y_cp1: [['DISPATCH', 'Checkpoint logged. The yard door is jammed. Get your crowbar on it.']],
+  y_yard: [['DISPATCH', 'You\'re out in the storage yard. Floodlight masts are still running on the backup feed.']],
+  y_cp2: [['DISPATCH', 'Checkpoint logged. Wheel shop is just past the next door.']],
+  y_shop: [['LUIS ORTEGA (RADIO)', 'Hello? Is that... I heard footsteps. I\'m in the wheel shop, behind the lathe. Please hurry.']],
+  luis: [['LUIS ORTEGA', 'Thank God. It came up out of the pit two nights ago. I\'ve been up on the wheel racks since.'], ['AGENT (YOU)', 'Stay close. We\'re heading for the interceptor tunnel at the end of the shop.']],
+});

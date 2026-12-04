@@ -103,3 +103,9 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Logs: outro agent Walk ts 1.23 (=1.3/1.06), survivors Walk ts 1.41 (=1.3/0.92), all idle after stopping at 276. Run: vx 4, Run_Loop ts 1.33 (=4/3.0). Walk: vx 2, Walk ts 1.89.
 - Tests: tools/v7check.cjs desktop (v9d) + iPhone 844x390 (v9m): ERRORS 0. Mobile ending log matches desktop.
 - Shots: notes/shots/v9-ending-std-a.jpg (outro, all four walking), v9-run-final-pistol-a/b/c.jpg, v9-run-final-carbine-c/d/e.jpg.
+
+## v9 — chapters (WIP, not pushed)
+- Chapter registry: src/chapters.js (5 chapters: Harlow Line, Calder Yard, Deep Pump Station, Old Mercer St, Outfall; unlock + saved-chapter keys). level.js: buildLevel(scene, quality, chapter); chapter builders register in CHAPTER_BUILDERS (src/levels2.js) to avoid circular imports; water meshes + merge moved into finishLevel() so chapters share them; service doors and float ranges parameterised (L.bdoorDefs, L.floatRanges).
+- Flow: main.js picks chapter from ?ch=N or the saved chapter of the saved progress. Ending screen gets NEXT CHAPTER (unlocks N+1); main menu gets CHAPTERS (locked until unlocked). Chapter switches reload the page with the silent-resume path (no loading screen).
+- Chapter 2 Calder Yard blockout: yard office (brick), depot hall with inspection pit 30..52 (flooded), open storage yard with flooded trough 92..118, wheel shop with survivor Luis Ortega (worker model), pry door at 70, barge door at 140, radio lines y_*, objective text.
+- Known issues in ch2: hall/pit too dark and flat (no readable rails/rolling stock), bench collision at 0.6 vs visual, survivor crouch pose odd, Harlow radio/objective strings reused in places.

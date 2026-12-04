@@ -23,7 +23,7 @@ const SET_DEFS = [
   ['aimAssist', 'Aim assist (phone)', 'check'],
   ['laser', 'Laser sights', 'check'],
 ];
-export function show(id) { for (const s of ['menu', 'settings', 'loadout', 'character', 'credits', 'pause', 'dead', 'ending']) $(s).classList.toggle('hidden', s !== id); }
+export function show(id) { for (const s of ['menu', 'settings', 'loadout', 'character', 'credits', 'pause', 'dead', 'ending', 'chapters']) $(s).classList.toggle('hidden', s !== id); }
 export function hideAll() { show('__none'); }
 export function buildSettings() {
   const g = $('setGrid'); g.innerHTML = '';

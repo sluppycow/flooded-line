@@ -192,15 +192,15 @@ function floaters() {
   // NOT hoppable: small half-sunk, tilted junk (foam, cardboard, plastic) that clearly sits in the water, pushed back off the lane
   const junk = (x, wy) => { const nm = ['cardboard_box_01', 'plastic_crate_03'][Math.floor(mr() * 2)]; const o = prop(nm, x, wy - 0.12, -0.75 - mr() * 0.5, nm === 'plastic_crate_03' ? 0.8 : 0.9, mr() * 3); o.rotation.z = 0.45 + mr() * 0.4; o.rotation.x = (mr() - 0.5) * 0.6; };
   const kinds = ['pallet', 'pallet', 'door', 'pallet'];
-  for (const [xa, xb] of [[74.6, 89.4], [131.2, 146.8], [168.6, 183.4], [187.2, 196.8], [225.2, 242.8]]) { const wy = waterAt(xa + 1); let x = xa + 0.1; while (true) { const kind = kinds[Math.floor(mr() * kinds.length)]; const est = 2.25; if (x + est > xb) break; const w = mk(kind, x + est / 2, wy); x += est / 2 + w / 2 + 0.55 + mr() * 0.45; } }
+  for (const [xa, xb] of (L.floatRanges || [[74.6, 89.4], [131.2, 146.8], [168.6, 183.4], [187.2, 196.8], [225.2, 242.8]])) { const wy = waterAt(xa + 1); let x = xa + 0.1; while (true) { const kind = kinds[Math.floor(mr() * kinds.length)]; const est = 2.25; if (x + est > xb) break; const w = mk(kind, x + est / 2, wy); x += est / 2 + w / 2 + 0.55 + mr() * 0.45; } }
 }
 // ---------- v7 service doors along the route: some open normally, some are jammed (crowbar pry) or stuck (shoulder barge) ----------
 // each door: steel frame + lintel, back bulkhead to the rear wall, a hinged slab, and a collision wall while shut.
 function serviceDoors() {
-  L.bdoors = [];
+  L.bdoors = []; if (L.bdoorDefs && !L.bdoorDefs.length) return; /* v9: chapters pass their own door list (empty = no service doors) */
   const woodM = new THREE.MeshStandardMaterial({ color: 0x6a5641, roughness: 0.82 }), woodD = new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 0.9 });
   const steelD = M.blue, hw = new THREE.MeshStandardMaterial({ color: 0x8c8c86, roughness: 0.35, metalness: 0.9 });
-  const defs = [{ id: 'd1', x: 40, kind: 'open', mat: 'wood' }, { id: 'd2', x: 97, kind: 'pry', mat: 'steel' }, { id: 'd3', x: 153, kind: 'barge', mat: 'wood' }, { id: 'd4', x: 211, kind: 'pry', mat: 'steel' }, { id: 'd5', x: 256, kind: 'barge', mat: 'wood' }];
+  const defs = L.bdoorDefs || [{ id: 'd1', x: 40, kind: 'open', mat: 'wood' }, { id: 'd2', x: 97, kind: 'pry', mat: 'steel' }, { id: 'd3', x: 153, kind: 'barge', mat: 'wood' }, { id: 'd4', x: 211, kind: 'pry', mat: 'steel' }, { id: 'd5', x: 256, kind: 'barge', mat: 'wood' }];
   for (const df of defs) {
     const g = groundAt(df.x, 12, 0, true); const fy = g ? g.y : 0; const cy = Math.min(ceilingAt(df.x, fy + 0.2), fy + 9); const x = df.x, H = 2.2, top = fy + H;
     box(x - 0.1, x + 0.1, fy, top + 0.06, -0.98, -0.8, M.steel, 1); box(x - 0.1, x + 0.1, fy, top + 0.06, 0.8, 0.98, M.steel, 1); box(x - 0.1, x + 0.1, top, top + 0.14, -0.98, 0.98, M.steel, 1);
@@ -396,9 +396,9 @@ function mess() {
 }
 
 // ---------------- the level ----------------
-export function buildLevel(scene, quality) {
+export function buildLevel(scene, quality, chapter = 1) {
   G = new THREE.Group(); L.group = G; scene.add(G); buckets = new Map();
-  for (const k of Object.keys(L)) if (Array.isArray(L[k])) L[k].length = 0;
+  for (const k of Object.keys(L)) if (Array.isArray(L[k])) L[k].length = 0; delete L.bdoorDefs; delete L.floatRanges; delete L.surge; L.chapter = chapter; TROUGHS.length = 0;
   const wet = (m, r = 0.55) => { m.roughness = r; return m; };
   M = {
     concrete: pbr('concrete_wall_006'), dirtyConc: pbr('mc_concrete'), layers: pbr('concrete_layers', { color: 0x9a968e }), rough: pbr('rough_concrete', { color: 0x8a867c }),
@@ -414,6 +414,8 @@ export function buildLevel(scene, quality) {
   M.water.normalMap.repeat.set(0.25, 0.25);
   M.deep = M.water.clone(); M.deep.color.set(0x070d0d); M.deep.opacity = 0.93; M.deep.normalMap = M.water.normalMap;
   { const t = CT.tactileMaps(); M.edge = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.nor, roughnessMap: t.rough, roughness: 0.7, metalness: 0, color: 0xffffff }); M.edge.normalScale.set(1.6, 1.6); }
+
+  if (chapter > 1 && CHAPTER_BUILDERS[chapter]) { CHAPTER_BUILDERS[chapter](levelKit()); return finishLevel(); }
 
   // ===== Service room (start) x -7..3.5, floor 1.1 =====
   const ry = 1.1;
@@ -565,6 +567,9 @@ export function buildLevel(scene, quality) {
   ];
   L.checkpoints = [{ x: -3.5, y: ry }, { x: 101.5, y: 0 }, { x: 152.5, y: 0 }, { x: 208.5, y: 0 }];
 
+  return finishLevel();
+}
+function finishLevel() {
   // ===== water meshes =====
   for (const w of L.waters) {
     const z0 = w.z0 ?? ZB, z1 = w.z1 ?? ZF; const g = new THREE.PlaneGeometry(w.x1 - w.x0, z1 - z0, 1, 1); g.rotateX(-Math.PI / 2);
@@ -621,3 +626,7 @@ function buildTrainCar(x0, x1) {
   car.rotation.x = roll; car.position.z = -0.1;
   G = prevG; buckets = prevB;
 }
+
+// v9: builders shared with the chapter levels (src/levels2.js register themselves here to avoid a circular import)
+export const CHAPTER_BUILDERS = {};
+export function levelKit() { return { L, get M() { return M; }, get G() { return G; }, setG(g) { G = g; }, box, add, cyl, plane, decal, prop, propR, light, halo, fluo, bulb, trackBed, trough, tunnelShell, foreground, crossPassage, station, surf, wall, ceil, ladder, water, floaters, serviceDoors, clearTroughs, ZB, ZF }; }

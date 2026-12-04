@@ -1,6 +1,7 @@
 // Game orchestrator: states, camera, HUD, interactions, checkpoints, story, cutscenes.
 import * as THREE from 'three';
-import { L, waterAt, groundAt, updateBobs } from './level.js';
+import { L, waterAt, groundAt, updateBobs, CHAPTER_BUILDERS } from './level.js';
+import { CHAPTERS, chapterInfo, unlockedChapter, unlockChapter, setSavedChapter } from './chapters.js';
 const MENU_X = 214;
 import { R, updateLights, setFlashlight, render } from './render.js';
 import { In, consume, clearPressed } from './input.js';
@@ -59,7 +60,8 @@ export class Game {
     addEventListener('keydown', (e) => { if (!this.mg) return; if (e.code === 'Escape') { this.endMini(false); return; } if (!e.repeat && (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter')) { e.preventDefault(); this.pressMini(); } });
     document.body.appendChild($('mg')); { const mgIn = (e) => { e.preventDefault(); e.stopPropagation(); const n = performance.now(); if (n - (this.mgLast || 0) < 70) return; this.mgLast = n; if (e.target.id === 'mgBack') this.endMini(false); else this.pressMini(); }; $('mg').addEventListener('pointerdown', mgIn); $('mg').addEventListener('touchstart', mgIn, { passive: false }); }
     addEventListener('keydown', (e) => { if (this.state !== 'menu' || $('menu').classList.contains('hidden')) return; const k = e.key; const d = (k === 'ArrowDown' || k === 's' || k === 'S') ? 1 : (k === 'ArrowUp' || k === 'w' || k === 'W') ? -1 : 0; if (!d) return; const bs = [...document.querySelectorAll('#menuNav .mbtn')].filter((b) => !b.classList.contains('hidden')); const i = bs.indexOf(document.activeElement); bs[(i + d + bs.length) % bs.length].focus(); e.preventDefault(); });
-    click('mPlay', () => this.newGame()); click('mContinue', () => this.continueGame());
+    click('mPlay', () => { if ((L.chapter || 1) !== 1) return this.goToChapter(1, true); setSavedChapter(1); this.newGame(); }); click('mChapters', () => this.openChapters()); click('chBack', () => UIm.show('menu'));
+    click('eNext', () => { const n = +$('eNext').dataset.ch || 2; this.goToChapter(n, true); }); click('mContinue', () => this.continueGame());
     click('mLoadout', () => this.openLoadout('menu')); click('mChar', () => this.openChar()); click('mSettings', () => { this.settingsBack = 'menu'; UIm.show('settings'); }); click('mCredits', () => UIm.show('credits'));
     click('sBack', () => { if (this.settingsBack === 'pause') UIm.show('pause'); else UIm.show('menu'); }); click('sReset', () => UIm.resetSettings()); click('crBack', () => UIm.show('menu'));
     click('loBack', () => this.closeLoadout()); click('chBack', () => { this.state = 'menu'; UIm.show('menu'); this.P.h.root.visible = true; });
@@ -68,7 +70,7 @@ export class Game {
     click('dRetry', () => this.respawn()); click('dQuit', () => this.toMenu()); click('eMenu', () => this.toMenu());
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'play') this.pause(); });
   }
-  toMenu() {
+  toMenu() { const mc = $('mChapters'); if (mc) mc.classList.toggle('hidden', unlockedChapter() < 2);
     try { sessionStorage.removeItem('hp.live'); } catch (e) {} this.state = 'menu'; UIm.menuSaveInfo(); UIm.show('menu'); $('hud').classList.add('hidden'); $('cross').classList.add('hidden'); $('touch').classList.remove('on'); this.radio.clear(); document.body.classList.remove('cine'); $('caption').classList.add('hidden'); $('skipHint').classList.add('hidden');
     this.resetWorld(null); this.P.dead = false; this.P.holster = false; this.P.cine = false; this.P.cineAnim = false; this.P.controlLock = false; this.P.hp = 100; { const mg = groundAt(MENU_X, 4); this.P.place(MENU_X, mg ? mg.y : 0.5); } this.P.facing = 1; this.P.aim = -0.08; this.P.lightOn = true; this.P.battery = 100; this.P.setLoadout(); this.P.h.root.visible = true; this.P.anim = null;
     this.hideEnemies(); this.menuT = 0; $('fade').style.opacity = 0; if (!In.phone) setTimeout(() => { const b = $('mContinue').classList.contains('hidden') ? $('mPlay') : $('mContinue'); if (this.state === 'menu') b.focus({ preventScroll: true }); }, 60);
@@ -86,14 +88,17 @@ export class Game {
   resume() { UIm.hideAll(); this.state = 'play'; In.fire = false; }
   // ---------------- game flow ----------------
   newGame() { clearProgress(); this.stats = { shots: 0, time: 0, deaths: 0 }; this.resetWorld(null); this.P.setLoadout(); this.P.hp = 100; this.P.battery = 100; this.startIntro(); }
+  // v9: switch chapters by reloading the page straight back into play (silent resume: no loading screen, just the small RESUMING chip)
+  goToChapter(n, fresh = true) { setSavedChapter(n); if (fresh) { clearProgress(); saveProgress({ chapter: n, cp: 0, flags: {}, surv: {}, taken: [], trig: [], stats: { shots: 0, time: 0, deaths: 0 } }); } try { sessionStorage.setItem('hp.live', '1'); } catch (e) {} location.reload(); }
   continueGame() { const s = loadProgress(); if (!s) return this.newGame(); this.stats = s.stats || this.stats; this.loadSave(s); this.beginPlay(); }
   loadSave(s) { this.resetWorld(s); this.P.setLoadout(s.player); this.P.hp = Math.max(40, s.player.hp); this.P.battery = Math.max(35, s.player.battery); this.P.cur = s.player.cur || 'side'; this.P.showGun(); const c = L.checkpoints[s.cp]; this.P.place(c.x, c.y); this.P.dead = false; this.P.holster = false; this.P.anim = null; this.P.h.play('Idle_Loop', { fade: 0 });
     this.survivors.filter((x) => x.following).forEach((x, i) => { x.x = c.x - 1.3 - i; x.y = c.y; }); }
   beginPlay() { try { sessionStorage.setItem('hp.live', '1'); } catch (e) {} const rc = document.getElementById('resumeChip'); if (rc) rc.remove(); UIm.hideAll(); this.state = 'play'; this.camOverride = null; document.body.classList.remove('cine'); $('hud').classList.remove('hidden'); if (!In.phone) $('cross').classList.remove('hidden'); else $('touch').classList.add('on'); $('skipHint').classList.add('hidden'); $('caption').classList.add('hidden'); this.P.cine = false; this.P.controlLock = false; this.P.holster = false; this.P.showGun(); this.snapCam = true; $('fade').style.opacity = 0; this.updateObjective(); }
   save() { const surv = {}; for (const sp of L.survivorSpots) { const s = this.survivors.find((x) => x.id === sp.id); surv[sp.id] = !s || s.dead ? 'dead' : s.following ? 'follow' : 'wait'; }
     const taken = L.pickupSpots.map((_, i) => i).filter((i) => !this.pickups.find((p) => p.idx === i));
-    saveProgress({ cp: this.cp, flags: this.flags, surv, taken, player: this.P.state(), trig: L.triggers.filter((t) => t.done).map((t) => t.id), stats: this.stats, following: this.survivors.filter((s) => s.following).map((s) => s.id) }); }
+    setSavedChapter(L.chapter || 1); saveProgress({ chapter: L.chapter || 1, cp: this.cp, flags: this.flags, surv, taken, player: this.P.state(), trig: L.triggers.filter((t) => t.done).map((t) => t.id), stats: this.stats, following: this.survivors.filter((s) => s.following).map((s) => s.id) }); }
   checkpoint(n) { if (n <= this.cp) return; this.cp = n; this.save(); const el = $('cpNote'); el.classList.remove('hidden'); clearTimeout(this._cpt); this._cpt = setTimeout(() => el.classList.add('hidden'), 2500); }
+  openChapters() { const list = $('chList'); list.innerHTML = ''; const un = unlockedChapter(); for (const c of CHAPTERS) { const b = document.createElement('button'); b.className = 'btn'; const locked = c.n > un; b.textContent = `${c.n}. ${c.name}` + (locked ? '  (LOCKED)' : (c.n === (L.chapter || 1) ? '  (LOADED)' : '')); b.disabled = locked; b.style.opacity = locked ? 0.45 : 1; b.onclick = () => { if (locked) return; if (c.n === (L.chapter || 1)) { clearProgress(); this.stats = { shots: 0, time: 0, deaths: 0 }; this.resetWorld(null); this.P.setLoadout(); this.P.hp = 100; this.P.battery = 100; if (c.n === 1) this.startIntro(); else this.beginPlay(); } else this.goToChapter(c.n, true); }; list.appendChild(b); } UIm.show('chapters'); }
   respawn() { const s = loadProgress(); UIm.hideAll(); this.P.cineAnim = false; this.P.dead = false; this.P.holster = false; this.P.inv = 1.5; if (s) { this.loadSave(s); } else { this.resetWorld(null); this.P.setLoadout(); this.P.hp = 100; this.P.battery = 100; this.P.place(L.checkpoints[0].x, L.checkpoints[0].y); this.P.anim = null; } this.beginPlay(); }
   testStart(q) { initAudio(); const x = +(q.get('x') || -3); const g = groundAt(x, x > 150 && x < 190 && +q.get('y') ? +q.get('y') + 0.2 : 10, 0); this.cp = 0; for (const t of L.triggers) t.done = t.x < x - 1; this.P.place(x, q.get('y') ? +q.get('y') : g ? g.y : 0); if (q.get('follow')) this.survivors.forEach((s, i) => { s.following = true; s.order = i; s.x = x - 1.3 - i; s.y = this.P.y; }); if (q.get('nolight')) this.P.lightOn = false; if (q.get('sid') || q.get('pri')) { if (q.get('sid')) loadout.sidearm = q.get('sid'); if (q.get('pri')) loadout.primary = q.get('pri'); this.P.setLoadout(); } if (q.get('wep')) { this.P.cur = q.get('wep'); this.P.showGun(); } this.beginPlay(); if (q.get('aim')) this.forceAim = +q.get('aim'); if (q.get('studio')) { const hl = new THREE.HemisphereLight(0xdde4ee, 0x30302c, 1.4); const dl = new THREE.DirectionalLight(0xfff4e8, 3); dl.position.set(this.P.x + 2, 5, 6); dl.target.position.set(this.P.x, 1, 0); const d2 = new THREE.DirectionalLight(0xe8eeff, 3.2); d2.position.set(this.P.x + 3, 4, -6); d2.target.position.set(this.P.x, 1, 0); R.scene.add(hl, dl, dl.target, d2, d2.target); }
     if (q.get('state') === 'menu') { $('boot').classList.add('hidden'); this.toMenu(); } }
@@ -101,7 +106,7 @@ export class Game {
   say(key) { for (const l of LINES[key] || []) this.radio.say(l[0], l[1], l[2] || {}); }
   survivorDied(s) { this.radio.say('DISPATCH', `I've lost the vitals on ${s.name}. ...Keep moving, agent.`); this.updateObjective(); }
   updateObjective() { const found = this.survivors.filter((s) => s.following && !s.dead).length; const dead = 3 - this.survivors.length + this.survivors.filter((s) => s.dead).length; $('survN').textContent = found; $('survT').textContent = 3 - dead;
-    const P = this.P; let o = 'Find the survivors and escort them to the Ferris Ave safe haven.'; if (P.x > 150 && !this.flags.lever) o = 'Reach the pump control panel on the mezzanine and release the floodgate.'; else if (this.flags.lever && !this.flags.gateOpen) o = 'Survive until the floodgate opens.'; else if (this.flags.surge) o = 'RUN. Get to Ferris Ave before the surge.'; $('objective').textContent = o; }
+    const P = this.P; let o = 'Find the survivors and escort them to the Ferris Ave safe haven.'; if (P.x > 150 && !this.flags.lever) o = 'Reach the pump control panel on the mezzanine and release the floodgate.'; else if (this.flags.lever && !this.flags.gateOpen) o = 'Survive until the floodgate opens.'; else if (this.flags.surge) o = 'RUN. Get to Ferris Ave before the surge.'; $('objective').textContent = (L.chapter || 1) > 1 && CHAPTER_BUILDERS.objectives && CHAPTER_BUILDERS.objectives[L.chapter] ? CHAPTER_BUILDERS.objectives[L.chapter](this) : o; }
   // ---------------- frame ----------------
   frame(dt) {
     this.t += dt; this.frames = (this.frames || 0) + 1; In.pollKeys && In.pollKeys();
@@ -292,7 +297,7 @@ export class Game {
   finish() {
     this.state = 'endscreen'; const n = this.survivors.filter((s) => s.following && !s.dead).length; $('fade').style.opacity = 1;
     setTimeout(() => { document.body.classList.remove('cine'); $('skipHint').classList.add('hidden'); const m = Math.floor(this.stats.time / 60), s = Math.floor(this.stats.time % 60);
-      $('endStats').innerHTML = `Survivors rescued: <b>${n} / 3</b><br>Time: ${m}:${String(s).padStart(2, '0')}<br>Shots fired: ${this.stats.shots}<br>Deaths: ${this.stats.deaths}<br><br>${n === 3 ? 'Everyone made it out. The Harlow Line is quiet for now.' : n > 0 ? 'Some of them made it. You carried the rest with you.' : 'You made it out alone.'}`; UIm.show('ending'); clearProgress(); $('fade').style.opacity = 0.6; }, 1200);
+      $('endStats').innerHTML = `Survivors rescued: <b>${n} / 3</b><br>Time: ${m}:${String(s).padStart(2, '0')}<br>Shots fired: ${this.stats.shots}<br>Deaths: ${this.stats.deaths}<br><br>${n === 3 ? 'Everyone made it out. The Harlow Line is quiet for now.' : n > 0 ? 'Some of them made it. You carried the rest with you.' : 'You made it out alone.'}`; UIm.show('ending'); clearProgress(); { const nx = (L.chapter || 1) + 1; unlockChapter(nx); const nb = $('eNext'); if (nb) { nb.classList.toggle('hidden', nx > 5); nb.textContent = nx > 5 ? '' : 'NEXT CHAPTER: ' + chapterInfo(nx).name; nb.dataset.ch = nx; } } $('fade').style.opacity = 0.6; }, 1200);
   }
   // ---------------- camera ----------------
   updateCamera(dt) {
