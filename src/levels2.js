@@ -519,7 +519,9 @@ function outfall(K) {
 
   // ===== 4. Rising tunnel to the surface x 140..200: walkway climbs 0.45 -> 2.25, daylight at the outfall mouth =====
   const C4 = 7.2, TOP = 2.25, R0 = 146, R1 = 184;
-  tunnelShell(140, 200, C4, { rib: 3.0, noBench: true, wall: conc }); ceil(140, 200, C4 - 0.3);
+  const PA = 187.6, PB = 195.2, PT = TOP + 4.4;   /* daylight portal in the back wall at the outfall mouth */
+  tunnelShell(140, PA - 0.5, C4, { rib: 3.0, noBench: true, wall: conc, noBack: true }); tunnelShell(PB + 0.5, 200, C4, { rib: 3.0, noBench: true, wall: conc, noBack: true }); ceil(140, 200, C4 - 0.3);
+  box(140, PA, -0.6, C4 + 0.6, ZB - 0.4, ZB, conc, 3); box(PB, 200, -0.6, C4 + 0.6, ZB - 0.4, ZB, conc, 3); box(PA, PB, PT, C4 + 0.6, ZB - 0.4, ZB, conc, 3);
   box(140, R0, -0.8, WY, ZB, 0.5, M.dirtyConc, 2); surf(140, R0, WY, WY, 'concrete', { solidBelow: true });
   box(R0, R1, -0.8, WY, ZB, 0.5, M.dirtyConc, 2); surf(R0, R1, WY, TOP, 'concrete', { solidBelow: true });
   { // sloped top of the ramp
@@ -529,20 +531,54 @@ function outfall(K) {
     const m = new THREE.Mesh(g, M.dirtyConc); m.material.side = THREE.DoubleSide; m.receiveShadow = true; K.G.add(m); }
   box(R1, 200, -0.8, TOP, ZB, 0.5, M.dirtyConc, 2); surf(R1, 200, TOP, TOP, 'concrete', { solidBelow: true });
   // front edge strip along ramp
-  // channel in front stays low; water -0.12
-  box(140, 200, -1.0, -0.45, 0.5, ZF + 1.5, M.rough, 2); water(140, 200, -0.12, { visualOnly: true, z0: 0.5 });
+  // channel in front climbs with the ramp: invert -0.45 -> 1.25, water -0.12 -> 1.72 (still ~0.5 m under the walkway edge)
+  const CIL = -0.45, CIH = 1.25, WL = -0.12, WH = 1.72;
+  const slopeQuad = (xa, ya, xb, yb, z0, z1, mat, flip = false) => { const g = new THREE.BufferGeometry();
+    const v = [xa, ya, z0, xb, yb, z0, xb, yb, z1, xa, ya, z0, xb, yb, z1, xa, ya, z1];
+    if (flip) v.reverse();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const uv = []; for (let i = 0; i < 6; i++) uv.push(v[i * 3] / 2, v[i * 3 + 2] / 2); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat); m.material.side = THREE.DoubleSide; m.receiveShadow = true; K.G.add(m); return m; };
+  box(140, R0, -1.0, CIL, 0.5, ZF + 1.5, M.rough, 2); water(140, R0, WL, { visualOnly: true, z0: 0.5 });
+  box(R0, R1, -1.0, CIL, 0.5, ZF + 1.5, M.rough, 2); slopeQuad(R0, CIL, R1, CIH, 0.5, ZF + 1.5, M.rough);
+  box(R1, 200, -1.0, CIH, 0.5, ZF + 1.5, M.rough, 2); water(R1, 200, WH, { visualOnly: true, z0: 0.5 });
+  slopeQuad(R0, WL, R1, WH, 0.5, ZF + 1.5, M.water);
+  // front skirt of the ramp walkway: closes the vertical face from the box top (WY) up to the sloped walkway edge
+  { const g = new THREE.BufferGeometry(); const z = 0.5;
+    const v = [R0, -0.8, z, R1, -0.8, z, R1, TOP, z, R0, -0.8, z, R1, TOP, z, R0, WY, z];
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const uv = []; for (let i = 0; i < 6; i++) uv.push(v[i * 3] / 2, v[i * 3 + 1] / 2); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, M.dirtyConc); m.material.side = THREE.DoubleSide; m.receiveShadow = true; K.G.add(m); }
   // handrail along the ramp
   for (let i = 0; i <= 8; i++) { const x = R0 + (R1 - R0) * i / 8; const y = WY + (TOP - WY) * i / 8; box(x - 0.035, x + 0.035, y, y + 1.0, 0.36, 0.43, M.steel, 1); }
   { const g = new THREE.CylinderGeometry(0.035, 0.035, Math.hypot(R1 - R0, TOP - WY), 8); g.rotateZ(Math.PI / 2 - Math.atan2(TOP - WY, R1 - R0)); g.translate((R0 + R1) / 2, (WY + TOP) / 2 + 1.0, 0.395); K.add(g, M.steel); }
   for (const [x, f] of [[143, 0], [156, 0.3], [168, 0], [178, 0]]) bulb(x, 4.2, ZB + 0.3, { i: 10, dist: 12, flicker: f });
-  // outfall mouth at the end: opening in the end wall with daylight, a steel trash rack in front of it
-  box(199.2, 200, TOP, C4, ZB, ZF, conc, 2);
-  { const g = new THREE.PlaneGeometry(5.2, 3.6); g.rotateY(-Math.PI / 2); g.translate(199.15, TOP + 2.0, -0.6); const m = new THREE.Mesh(g, daylight); K.G.add(m); }
-  for (let z = -3.0; z <= 1.8; z += 0.4) box(198.9, 198.98, TOP + 0.2, TOP + 3.8, z, z + 0.06, M.rust, 1);
-  box(198.88, 198.98, TOP + 1.9, TOP + 1.98, -3.0, 1.8, M.rust, 1);
+  // end wall: the tunnel keeps going, closed by a rusty steel sluice gate across the whole section
+  box(199.2, 200, TOP, C4, ZB, ZF, M.steel, 1.5); wall(199.6, -1, 12);
+  for (let y = TOP + 0.6; y < C4 - 0.3; y += 0.9) box(199.15, 199.2, y, y + 0.08, ZB, ZF, M.rust, 1);
+  // outfall mouth: big daylight opening in the back wall (PA..PB) onto the riverbank, with a steel trash rack
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 400); sky.addColorStop(0, '#6f9fd0'); sky.addColorStop(0.55, '#bcd3e6'); sky.addColorStop(1, '#eef2ee'); g.fillStyle = sky; g.fillRect(0, 0, 1024, 420);
+    // distant far bank: trees
+    g.fillStyle = '#3f5238'; g.beginPath(); g.moveTo(0, 392);
+    for (let x = 0; x <= 1024; x += 16) g.lineTo(x, 372 - 14 * Math.abs(Math.sin(x * 0.021)) - 8 * Math.abs(Math.sin(x * 0.067)));
+    g.lineTo(1024, 420); g.lineTo(0, 420); g.closePath(); g.fill();
+    // river
+    const rv = g.createLinearGradient(0, 400, 0, 520); rv.addColorStop(0, '#8aa6b4'); rv.addColorStop(1, '#5f7f8c'); g.fillStyle = rv; g.fillRect(0, 400, 1024, 120);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (let i = 0; i < 26; i++) { const y = 410 + i * 4, x = (i * 137) % 900; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 60 + (i % 5) * 18, y); g.stroke(); }
+    // near bank: reeds + gravel slope up to the mouth
+    const bk = g.createLinearGradient(0, 510, 0, 640); bk.addColorStop(0, '#7d7656'); bk.addColorStop(1, '#5a5640'); g.fillStyle = bk; g.fillRect(0, 510, 1024, 130);
+    for (let x = 0; x < 1024; x += 9) { const h = 10 + ((x * 13) % 22); g.fillStyle = (x % 27 < 9) ? '#5d6240' : '#6d6a45'; g.beginPath(); g.moveTo(x, 548); g.lineTo(x + 3, 548 - h); g.lineTo(x + 5, 548); g.closePath(); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(PB - PA + 0.6, PT - TOP + 0.4), new THREE.MeshBasicMaterial({ map: t, fog: false })); pl.position.set((PA + PB) / 2, (TOP + PT) / 2 - 0.1, ZB - 2.6); K.G.add(pl);
+    // reveals of the opening (concrete thickness) and a sill
+    box(PA - 0.0, PA + 0.02, TOP, PT, ZB - 2.6, ZB, conc, 2); box(PB - 0.02, PB, TOP, PT, ZB - 2.6, ZB, conc, 2); box(PA, PB, PT - 0.02, PT, ZB - 2.6, ZB, conc, 2);
+    box(PA, PB, TOP - 0.6, TOP, ZB - 2.6, ZB, M.dirtyConc, 2);
+  }
+  for (let x = PA + 0.3; x < PB - 0.1; x += 0.42) box(x - 0.035, x + 0.035, TOP - 0.1, PT, ZB - 0.08, ZB - 0.01, M.rust, 1);
+  box(PA, PB, TOP + 2.1, TOP + 2.18, ZB - 0.1, ZB - 0.0, M.rust, 1);
+  // concrete portal surround on the back wall face
+  box(PA - 0.45, PA, TOP, PT + 0.45, ZB, ZB + 0.25, M.dirtyConc, 1.5); box(PB, PB + 0.45, TOP, PT + 0.45, ZB, ZB + 0.25, M.dirtyConc, 1.5); box(PA - 0.45, PB + 0.45, PT, PT + 0.45, ZB, ZB + 0.25, M.dirtyConc, 1.5);
   { const l = light(197.5, TOP + 2.2, -0.6, 0xdcecf6, 40, 26, { kind: 'flood' }); halo(l, 4.0, '220,236,246'); }
   light(192, TOP + 1.5, -1.5, 0xd4e6f0, 18, 16, { kind: 'flood' });
-  wall(199.6, -1, 12);
 
   // ===== data =====
   L.floatRanges = [];
@@ -550,8 +586,8 @@ function outfall(K) {
   L.pickupSpots = [{ kind: 'battery', x: -2, y: 0 }, { kind: 'prim', x: 30, y: WY }, { kind: 'medkit', x: 70, y: WY }, { kind: 'side', x: 100, y: WY }, { kind: 'battery', x: 132, y: WY }, { kind: 'medkit', x: 170, y: 1.6 }];
   L.checkpoints = [{ x: -3, y: 0 }, { x: 80, y: WY }, { x: 136, y: WY }];
   L.spawns = [{ type: 'stalker', x: 52, y: WY }, { type: 'wcrawler', x: 112, y: -0.12 }, { type: 'stalker', x: 160, y: 1.1 }];
-  L.triggers.push({ id: 'o_entry', x: 2, once: true }, { id: 'o_tunnel', x: 28, once: true }, { id: 'o_cp1', x: 80, once: true, cp: 1 }, { id: 'o_chamber', x: 92, once: true }, { id: 'o_cp2', x: 136, once: true, cp: 2 }, { id: 'o_rise', x: 148, once: true }, { id: 'end', x: 194, once: true });
-  L.chapterEnd = { x: 199 };
+  L.triggers.push({ id: 'o_entry', x: 2, once: true }, { id: 'o_tunnel', x: 28, once: true }, { id: 'o_cp1', x: 80, once: true, cp: 1 }, { id: 'o_chamber', x: 92, once: true }, { id: 'o_cp2', x: 136, once: true, cp: 2 }, { id: 'o_rise', x: 148, once: true }, { id: 'end', x: 186.5, once: true });
+  L.chapterEnd = { x: 195 };   /* outro camera looks at ex-3.5 = 191.5, centred on the daylight portal */
   serviceDoors(); floaters(); clearTroughs();
 }
 CHAPTER_BUILDERS[5] = outfall;
