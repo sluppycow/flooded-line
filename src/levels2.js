@@ -399,6 +399,15 @@ function mercer(K) {
   propR('trashbag', 157.0, py, -3.0, 1.1, 0, 2.1, 0.1); propR('wooden_crate_01', 159.0, py, -2.8, 0.9, 0, 0.5, 0);
   // boarded openings / old service doors in the tiled wall (timber over steel frames)
   for (const dx of [46, 116, 178]) { box(dx - 0.7, dx + 0.7, py, py + 2.3, ZB + 0.01, ZB + 0.06, M.steel, 1); for (let i = 0; i < 3; i++) box(dx - 0.62, dx + 0.62, py + 0.35 + i * 0.7, py + 0.6 + i * 0.7, ZB + 0.06, ZB + 0.1, ply, 0.9, { rotZ: (i % 2 ? 0.06 : -0.05) }); }
+  // v10: floor litter (papers, wrappers, shards) across the platform and entrance, like Harlow's evacuation mess
+  { let rs = 777; const rr = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+    const litM = new THREE.MeshStandardMaterial({ map: CT.litterAtlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 });
+    const geos = []; for (let i = 0; i < 8; i++) { const g = new THREE.PlaneGeometry(0.34, 0.34); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv; const cx = (i % 4) / 4, cyy = 1 - (Math.floor(i / 4) + 1) / 2; for (let k = 0; k < uv.count; k++) uv.setXY(k, cx + uv.getX(k) / 4, cyy + uv.getY(k) / 2); geos.push(g); }
+    const per = geos.map(() => []); const n = 420;
+    for (let i = 0; i < n; i++) { const x = -6 + rr() * 201, z = ZB + 0.4 + rr() * 4.2; per[i % 8].push([x, py + 0.005, z, (rr() - 0.5) * 0.2, rr() * 6.28, (rr() - 0.5) * 0.2, 0.9 + rr() * 0.9]); }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    per.forEach((it, i) => { if (!it.length) return; const im = new THREE.InstancedMesh(geos[i], litM, it.length); it.forEach((t, j) => { e.set(t[3], t[4], t[5]); q.setFromEuler(e); m4.compose(new THREE.Vector3(t[0], t[1], t[2]), q, new THREE.Vector3(t[6], t[6], t[6])); im.setMatrixAt(j, m4); }); im.receiveShadow = true; K.G.add(im); });
+  }
   // lights: old caged bulbs on the columns, a few dead fluorescents hanging
   for (let x = 14; x < 194; x += 9) bulb(x + 0.3, py + 2.9, -2.0, { i: 11, dist: 11, flicker: (Math.round(x) % 27 === 14) ? 0.35 : 0 });
   for (const [x, f, d] of [[20, 0, 0], [44, 0.3, 0], [68, 0, 1], [92, 0, 0], [116, 0.2, 0], [140, 0, 0], [164, 0.4, 0], [188, 0, 1]]) fluo(x, cy - 0.2, -1.0, { i: 12, flicker: f, dead: d });
@@ -407,8 +416,12 @@ function mercer(K) {
   // ===== doors between areas =====
   L.bdoorDefs = [{ id: 'm1', x: 72, kind: 'pry', mat: 'steel' }, { id: 'm2', x: 136, kind: 'barge', mat: 'wood' }];
 
-  // exit: bricked-up stair + steel gate at 196
+  // exit: bricked-up stair + steel gate at 196 (v10: gate + closed notice so the end reads as a sealed exit, not a bare wall)
   box(195.6, 196.2, py, cy, ZB, ZF, M.brick, 1.5); wall(196, py - 1, cy + 2);
+  box(195.35, 195.6, py, py + 2.7, -3.0, 0.2, iron, 0.8);            // steel gate frame across the sealed stair
+  for (let i = 0; i < 9; i++) box(195.3, 195.36, py + 0.05, py + 2.65, -2.9 + i * 0.35, -2.86 + i * 0.35, M.steel, 0.4);
+  box(195.28, 195.36, py + 1.25, py + 1.33, -3.0, 0.2, M.steel, 0.4);
+  decal(CT.textPanel(['EXIT SEALED', '~MERCER ST CLOSED 1978'], { w: 640, h: 240, bg: '#cfc7ae', fg: '#6e1a12', border: '#6e1a12', font: 'bold 84px Helvetica, Arial' }), 195.26, py + 1.9, -1.4, 1.6, 0.6, { ry: -Math.PI / 2 });
 
   // ===== data =====
   L.floatRanges = [];
