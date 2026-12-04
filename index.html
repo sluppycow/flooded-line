@@ -38,6 +38,18 @@
 
 <!-- boot / splash -->
 <div id="boot" class="screen gbui" data-state="loading">
+  <svg id="bootEcg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 569" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="ecgBloomL" x="-8%" y="-80%" width="116%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>
+      <filter id="ecgBloomM" x="-6%" y="-60%" width="112%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+      <filter id="ecgBloomS" x="-4%" y="-40%" width="108%" height="180%"><feGaussianBlur stdDeviation="2"/></filter>
+    </defs>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path class="ecgPulse" d="M236,392 L300,386 L360,380 L378,372 L392,232 L414,420 L432,366 L520,352 L640,334 L780,312 L900,290 L1024,268" pathLength="1000" stroke="#ff4a2a" stroke-width="26" opacity=".55" filter="url(#ecgBloomL)"/>
+      <path class="ecgPulse" d="M236,392 L300,386 L360,380 L378,372 L392,232 L414,420 L432,366 L520,352 L640,334 L780,312 L900,290 L1024,268" pathLength="1000" stroke="#ff7a52" stroke-width="11" opacity=".95" filter="url(#ecgBloomM)"/>
+      <path class="ecgPulse" d="M236,392 L300,386 L360,380 L378,372 L392,232 L414,420 L432,366 L520,352 L640,334 L780,312 L900,290 L1024,268" pathLength="1000" stroke="#fff8f2" stroke-width="4.2" opacity="1" filter="url(#ecgBloomS)"/>
+    </g>
+  </svg>
   <div class="gb-col">
     <div class="gb-kicker">FBI Field Recovery &middot; Harlow Line</div>
     <div class="gb-logo" role="img" aria-label="HELL PIPE"></div>

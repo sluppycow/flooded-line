@@ -184,3 +184,10 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - CSS: `#boot.gbui` now stacks operator webp over boot-art.svg, both `center top / cover`. Note: Chrome drops a multi-layer `background:` shorthand that has the colour in the first layer, so longhands are used.
 - Checks: v7check desktop and iPhone 0 errors; silent resume still skips boot.
 - Shots: notes/shots/v11c-loading-desktop-title.jpg, notes/shots/v11c-loading-iphone-title.jpg.
+
+## v11d — travelling ECG pulse is an inline SVG so it animates on iOS (early Dec 4)
+- Aidyn liked the v11c 3D operator and asked for the lighter glow to run along the heartbeat line again and again, on desktop and iPhone, during loading and after TAP TO BEGIN.
+- CSS `stroke-dashoffset` animations inside a `background-image` SVG do not run on iOS Safari. Removed the pulse paths from `assets/ui/boot-art.svg` and put an inline `#bootEcg` SVG in `index.html` (same 1024×569 viewBox and `xMidYMin slice` as the art, so it stays aligned with the static ECG under `cover` / center-top). CSS animation in `src/game-boy-ui.css` is on by default and only stops if `prefers-reduced-motion: reduce` is actually reported (pulse also hidden then). Nothing else moves; no shake.
+- Pulse: near-white core (`#fff8f2`) with a mid orange stroke and a wide `#ff4a2a` bloom. Dash is 110 with a 1090 gap so it starts at the chest, travels through the spike, leaves the right edge, then loops (2.4s), with no wrap-around double pulse. Keeps running in both `data-state=loading` and `title`.
+- Checks: v7check desktop + iPhone (local 8155) ERRORS 0 / 0.
+- Shots (0.5s apart, chest / spike / mid-right): notes/shots/v11d-pulse-desktop-1.jpg … -3.jpg, v11d-pulse-iphone-1.jpg … -3.jpg; also loading-state set `v11d-pulse-*-loading-*.jpg`. Movie: notes/shots/v11d-pulse-iphone.mp4 and .gif.
