@@ -110,6 +110,8 @@ function yard(K) {
   // low caged lamps hung under the rails' stringers, lighting the pit walls and the foreground track
   for (const x of [33, 41, 49]) bulb(x, -0.15, 0.75, { i: 26, dist: 10 });
   for (const x of [12, 24, 60]) bulb(x, 1.4, 0.55, { i: 16, dist: 10 });
+  // hazard band along the top of the walkway's front face beside the inspection pit (yellow / black diagonal-feel blocks) so the drop into the pit reads
+  for (let x = 28.6, i = 0; x < 53.4; x += 0.8, i++) box(x, x + 0.8, 0.3, 0.58, 0.42, 0.435, i % 2 ? M.rubber : M.edge, 0.4);
   // service door between hall and the yard: pry
   L.bdoorDefs = [{ id: 'y1', x: 70, kind: 'pry', mat: 'steel' }];
 
@@ -121,11 +123,12 @@ function yard(K) {
   // stored rolling stock on a siding along the back wall of the yard (proper work cars with bogies, windows, roofs)
   for (let x = 70.3; x < 140; x += 0.65) box(x, x + 0.24, 0, 0.1, ZB + 0.15, ZB + 2.6, M.tie, 0.6);
   for (const rz of [ZB + 0.65, ZB + 2.1]) { box(70, 140, 0.1, 0.23, rz - 0.035, rz + 0.035, M.rail, 1); box(70, 140, 0.23, 0.27, rz - 0.05, rz + 0.05, M.railTop, 0.5); }
-  workCar(73, 87, ZB + 1.37, 0.27, { body: 'rust', num: 'CY 118' });
-  workCar(121, 136, ZB + 1.37, 0.27, { body: 'green', num: 'CY 205', flat: true });
+  workCar(73, 87, ZB + 1.37, 0.27, { body: 'blue', num: 'CY 118' });
+  workCar(121, 136, ZB + 1.37, 0.27, { body: 'green', num: 'CY 205' });
   // yard floodlight masts
   for (const x of [80, 110, 134]) { cyl(x, 4.5, ZB + 0.4, 0.12, 9, 'y', M.steel); box(x - 0.9, x + 0.9, 8.8, 9.1, ZB + 0.3, ZB + 0.55, M.steel, 1); const l = light(x, 8.6, ZB + 1.2, 0xfff1d8, 22, 26, { kind: 'flood' }); halo(l, 3.2); }
-  for (const x of [76, 88, 122]) bulb(x, 3.3, ZB + 0.25, { i: 6, dist: 9 });
+  for (const x of [76, 88, 122, 132]) bulb(x, 3.3, ZB + 0.25, { i: 16, dist: 12 });
+  for (const x of [80, 128]) light(x, 2.2, -1.2, 0xffd9b0, 14, 12, { kind: 'bulb' });
   // signal gantry
   box(100 - 0.1, 100 + 0.1, 0, 6.4, ZB + 0.2, ZB + 0.4, M.steel, 1);
   L.bdoorDefs.push({ id: 'y2', x: 140, kind: 'barge', mat: 'wood' });
