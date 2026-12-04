@@ -119,8 +119,8 @@ function yard(K) {
   workCar(24.2, 36, -6.72, 0.87, { body: 'rust', num: 'CY 087', flat: true });
   workCar(47, 62, -6.72, 0.87, { body: 'blue', num: 'CY 330' });
   // rear bay lighting: caged lamps on the far wall + a couple of high-bays
-  for (const x of [12, 28, 44, 60]) bulb(x, 4.4, RB + 0.3, { i: 14, dist: 14 });
-  for (const x of [20, 52]) { const l = light(x, HC - 0.9, -6.7, 0xffc27a, 18, 16, { kind: 'sodium' }); halo(l, 2.6, '255,190,120'); }
+  for (const x of [12, 28, 44, 60]) bulb(x, 4.4, RB + 0.3, { i: 10, dist: 14 });
+  for (const x of [16, 30, 54]) { const l = light(x, 3.6, -4.6, 0xffd2a0, 26, 14, { kind: 'sodium' }); } /* v9: lights in front of the stored cars' camera side */
   // pit + foreground track lights: low bulkhead lamps on the walkway face side, aimed into the pit
   // low caged lamps hung under the rails' stringers, lighting the pit walls and the foreground track
   for (const x of [33, 41, 49]) bulb(x, 0.25, 0.75, { i: 22, dist: 10 });
@@ -142,10 +142,10 @@ function yard(K) {
   workCar(121, 136, ZB + 1.37, 0.27, { body: 'green', num: 'CY 205' });
   // yard floodlight masts
   for (const x of [80, 110, 134]) { cyl(x, 3.6, ZB + 0.4, 0.12, 7.2, 'y', M.steel); box(x - 0.9, x + 0.9, 7.0, 7.3, ZB + 0.3, ZB + 0.55, M.steel, 1); const l = light(x, 6.8, ZB + 1.2, 0xfff1d8, 26, 30, { kind: 'flood' }); halo(l, 3.2); }
-  for (const x of [76, 88, 122, 132]) bulb(x, 3.3, ZB + 0.25, { i: 22, dist: 14 });
+  for (const x of [76, 88, 122, 132]) bulb(x, 3.3, ZB + 0.25, { i: 10, dist: 14 });
   for (const x of [80, 128]) light(x, 2.2, -1.2, 0xffd9b0, 20, 14, { kind: 'bulb' });
   // wall-mounted floods on the brick wall behind the siding, lighting the stored cars
-  for (const x of [79, 100, 128]) { box(x - 0.22, x + 0.22, 3.9, 4.25, ZB + 0.02, ZB + 0.3, M.steel, 1); const l = light(x, 3.8, ZB + 0.9, 0xffe2b8, 24, 16, { kind: 'flood' }); halo(l, 1.8, '255,220,170'); }
+  for (const x of [79, 100, 128]) { const l = light(x, 3.2, ZB + 3.6, 0xffe2b8, 30, 18, { kind: 'flood' }); } /* v9: in front of the siding cars' camera side */
   // signal gantry
   box(100 - 0.1, 100 + 0.1, 0, 6.4, ZB + 0.2, ZB + 0.4, M.steel, 1);
   L.bdoorDefs.push({ id: 'y2', x: 140, kind: 'barge', mat: 'wood' });
@@ -191,7 +191,7 @@ function pump(K) {
   box(-5.8, -3.6, 0, 1.9, ZB + 0.05, ZB + 0.6, M.steel, 1); /* switchgear cabinet */
   for (let i = 0; i < 3; i++) { const gy = 1.55 - i * 0.4; cyl(-5.2 + i * 0.5, gy, ZB + 0.62, 0.07, 0.03, 'z', M.edge, 12); }
   prop('power_box_01', -1.6, 1.6, ZB + 0.05, 1.2, 0); prop('korean_fire_extinguisher_01', 0.4, 0, ZB + 0.25, 1);
-  decal(CT.textPanel(['DEEP PUMP STATION', '~EASTSIDE INTERCEPTOR · ACCESS GALLERY'], { w: 640, h: 200, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234', font: 'bold 54px Helvetica, Arial' }), 1.2, 2.6, ZB + 0.03, 2.6, 0.8);
+  decal(CT.textPanel(['DEEP PUMP STATION', '~EASTSIDE INTERCEPTOR · ACCESS GALLERY'], { w: 960, h: 300, bg: '#1d2b24', fg: '#e8dfc2', border: '#b39234', font: 'bold 64px Helvetica, Arial' }), 0.2, 2.75, ZB + 0.2, 2.6, 0.8); /* v9: between the wall ribs at -1.4 and 1.0, in front of the conduits */
   for (const x of [-4, 4, 10]) fluo(x, AC - 0.1, -1.0, { i: 8, flicker: x === 4 ? 0.25 : 0 });
   // big inlet pipe coming through the back wall, discharging onto the gallery floor edge
   cyl(8.5, 1.5, ZB + 0.7, 0.75, 1.6, 'z', M.rust, 20); cyl(8.5, 1.5, ZB + 0.05, 0.9, 0.12, 'z', M.steel, 20);
@@ -247,13 +247,17 @@ function pump(K) {
   // pump sets: vertical volute pump + motor on top + discharge riser, against the back wall
   for (const px of [82, 111, 132]) {
     box(px - 1.3, px + 1.3, 0.5, 0.8, ZB + 0.1, ZB + 1.9, M.dirtyConc, 1.5);          // plinth
-    cyl(px, 1.6, ZB + 1.0, 0.85, 1.6, 'y', M.blue, 20, 2);                               // volute casing
+    cyl(px, 1.6, ZB + 1.0, 0.85, 1.6, 'y', pbr('blue_metal_plate', { color: 0x9fc0ea, key: 'pump' }), 20, 2); // volute casing
     cyl(px, 2.75, ZB + 1.0, 0.55, 0.7, 'y', M.steel, 16);                                // coupling guard
-    cyl(px, 3.9, ZB + 1.0, 0.62, 1.6, 'y', M.green, 20, 2);                              // motor
+    cyl(px, 3.9, ZB + 1.0, 0.62, 1.6, 'y', pbr('green_metal_rust', { color: 0x7fb58a, key: 'pump' }), 20, 2); // motor
     for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; box(px + Math.cos(a) * 0.62 - 0.02, px + Math.cos(a) * 0.62 + 0.02, 3.2, 4.6, ZB + 1.0 + Math.sin(a) * 0.62 - 0.02, ZB + 1.0 + Math.sin(a) * 0.62 + 0.02, M.steel, 1); }
     cyl(px + 1.1, 3.6, ZB + 1.0, 0.3, 4.4, 'y', M.rust, 14);                             // discharge riser
     cyl(px + 1.1, 5.9, ZB + 1.0, 0.42, 0.16, 'y', M.steel, 14);                          // flange
     box(px - 0.5, px + 0.5, 1.3, 1.9, ZB + 1.85, ZB + 1.95, M.steel, 1);                 // suction flange on casing front
+    // suction pipe: out of the volute toward the camera, down through the bench edge into the sump / channel in front
+    cyl(px - 0.9, 1.35, ZB + 2.3, 0.3, 2.6, 'z', M.rust, 14);
+    for (const zz of [ZB + 1.3, ZB + 3.2]) cyl(px - 0.9, 1.35, zz, 0.4, 0.1, 'z', M.steel, 14);   // flanges
+    decal(CT.letters(['P-1', 'P-2', 'P-3'][[82, 111, 132].indexOf(px)], '#e6dcc0', null, 256, 160, 'bold 120px Helvetica, Arial'), px, 1.7, ZB + 1.87, 0.6, 0.38);
   }
   // common discharge header along the back wall, joined to each riser by a bend + non-return valve
   { const g = new THREE.CylinderGeometry(0.42, 0.42, 68, 16); g.rotateZ(Math.PI / 2); g.translate(106, 6.3, ZB + 1.0); K.add(g, M.rust); }
