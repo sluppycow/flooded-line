@@ -157,3 +157,13 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Ending: end trigger x 186.5, outro camera centred on the daylight portal; agent and Nadia walk into daylight; Dispatch: "Daylight, agent. You brought her out. It's over..." End screen: ALL CHAPTERS COMPLETE (one line), no NEXT button, "Daylight. Everyone made it to the surface."
 - Checks: ch5 desktop (dch5v10a) + iPhone 844x390 (mch5v10a): ERRORS 0. ch4 regression desktop (dch4v10f) + iPhone (mch4v10f): ERRORS 0.
 - Shots: v10-ch5-junction-a, -tunnel-a, -gate-a, -nadia-a, -nadia-face-a, -ramp-a, -mouth-a, -ending-daylight-a, -end-all-complete-a, -iphone-nadia-a, -iphone-mouth-a, -grid-a; v10-ch4-end-next-outfall-a, v10-ch4-fix-closed-booth-a, -turnstiles-a, -exit-sealed-a.
+
+## v11 — boot/loading screen art (operator silhouette)
+- New boot art `assets/ui/boot-art.svg` (hand-drawn vector, 1024x569): slate blue-grey gradient with soft diagonal light streaks; left edge pure-black operator silhouette in profile facing right (FBI ball cap with brim, headset ear cup + boom mic, collar/shoulder) with red-orange rim light and a glowing red eye + horizontal lens-flare; glowing ECG line from the chest rising right with one sharp spike; stencil HELL PIPE title (Allerta Stencil, outlined, converted to paths) above the line, right of the operator.
+- Loading indicator: bright pulse travels along the ECG line (CSS animation inside the SVG background; disabled for reduced motion). Small "LOADING ASSETS… NN%" bottom-right. No shake.
+- Fixed a dark band/dark spike interior over the ECG line: the two pulse paths had no `fill`, so SVG filled them black.
+- iPhone landscape: art anchored top (`center top` + `xMidYMin slice`) so the cap/headset are not cropped; TAP TO BEGIN + hint moved bottom-right, clear of the ECG line.
+- Old plain logo hidden on boot (markup kept, `.gb-logo` display:none).
+- Silent resume: with `hp.live`=1 + save, boot hidden from the first paint and gameplay resumes directly.
+- Checks: tools/v7check.cjs desktop + iPhone (local 8155): ERRORS 0 / 0. iPhone safe-area simulated (L/R 47, bottom 21): status, TAP TO BEGIN and hint inside safe area.
+- Shots: notes/shots/v11-loading-desktop-loading.jpg, -desktop-title.jpg, -iphone-loading.jpg, -iphone-title.jpg, -iphone-safearea-loading.jpg, -iphone-safearea-title.jpg, -resume-skip.jpg.
