@@ -186,3 +186,4 @@ Door creaks, crowbar prying, shoulder barges and wood breaking for the service d
 
 ### Title / loading screen and site art (v7)
 - HELL PIPE logotype, loading + title screen, social image and icons by **Game Boy** (made for this game; Anton typeface, SIL OFL 1.1; corroded-metal fill texture sourced by Game Boy).
+- v11 boot/loading screen art (`assets/ui/boot-art.svg`): hand-drawn vector silhouette of the operator (FBI ball cap, headset with boom mic, collar/vest) with red-orange rim light, glowing eye and ECG line, and a stencil HELL PIPE title set in the Allerta Stencil typeface (SIL OFL 1.1), converted to vector outlines.

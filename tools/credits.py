@@ -50,7 +50,8 @@ md+=["","### Player gear added in v7 (MyChief v7 cosmetics, fitted + skinned to 
 "","### Survivors (v7)",
 "- Survivor civilians (station agent, conductor, pump engineer; plus elder and teen variants built): built by **Game Boy** with MakeHuman/MPFB from CC0 assets by the MakeHuman team, MargaretToigo, jujube, Elvaerwyn, Cortu and OnlyTheGhosts (makehumancommunity.org, CC0 1.0); animation from Quaternius Universal Animation Library (CC0 1.0), retargeted plus scared / limp / cower variants by Game Boy (CC0). T-shirt logo print painted out here.",
 "","### Title / loading screen and site art (v7)",
-"- HELL PIPE logotype, loading + title screen, social image and icons by **Game Boy** (made for this game; Anton typeface, SIL OFL 1.1; corroded-metal fill texture sourced by Game Boy)."]
+"- HELL PIPE logotype, loading + title screen, social image and icons by **Game Boy** (made for this game; Anton typeface, SIL OFL 1.1; corroded-metal fill texture sourced by Game Boy).",
+"- v11 boot/loading screen art (`assets/ui/boot-art.svg`): hand-drawn vector silhouette of the operator (FBI ball cap, headset with boom mic, collar/vest) with red-orange rim light, glowing eye and ECG line, and a stencil HELL PIPE title set in the Allerta Stencil typeface (SIL OFL 1.1), converted to vector outlines."]
 open('CREDITS.md','w').write("\n".join(md)+"\n")
 # HTML for the in-game credits panel
 import html,re
