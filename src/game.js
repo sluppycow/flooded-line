@@ -105,7 +105,7 @@ export class Game {
   toast(msg, t = 2.6) { const el = $('toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.add('hidden'), t * 1000); }
   say(key) { for (const l of LINES[key] || []) this.radio.say(l[0], l[1], l[2] || {}); }
   survivorDied(s) { this.radio.say('DISPATCH', `I've lost the vitals on ${s.name}. ...Keep moving, agent.`); this.updateObjective(); }
-  updateObjective() { const found = this.survivors.filter((s) => s.following && !s.dead).length; const dead = 3 - this.survivors.length + this.survivors.filter((s) => s.dead).length; $('survN').textContent = found; $('survT').textContent = 3 - dead;
+  updateObjective() { const found = this.survivors.filter((s) => s.following && !s.dead).length; const total = L.survivorSpots.length; const dead = total - this.survivors.length + this.survivors.filter((s) => s.dead).length; $('survN').textContent = found; $('survT').textContent = total - dead;
     const P = this.P; let o = 'Find the survivors and escort them to the Ferris Ave safe haven.'; if (P.x > 150 && !this.flags.lever) o = 'Reach the pump control panel on the mezzanine and release the floodgate.'; else if (this.flags.lever && !this.flags.gateOpen) o = 'Survive until the floodgate opens.'; else if (this.flags.surge) o = 'RUN. Get to Ferris Ave before the surge.'; $('objective').textContent = (L.chapter || 1) > 1 && CHAPTER_BUILDERS.objectives && CHAPTER_BUILDERS.objectives[L.chapter] ? CHAPTER_BUILDERS.objectives[L.chapter](this) : o; }
   // ---------------- frame ----------------
   frame(dt) {
@@ -284,10 +284,13 @@ export class Game {
         if (t > 15 && !this.stood) { this.stood = true; P.h.play('Idle_Loop', { fade: 0.8 }); } }
       if (t > 19 && !this.radio.busy || this.skipHold > 0.8 || t > 40) { this.endIntro(); }
     } else if (this.state === 'ending') {
-      const k = Math.min(1, t / 10); this.camOverride = () => { R.camera.position.set(262 + k * 6, 2.5 + k * 0.7, 6.2 + k * 0.6); R.camera.lookAt(266 + k * 4, 1.9, 0); this.camT.set(266, 2, 0); };
+      const later = (L.chapter || 1) > 1; const ex = L.chapterEnd ? L.chapterEnd.x : 278;
+      const k = Math.min(1, t / 10);
+      if (later) { const cx = ex - 5; this.camOverride = () => { R.camera.position.set(cx + 1.5 + k * 1.5, P.y + 2.4 + k * 0.4, 6.6 + k * 0.4); R.camera.lookAt(cx + 1.5, P.y + 1.6, 0); this.camT.set(cx, P.y + 1.6, 0); }; }
+      else { this.camOverride = () => { R.camera.position.set(262 + k * 6, 2.5 + k * 0.7, 6.2 + k * 0.6); R.camera.lookAt(266 + k * 4, 1.9, 0); this.camT.set(266, 2, 0); }; }
       // walk everyone in
-      P.cine = true; P.lightOn = false; P.vx = 0; P.x = Math.min(P.x + dt * 1.3, 276); P.h.outroWalk = true; /* v9: vx 0 so the physics step does not move the agent a second time (it used to double the outro walk speed) */ if (!P.cineAnim) { P.cineAnim = true; P.h.stopArms(0.2); P.h.play('Walk_Loop', { part: 'full' }); P.holster = true; P.showGun(); P.facing = 1; }
-      if (t > 4 && !this.endSaid) { this.endSaid = true; const n = this.survivors.filter((s) => s.following && !s.dead).length; this.radio.say('SGT. OKOYE (FEMA)', n ? 'Get them inside. Blankets, medic, now. You\'re safe here.' : 'Agent... come inside. You\'re safe.'); this.radio.say('DISPATCH', n ? `Agent, that's ${n} of 3 out of the Harlow Line alive. Good work. Dispatch out.` : 'You made it out, agent. Dispatch out.'); }
+      P.cine = true; P.lightOn = !later ? false : P.lightOn; P.vx = 0; P.x = Math.min(P.x + dt * 1.3, later ? ex - 2.2 : 276); P.h.outroWalk = true; /* v9: vx 0 so the physics step does not move the agent a second time (it used to double the outro walk speed) */ if (!P.cineAnim) { P.cineAnim = true; P.h.stopArms(0.2); P.h.play('Walk_Loop', { part: 'full' }); P.holster = true; P.showGun(); P.facing = 1; }
+      if (t > 4 && !this.endSaid) { this.endSaid = true; const n = this.survivors.filter((s) => s.following && !s.dead).length; this.radio.say('SGT. OKOYE (FEMA)', n ? 'Get them inside. Blankets, medic, now. You\'re safe here.' : 'Agent... come inside. You\'re safe.'); const tot = L.survivorSpots.length; const ci = chapterInfo(L.chapter || 1); this.radio.say('DISPATCH', n ? `Agent, that's ${tot > 1 ? `${n} of ${tot}` : 'your survivor'} out of ${ci.place} alive. Good work. Dispatch out.` : 'You made it out, agent. Dispatch out.'); }
       if ((t > 14 && !this.radio.busy) || this.skipHold > 0.8 || t > 40) this.finish();
     }
   }
@@ -297,7 +300,7 @@ export class Game {
   finish() {
     this.state = 'endscreen'; const n = this.survivors.filter((s) => s.following && !s.dead).length; $('fade').style.opacity = 1;
     setTimeout(() => { document.body.classList.remove('cine'); $('skipHint').classList.add('hidden'); const m = Math.floor(this.stats.time / 60), s = Math.floor(this.stats.time % 60);
-      $('endStats').innerHTML = `Survivors rescued: <b>${n} / 3</b><br>Time: ${m}:${String(s).padStart(2, '0')}<br>Shots fired: ${this.stats.shots}<br>Deaths: ${this.stats.deaths}<br><br>${n === 3 ? 'Everyone made it out. The Harlow Line is quiet for now.' : n > 0 ? 'Some of them made it. You carried the rest with you.' : 'You made it out alone.'}`; UIm.show('ending'); clearProgress(); { const nx = (L.chapter || 1) + 1; unlockChapter(nx); const nb = $('eNext'); if (nb) { nb.classList.toggle('hidden', nx > 5); nb.textContent = nx > 5 ? '' : 'NEXT CHAPTER: ' + chapterInfo(nx).name; nb.dataset.ch = nx; } } $('fade').style.opacity = 0.6; }, 1200);
+      $('endStats').innerHTML = `Survivors rescued: <b>${n} / ${L.survivorSpots.length}</b><br>Time: ${m}:${String(s).padStart(2, '0')}<br>Shots fired: ${this.stats.shots}<br>Deaths: ${this.stats.deaths}<br><br>${(() => { const ci = chapterInfo(L.chapter || 1); const tot = L.survivorSpots.length; return n >= tot && n > 0 ? ci.endAll : n > 0 ? ci.endSome : 'You made it out alone.'; })()}`; if ($('endTitle')) $('endTitle').textContent = (L.chapter || 1) > 1 ? 'CHAPTER ' + L.chapter + ' COMPLETE' : 'SAFE HAVEN'; UIm.show('ending'); clearProgress(); { const nx = (L.chapter || 1) + 1; unlockChapter(nx); const nb = $('eNext'); if (nb) { nb.classList.toggle('hidden', nx > 5); nb.textContent = nx > 5 ? '' : 'NEXT CHAPTER: ' + chapterInfo(nx).name; nb.dataset.ch = nx; } } $('fade').style.opacity = 0.6; }, 1200);
   }
   // ---------------- camera ----------------
   updateCamera(dt) {

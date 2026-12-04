@@ -11,7 +11,7 @@ export class Survivor {
   constructor(scene, spec, idx) {
     this.spec = spec; this.id = spec.id; this.name = spec.name; this.idx = idx; this.x = spec.x; this.y = spec.y; this.hp = 160; this.female = !!spec.female; this.dead = false; this.following = false; this.safe = false; this.order = 0;
     this.h = new Human('survivor', { outfit: spec.outfit }); scene.add(this.h.root); this.facing = -1; this.yaw = -Math.PI / 2; this.vx = 0; this.stepT = 0; this.cower = false;
-    this.scene = scene; this.anim(spec.pose === 'sit' ? 'Sitting_Idle_Loop' : 'Cower_Loop'); this.inv = 0; this.place(); this.useGB(); if (!this.h.isGB) onSurvivorModels(() => this.useGB());
+    this.scene = scene; this.anim(spec.pose === 'sit' ? 'Sitting_Idle_Loop' : spec.pose === 'crouchidle' ? 'Crouch_Idle_Loop' : 'Cower_Loop'); this.inv = 0; this.place(); this.useGB(); if (!this.h.isGB) onSurvivorModels(() => this.useGB());
     if (spec.pose === 'sit') { const c = cloneModel('plastic_crate_03'); const bb = new THREE.Box3().setFromObject(c); const hgt = bb.max.y - bb.min.y || 0.3; c.scale.setScalar(0.4 / hgt); c.position.set(spec.x + 0.3, spec.y - bb.min.y * 0.4 / hgt, -0.38); c.rotation.y = 0.1; scene.add(c); }
   }
   // play a clip by its survivor-model name; the old procedural body falls back to the nearest UAL clip

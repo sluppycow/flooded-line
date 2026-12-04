@@ -108,7 +108,7 @@ function trough(a, b) {
 }
 function tunnelShell(x0, x1, ceilY, o = {}) {
   const wm = o.wall || M.concrete;
-  box(x0, x1, -0.6, ceilY + 0.6, ZB - 0.4, ZB, wm, 3);           // back wall
+  if (!o.noBack) box(x0, x1, -0.6, ceilY + 0.6, ZB - 0.4, ZB, wm, 3);           // back wall (v9: chapters can open the back onto a rear bay)
   box(x0, x1, ceilY, ceilY + 0.5, ZB, ZF + 1.5, o.ceilMat || M.layers, 3); // ceiling slab
   // bench walkway along the back wall
   if (!o.noBench) { box(x0, x1, 0, 0.9, ZB, ZB + 0.75, M.dirtyConc, 2); box(x0, x1, 0.9, 0.96, ZB, ZB + 0.8, M.dirtyConc, 2); }
