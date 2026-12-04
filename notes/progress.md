@@ -109,3 +109,13 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Flow: main.js picks chapter from ?ch=N or the saved chapter of the saved progress. Ending screen gets NEXT CHAPTER (unlocks N+1); main menu gets CHAPTERS (locked until unlocked). Chapter switches reload the page with the silent-resume path (no loading screen).
 - Chapter 2 Calder Yard blockout: yard office (brick), depot hall with inspection pit 30..52 (flooded), open storage yard with flooded trough 92..118, wheel shop with survivor Luis Ortega (worker model), pry door at 70, barge door at 140, radio lines y_*, objective text.
 - Known issues in ch2: hall/pit too dark and flat (no readable rails/rolling stock), bench collision at 0.6 vs visual, survivor crouch pose odd, Harlow radio/objective strings reused in places.
+
+## v9 — chapter 2 Calder Yard polish (ac6f409 + log)
+- Hall: back wall replaced by a brick colonnade opening onto a rear storage bay (second track at walkway level, 3 stored work cars: boxcars CY 214 / CY 330, flat wagon CY 087). Foreground track in front of the raised side walkway has ties + rails, readable at the bottom of the frame.
+- Side walkway now extends to z 0.3 under the play lane, with steps from the office floor (walk test: office y 0 -> hall y 0.6 at x 6.7). Player no longer looks like it floats.
+- Pit: low caged lamps in the pit (assigned on LOW), yellow/black hazard band on the pit edge face. Pit hop-pallets removed (walkway is continuous over the pit).
+- Yard: siding along the back wall with boxcars CY 118 (blue) and CY 205 (green), extra bulbs.
+- Luis: Sitting_Idle_Loop on a plastic crate.
+- Strings: survivor HUD count, ending stats, outro dispatch line, ending title (CHAPTER 2 COMPLETE), boot/menu kickers and tag come from the loaded chapter.
+- Flow: fixed crash on fresh chapter switch (save had no player state). Chapter select: ch2 loads via silent reload into play, boot hidden. Silent reload mid-ch2 restores x 64 / checkpoint. Unbuilt ch3-5 show COMING SOON and NEXT CHAPTER is hidden until a builder exists.
+- Checks: tools/chcheck.cjs ch2 desktop + iPhone 844x390: ERRORS 0.
