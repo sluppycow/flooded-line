@@ -191,3 +191,14 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Pulse: near-white core (`#fff8f2`) with a mid orange stroke and a wide `#ff4a2a` bloom. Dash is 110 with a 1090 gap so it starts at the chest, travels through the spike, leaves the right edge, then loops (2.4s), with no wrap-around double pulse. Keeps running in both `data-state=loading` and `title`.
 - Checks: v7check desktop + iPhone (local 8155) ERRORS 0 / 0.
 - Shots (0.5s apart, chest / spike / mid-right): notes/shots/v11d-pulse-desktop-1.jpg … -3.jpg, v11d-pulse-iphone-1.jpg … -3.jpg; also loading-state set `v11d-pulse-*-loading-*.jpg`. Movie: notes/shots/v11d-pulse-iphone.mp4 and .gif.
+
+## v12 — economy, missions, armory, Obsidian MK-IV + NVG (Dec 11 2026)
+- src/v12.js (init from main.js): coins persisted in localStorage `hp.econ.v1` (survives silent resume). Coins per player hit (batched per frame, floating "+N" at hit point) + bounty on kill ("+40 COINS · STALKER"), static hit marker (white, red on kill), zero shake.
+- Bestiary/INTEL tab: 10 monster entries with tier, bounty, per-hit coins, kill count; unknown until encountered. Elites from chapter 3 (Pale Crawler / Elder Stalker: ~1.8–2x HP, larger, darker).
+- 16 missions over 5 chapters (checkpoint / kill / elite kill / rescue / finish), compact HUD objective line, paid once.
+- ARMORY (menu: ARMORY / SHOP + MISSIONS & INTEL; pause: ARMORY, MISSIONS; chapters panel: ARMORY): GUNS (prices 0–2200, stats), GEAR, MISSIONS, INTEL tabs; buy/equip; loadout screen locks unowned guns.
+- New 7.62 SUPPRESSED DMR (carbine receiver + can + 4x optic, 58 dmg, 20 rds).
+- src/armor.js: Obsidian MK-IV procedural angular glossy black plates (clearcoat), quad-tube NVG helmet, body, gloves, boots; under-suit turns black; Matte Stealth variant. Other cosmetics: Urban Operator Rig, Hazmat Recon, Night-Ops Visor (preset looks).
+- NVG: render.js scene→HalfFloat RT→intensifier shader (gain, P43 green, grain, raster, tube vignette) + IR hemi boost. N key on PC, NVG touch button (only with helmet). Weapon switch: 3 = sidearm, 4 = primary, mouse wheel; SWAP button on phone.
+- Shaders: MED/HIGH lens grade pass (vignette, slight edge CA, grain); wet puddle shader on floor materials (all qualities).
+- v7check desktop + mobile: ERRORS 0. Shots notes/shots/v12-*.jpg.

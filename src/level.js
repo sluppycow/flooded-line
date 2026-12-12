@@ -396,6 +396,15 @@ function mess() {
 }
 
 // ---------------- the level ----------------
+function puddles(m) { if (!m || m.userData.puddle) return; m.userData.puddle = 1; m.customProgramCacheKey = () => 'puddle';
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPW; varying float vUp;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normalize(mat3(modelMatrix) * objectNormal).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vPW; varying float vUp; float pN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float a = fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.55), b = fract(sin(dot(i + vec2(1, 0), vec2(127.1, 311.7))) * 43758.55), c = fract(sin(dot(i + vec2(0, 1), vec2(127.1, 311.7))) * 43758.55), d = fract(sin(dot(i + vec2(1, 1), vec2(127.1, 311.7))) * 43758.55); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y); }
+float pMask(){ if (vUp < 0.7) return 0.0; float n = pN(vPW.xz * 0.55) * 0.65 + pN(vPW.xz * 1.9) * 0.35; return smoothstep(0.52, 0.62, n); }`)
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat wetM = pMask(); diffuseColor.rgb *= mix(1.0, 0.55, wetM);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.06, wetM);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, normalize(vNormal), wetM));'); }; }
 export function buildLevel(scene, quality, chapter = 1) {
   G = new THREE.Group(); L.group = G; scene.add(G); buckets = new Map();
   for (const k of Object.keys(L)) if (Array.isArray(L[k])) L[k].length = 0; delete L.bdoorDefs; delete L.floatRanges; delete L.surge; L.chapter = chapter; TROUGHS.length = 0;
@@ -412,6 +421,8 @@ export function buildLevel(scene, quality, chapter = 1) {
   };
   M.water = new THREE.MeshStandardMaterial({ color: 0x0f1a1b, roughness: 0.03, metalness: 0.2, normalMap: CT.rippleNormal(), normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0.86, envMapIntensity: 0.9 });
   M.water.normalMap.repeat.set(0.25, 0.25);
+  // v12 wet-floor shader (all qualities, ~10 ALU): world-space puddle mask on upward faces -> darker albedo + near-mirror roughness so lights streak in standing water
+  for (const k of ['platform', 'gravel', 'dirtyConc', 'rough', 'rubber']) puddles(M[k]);
   M.deep = M.water.clone(); M.deep.color.set(0x070d0d); M.deep.opacity = 0.93; M.deep.normalMap = M.water.normalMap;
   { const t = CT.tactileMaps(); M.edge = new THREE.MeshStandardMaterial({ map: t.map, normalMap: t.nor, roughnessMap: t.rough, roughness: 0.7, metalness: 0, color: 0xffffff }); M.edge.normalScale.set(1.6, 1.6); }
 
