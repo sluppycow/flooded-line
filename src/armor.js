@@ -1,92 +1,94 @@
-// v12: OBSIDIAN MK-IV — angular, high-gloss black ceramic/alloy armour plates attached to the agent's skeleton.
-// Built in rest pose from real bone positions so every plate follows the body. Pieces: helmet (with NVG), body, gloves, boots.
+// v12c: OBSIDIAN MK-IV and other armour, now built from REAL 3D models (no procedural box plates):
+//  - helmet: high-cut ballistic helmet mesh (rails, NVG shroud, chin straps; Mint CC0) refinished satin black, over the agent's skinned knit balaclava,
+//    with a quad-tube night-vision unit turned (lathe) from GPNVG-18 reference proportions on the shroud
+//  - body: the agent's real MyChief plate carrier + combat clothing, re-finished in black (texture detail kept)
+//  - boots: the agent's real boots in matte/satin black leather (no gloss)
+//  - extras (shop): real plate carrier with mag pouches, tactical backpack (Mint CC0), SciFi helmet (Michael Pavlovic, CC0), ranger-green helmet
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-const M = {};
-function mats(matte) {
-  const k = matte ? 'm' : 'g'; if (M[k]) return M[k];
-  const plate = new THREE.MeshPhysicalMaterial({ color: matte ? 0x15171b : 0x0a0b0e, metalness: matte ? 0.2 : 0.55, roughness: matte ? 0.62 : 0.16, clearcoat: matte ? 0 : 1, clearcoatRoughness: 0.06, envMapIntensity: matte ? 0.6 : 2.2 });
-  const under = new THREE.MeshPhysicalMaterial({ color: 0x111318, metalness: 0.35, roughness: matte ? 0.7 : 0.34, clearcoat: matte ? 0 : 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1.2 });
-  const seam = new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.9, metalness: 0 });
-  const lens = new THREE.MeshPhysicalMaterial({ color: 0x020403, metalness: 0.2, roughness: 0.05, clearcoat: 1, emissive: 0x0bd88a, emissiveIntensity: 0.55 });
-  const glint = new THREE.MeshBasicMaterial({ color: 0x38ffc0, toneMapped: false });
-  return M[k] = { plate, under, seam, lens, glint };
-}
-// chamfered box: RoundedBox with one segment gives crisp 45-degree bevels (squarish but sleek)
-const cb = (w, h, d, m, r = 0.006) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.2, h / 2.2, d / 2.2)), m); o.castShadow = true; o.receiveShadow = true; return o; };
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { A } from './assets.js';
+import { texMat } from './body.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-export const ARMOR_PIECES = ['helmet', 'body', 'gloves', 'boots'];
-const HY = +(globalThis.HELMY ?? 0.085);
+export const ARMOR_PIECES = ['helmet', 'body', 'gloves', 'boots', 'carrier', 'pack', 'scifi', 'rghelmet'];
+export const GEAR_MODELS = ['gear_helmet', 'gear_carrier', 'gear_pack', 'gear_scifi'];
+let loading = null;
+export function loadGear() { if (loading) return loading; const gl = new GLTFLoader();
+  loading = Promise.all(GEAR_MODELS.map((m) => A.models[m] ? null : new Promise((ok) => gl.load(`assets/models/${m}.glb`, (g) => { A.models[m] = g; ok(); }, undefined, (e) => { console.warn('gear', m, e); ok(); })))); return loading; }
+// tuning (lab: window.GEARFIT = {helmet:{s,p,r}, ...})
+const FIT = {
+  helmet: { w: 0.262, p: [0, 0.095, -0.004], r: [0, 0, 0] },
+  scifi: { w: 0.265, p: [0, 0.115, 0.018], r: [-0.28, 0, 0] },
+  carrier: { w: 0.5, p: [0, 0.07, 0.03], r: [0, 0, 0] },
+  pack: { w: 0.36, p: [0, -0.07, -0.2], r: [0, Math.PI, 0] },
+};
+const fit = (k) => ({ ...FIT[k], ...((globalThis.GEARFIT || {})[k] || {}) });
+// clone a gear model, centre its bbox on the origin and scale it to a real-world width (m)
+function rigid(name, k) { const g = A.models[name]; if (!g) return null; const src = g.scene.clone(true); const F = fit(k);
+  src.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(src); const c = bb.getCenter(V()); const sz = bb.getSize(V());
+  const s = F.w / sz.x; const inner = new THREE.Group(); src.position.sub(c); inner.add(src); inner.scale.setScalar(s); const outer = new THREE.Group(); outer.add(inner);
+  outer.rotation.set(F.r[0], F.r[1], F.r[2]); src.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = o.material.clone(); } }); return { outer, F, src }; }
+// satin black refinish that keeps the model's own normal / roughness / AO detail
+function refinish(root, { color = 0x16181b, rough = 0.42, metal = 0.12, keepMap = false, clear = 0.15 } = {}) { root.traverse((o) => { if (!o.isMesh) return; const s = o.material;
+  const m = new THREE.MeshPhysicalMaterial({ color, roughness: rough, metalness: metal, normalMap: s.normalMap || null, roughnessMap: s.roughnessMap || null, metalnessMap: null, aoMap: s.aoMap || null, map: keepMap ? s.map : null, clearcoat: clear, clearcoatRoughness: 0.35, envMapIntensity: 0.9 });
+  if (s.normalMap) m.normalScale.copy(s.normalScale || V(1, 1, 0)); o.material = m; }); }
+// quad-tube panoramic NVG (lathe-turned housings, not boxes), +z forward, origin at the mount
+function quadNVG(h) { const g = new THREE.Group();
+  const body = new THREE.MeshPhysicalMaterial({ color: 0x15171a, roughness: 0.55, metalness: 0.25, clearcoat: 0.2, clearcoatRoughness: 0.5 });
+  const rub = new THREE.MeshStandardMaterial({ color: 0x0b0c0d, roughness: 0.85 });
+  const lens = new THREE.MeshPhysicalMaterial({ color: 0x050807, roughness: 0.04, metalness: 0.1, clearcoat: 1, emissive: 0x0a7a5a, emissiveIntensity: 0.12, iridescence: 0.6, iridescenceIOR: 1.6 });
+  // objective tube profile (radius, z) in metres: eyecup -> body -> knurled ring -> objective bell
+  const prof = [[0.0, -0.034], [0.0125, -0.034], [0.0135, -0.026], [0.0128, -0.012], [0.0142, -0.006], [0.0142, 0.004], [0.0131, 0.008], [0.0136, 0.026], [0.0152, 0.03], [0.0152, 0.036], [0.0118, 0.037], [0, 0.037]].map(([r, z]) => new THREE.Vector2(r, z));
+  const tubeGeo = new THREE.LatheGeometry(prof, 28); tubeGeo.rotateX(Math.PI / 2);
+  const glass = new THREE.CircleGeometry(0.0116, 24);
+  for (const [x, yaw] of [[-0.047, -0.2], [-0.0165, -0.03], [0.0165, 0.03], [0.047, 0.2]]) { const t = new THREE.Group(); t.position.set(x, Math.abs(x) > 0.03 ? -0.004 : 0, 0.0); t.rotation.y = yaw;
+    const tb = new THREE.Mesh(tubeGeo, body); t.add(tb); const ln = new THREE.Mesh(glass, lens); ln.position.z = 0.0372; t.add(ln);
+    const cup = new THREE.Mesh(new THREE.TorusGeometry(0.0118, 0.0035, 8, 24), rub); cup.position.z = -0.034; t.add(cup); g.add(t); }
+  // bridge housing: rounded capsule across the inner tubes + battery pod + mount arm
+  const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.06, 6, 16), body); br.rotation.z = Math.PI / 2; br.position.set(0, 0.012, -0.004); g.add(br);
+  const pod = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.022, 6, 12), body); pod.position.set(0, 0.03, -0.012); pod.rotation.x = Math.PI / 2; g.add(pod);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 0.04, 12), body); arm.position.set(0, 0.042, -0.03); arm.rotation.x = -0.6; g.add(arm);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 6), new THREE.MeshBasicMaterial({ color: 0x38ffc0, toneMapped: false })); led.position.set(0.03, 0.024, 0.006); g.add(led); h.nvgLed = led;
+  return g; }
+// close small boundary loops (nostrils, ear openings) in a skinned shell so the background can't show through
+function fillHoles(src, maxLen = (globalThis.HOLEMAX ?? 0.45)) { const g = src.index ? src : src; const ix = g.index; if (!ix) return g; const P = g.attributes.position; const key = (a, b) => a < b ? a + '_' + b : b + '_' + a;
+  // weld by position so seams count as interior
+  const id = new Map(), canon = new Int32Array(P.count); for (let i = 0; i < P.count; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4); if (!id.has(k)) id.set(k, i); canon[i] = id.get(k); }
+  const cnt = new Map(), dir = new Map(); for (let t = 0; t < ix.count; t += 3) for (let e = 0; e < 3; e++) { const a = canon[ix.getX(t + e)], b = canon[ix.getX(t + (e + 1) % 3)]; if (a === b) continue; const k = key(a, b); cnt.set(k, (cnt.get(k) || 0) + 1); dir.set(k, [a, b]); }
+  const next = new Map(); for (const [k, c] of cnt) if (c === 1) { const [a, b] = dir.get(k); next.set(b, a); } // reversed so the fan faces outward
+  const seen = new Set(), add = []; const v = new THREE.Vector3(), w = new THREE.Vector3();
+  for (const st of next.keys()) { if (seen.has(st)) continue; const loop = []; let c = st, guard = 0; while (c !== undefined && !seen.has(c) && guard++ < 400) { seen.add(c); loop.push(c); c = next.get(c); } if (c !== st || loop.length < 3) continue;
+    let len = 0; for (let i = 0; i < loop.length; i++) { v.fromBufferAttribute(P, loop[i]); w.fromBufferAttribute(P, loop[(i + 1) % loop.length]); len += v.distanceTo(w); } if (len > maxLen) continue; add.push(loop); }
+  if (!add.length) return g; const n0 = P.count; const extra = add.length; const out = new THREE.BufferGeometry();
+  for (const [name, at] of Object.entries(g.attributes)) { const sz = at.itemSize; const arr = new at.array.constructor((n0 + extra) * sz); arr.set(at.array); add.forEach((loop, j) => { const o = (n0 + j) * sz; if (name === 'position') { const c = new THREE.Vector3(); loop.forEach((i) => c.add(v.fromBufferAttribute(P, i))); c.multiplyScalar(1 / loop.length); arr[o] = c.x; arr[o + 1] = c.y; arr[o + 2] = c.z; } else for (let q = 0; q < sz; q++) arr[o + q] = at.array[loop[0] * sz + q]; }); out.setAttribute(name, new THREE.BufferAttribute(arr, sz, at.normalized)); }
+  const idx = Array.from(ix.array); add.forEach((loop, j) => { for (let i = 0; i < loop.length; i++) idx.push(loop[i], loop[(i + 1) % loop.length], n0 + j); }); out.setIndex(idx); out.boundingSphere = g.boundingSphere; out.computeVertexNormals(); return out; }
+// some shell vertices (nostrils, eye corners) end up with zero/NaN normals -> black or blown-out pixels; rebuild them radially
+function fixNormals(g) { if (!g.attributes.normal) g.computeVertexNormals(); const N = g.attributes.normal, P = g.attributes.position; let bad = 0; const n = new THREE.Vector3(), c = new THREE.Vector3(0, 1.62, 0.01), v = new THREE.Vector3();
+  for (let i = 0; i < N.count; i++) { n.fromBufferAttribute(N, i); const l = n.length(); if (!(l > 0.5)) { v.fromBufferAttribute(P, i).sub(c); if (v.y < -0.12) v.y *= 0.3; v.normalize(); N.setXYZ(i, v.x, v.y, v.z); bad++; } else if (Math.abs(l - 1) > 1e-3) N.setXYZ(i, n.x / l, n.y / l, n.z / l); }
+  N.needsUpdate = true; if (globalThis.GEARDBG) console.log('bala bad normals', bad); return g; }
 export function dressArmor(h, look) {
-  const set = look.armor || []; if (!set.length) return; const mm = mats(look.armorFinish === 'matte'); const R = h.rest; const B = h.bones;
-  const has = (p) => set.includes(p); const P = (n) => R[n] ? R[n].clone() : null;
-  // plate group placed in model space, then attached to a bone (attach keeps the world transform)
+  const set = look.armor || []; if (!set.length) return; const has = (p) => set.includes(p); const B = h.bones; const P = (n) => h.rest[n] ? h.rest[n].clone() : null;
   const put = (g, pos, bone) => { g.position.copy(pos); h.model.add(g); h.attach(g, bone); return g; };
-  // segment plate: long axis along bone a -> b
-  const seg = (a, b, w, d, frac, off, m, bone, k0 = 0.5) => { const pa = P(a), pb = P(b); if (!pa || !pb || !B[bone]) return null; const dir = pb.clone().sub(pa); const len = dir.length(); const g = new THREE.Group(); const box = cb(w, len * frac, d, m, 0.008); g.add(box);
-    g.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize()); const pos = pa.clone().addScaledVector(dir, k0).add(off || V(0, 0, 0)); return put(g, pos, bone); };
-  const sw = P('upper_armL') && P('upper_armR') ? Math.abs(R.upper_armL.x - R.upper_armR.x) : 0.36; // shoulder width drives plate sizes
-  const fz = 1; // model faces +z
-  if (has('helmet') && B.head && P('head')) {
-    // v12b: black knit balaclava (head + neck) under a sleek high-cut angular ballistic helmet (FAST-style) with side rails, front shroud and a quad-tube NVG on a flip mount
-    // no gas mask with this cosmetic: hide every head/neck-attached part and any skinned mask/hood shell above the collar
+  const dark = (m, hex, rough) => { const c = m.clone(); if (c.color) c.color.setHex(hex); if (rough !== undefined) c.roughness = rough; if ('clearcoat' in c) c.clearcoat = 0; c.metalness = Math.min(c.metalness || 0, 0.15); return c; };
+  const helmetOn = has('helmet') || has('scifi') || has('rghelmet');
+  if (helmetOn && B.head && P('head')) {
+    // no gas mask with these cosmetics: hide everything worn on the head / neck and any skinned mask or hood above the collar
     for (const gp of h.gearParts) { let p = gp.parent; while (p && p !== B.head && p !== B.neck && p !== h.model) p = p.parent; if (p === B.head || p === B.neck) gp.visible = false; }
-    for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; const gb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); if (gb.min.y > 1.35) m.visible = false; }
-    const hp = P('head'); const g = new THREE.Group(); const HC = V(0, HY, 0.012 * fz);
-    const knit = new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.93, metalness: 0.0 });
-    const bal = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), knit); bal.scale.set(0.094, 0.122, 0.108); bal.position.copy(HC).add(V(0, -0.006, 0.004)); g.add(bal);
-    const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), knit); jaw.scale.set(0.078, 0.07, 0.085); jaw.position.copy(HC).add(V(0, -0.075, 0.022 * fz)); g.add(jaw);
-    const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.072, 0.13, 20), knit); neckM.position.copy(HC).add(V(0, -0.14, -0.01)); g.add(neckM);
-    // shell: faceted dome (low segment sphere, flat shaded) cut high over the ears
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 12, 0, Math.PI * 2, 0, Math.PI * 0.47), mm.plate); shell.scale.set(0.118, 0.125, 0.133); shell.position.copy(HC).add(V(0, 0.012, -0.006)); g.add(shell);
-    const ridge = cb(0.03, 0.012, 0.2, mm.plate, 0.005); ridge.position.copy(HC).add(V(0, 0.124, -0.01)); g.add(ridge);
-    for (const sd of [-1, 1]) {
-      const rail = cb(0.012, 0.022, 0.15, mm.under, 0.004); rail.position.copy(HC).add(V(sd * 0.111, 0.025, -0.012)); g.add(rail);
-      for (let i = 0; i < 4; i++) { const sl = cb(0.004, 0.006, 0.014, mm.seam, 0.001); sl.position.copy(rail.position).add(V(sd * 0.007, 0, -0.05 + i * 0.033)); g.add(sl); }
-      const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.03, 8), mm.under); ear.rotation.z = Math.PI / 2; ear.position.copy(HC).add(V(sd * 0.112, -0.035, -0.004)); g.add(ear); // comms ear cup
-    }
-    const back = cb(0.11, 0.035, 0.03, mm.under, 0.006); back.position.copy(HC).add(V(0, 0.0, -0.128 * fz)); back.rotation.x = 0.3; g.add(back); // counterweight / battery pack
-    const shroud = cb(0.05, 0.034, 0.016, mm.under, 0.004); shroud.position.copy(HC).add(V(0, 0.062, 0.113 * fz)); shroud.rotation.x = -0.45; g.add(shroud);
-    const arm = cb(0.028, 0.05, 0.02, mm.plate, 0.005); arm.position.copy(HC).add(V(0, 0.04, 0.142 * fz)); g.add(arm);
-    // quad tube NVG (outer tubes canted outwards like a panoramic set)
-    const bridge = cb(0.13, 0.03, 0.035, mm.plate, 0.008); bridge.position.copy(HC).add(V(0, 0.012, 0.15 * fz)); g.add(bridge); const ey = HC.y + 0.0;
-    for (const [x, rot] of [[-0.052, -0.16], [-0.018, 0], [0.018, 0], [0.052, 0.16]]) { const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0155, 0.05, 10), mm.plate); tube.rotation.x = Math.PI / 2; tube.rotation.z = 0; const tg = new THREE.Group(); tg.position.set(x, ey - (Math.abs(x) > 0.04 ? 0.006 : 0), 0.172 * fz); tg.rotation.y = rot; tg.add(tube);
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.006, 10), mm.under); ring.rotation.x = Math.PI / 2; ring.position.z = 0.025; tg.add(ring);
-      const ln = new THREE.Mesh(new THREE.CircleGeometry(0.0118, 12), mm.lens); ln.position.z = 0.0262; tg.add(ln); g.add(tg); }
-    const led = cb(0.008, 0.004, 0.004, mm.glint, 0.001); led.position.copy(HC).add(V(0.06, 0.03, 0.17 * fz)); g.add(led); h.nvgLed = led;
-    put(g, hp, 'head'); h.armorHelmet = g;
+    for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; if (/^(balaneck|bala|hood|harness|strap)/.test(m.userData.shell || '') || m.material.alphaTest === 0.4) m.visible = false; }
+    // black knit balaclava grown from the head surface (skinned, so it moves with the face)
+    try { const km = globalThis.BALAPLAIN === 3 ? new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9 }) : globalThis.BALAPLAIN ? new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: globalThis.BALAPLAIN === 2 }) : texMat('acg_cloth', globalThis.BALACOL ?? 0x2a2c30, { rep: 46, ns: 1.6, key: 'bala_obs' }); km.polygonOffset = true; km.polygonOffsetFactor = -4; km.polygonOffsetUnits = -4; const bm = h.shell(globalThis.BALASHELL || 'bala', km); if (bm) { bm.userData.bala = 1; if (globalThis.BALANOSH) bm.receiveShadow = false; bm.geometry = fixNormals(fillHoles(bm.geometry)); } } catch (e) { console.warn('bala', e); }
+    const hp = P('head');
+    // knit liner inside the balaclava so its nostril/mouth openings never show through to the background
+    { const lm = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.95 }); const ln = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), lm); const LS = (globalThis.GEARFIT || {}).liner || [0.08, 0.105, 0.098, 0.075, 0.012]; ln.scale.set(LS[0], LS[1], LS[2]); const lg = new THREE.Group(); ln.position.set(0, LS[3], LS[4]); lg.add(ln); put(lg, hp.clone(), 'head'); }
+    if (has('scifi')) { const r = rigid('gear_scifi', 'scifi'); if (r) { refinish(r.src, { color: 0x15171a, rough: 0.36, metal: 0.45, clear: 0.3 }); r.src.traverse((o) => { if (o.isMesh) { const sm = A.models.gear_scifi; } }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, hp, 'head'); h.armorHelmet = g; h.nvgLed = null; } }
+    else { const r = rigid('gear_helmet', 'helmet'); if (r) { if (has('helmet')) refinish(r.src, { color: 0x141619, rough: 0.4, metal: 0.1, clear: 0.25 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer);
+      if (has('helmet')) { const nv = quadNVG(h); const NP = (globalThis.GEARFIT || {}).nvg || [0, 0.1, 0.128]; nv.position.set(NP[0], NP[1], NP[2]); g.add(nv); }
+      put(g, hp, 'head'); h.armorHelmet = g; } }
   }
-  // full suit: everything under the plates becomes black technical fabric (skin stays skin)
-  if (has('body')) { const fab = new THREE.MeshStandardMaterial({ color: 0x0d0e11, roughness: 0.78, metalness: 0.05 }); for (const m of h.bodyMeshes || []) { if (!m.material || m.material === h.skinMaterial) continue; m.material = Array.isArray(m.material) ? m.material.map(() => fab) : fab; } }
-  if (has('gloves') || has('boots')) { const gm = new THREE.MeshPhysicalMaterial({ color: 0x0b0c0f, roughness: 0.3, metalness: 0.4, clearcoat: 0.8 }); for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; const n = (m.name || '') + (m.userData.key || ''); if ((has('gloves') && /glove/i.test(n)) || (has('boots') && /boot/i.test(n))) m.material = gm; } }
-  if (has('body')) {
-    const s3 = P('spine003'), s1 = P('spine001') || P('hips'), nk = P('neck');
-    if (s3 && B.spine003) { const g = new THREE.Group(); const chest = cb(sw * 0.82, 0.24, 0.07, mm.plate, 0.012); chest.position.set(0, 0.02, 0.12 * fz); g.add(chest);
-      const upper = cb(sw * 0.62, 0.07, 0.06, mm.plate, 0.01); upper.position.set(0, 0.155, 0.1 * fz); upper.rotation.x = -0.35; g.add(upper);
-      for (const sd of [-1, 1]) { const side = cb(0.07, 0.2, 0.18, mm.plate, 0.01); side.position.set(sd * sw * 0.42, -0.01, 0.02); g.add(side); const ln = cb(0.004, 0.18, 0.004, mm.seam, 0.001); ln.position.set(sd * sw * 0.2, 0.02, 0.157 * fz); g.add(ln); }
-      const back = cb(sw * 0.8, 0.28, 0.07, mm.plate, 0.012); back.position.set(0, 0.02, -0.11 * fz); g.add(back);
-      const collar = cb(sw * 0.5, 0.05, 0.22, mm.under, 0.01); collar.position.set(0, 0.17, 0.0); g.add(collar);
-      put(g, s3.clone(), 'spine003'); }
-    if (s1 && B.spine001) { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const ab = cb(sw * (0.62 - i * 0.04), 0.06, 0.06, i % 2 ? mm.under : mm.plate, 0.008); ab.position.set(0, 0.14 - i * 0.065, 0.115 * fz); g.add(ab); } const belt = cb(sw * 0.86, 0.05, 0.26, mm.under, 0.01); belt.position.set(0, -0.06, 0); g.add(belt); put(g, s1.clone(), B.spine001 ? 'spine001' : 'hips'); }
-    for (const sd of ['L', 'R']) { const sx = sd === 'L' ? 1 : -1; const ua = P('upper_arm' + sd);
-      if (ua && B['upper_arm' + sd]) { const g = new THREE.Group(); const p1 = cb(0.13, 0.05, 0.15, mm.plate, 0.012); p1.position.set(sx * 0.02, 0.05, 0); p1.rotation.z = -sx * 0.45; g.add(p1); const p2 = cb(0.1, 0.04, 0.13, mm.plate, 0.01); p2.position.set(sx * 0.06, -0.0, 0); p2.rotation.z = -sx * 0.9; g.add(p2); put(g, ua, 'upper_arm' + sd); }
-      seg('upper_arm' + sd, 'forearm' + sd, 0.085, 0.09, 0.55, V(0, 0, 0), mm.under, 'upper_arm' + sd);
-      seg('forearm' + sd, 'hand' + sd, 0.075, 0.08, 0.72, V(0, 0, 0.01), mm.plate, 'forearm' + sd, 0.52);
-      seg('thigh' + sd, 'shin' + sd, 0.13, 0.13, 0.62, V(0, 0, 0.035), mm.plate, 'thigh' + sd, 0.45);
-      seg('thigh' + sd, 'shin' + sd, 0.09, 0.09, 0.2, V(0, 0, 0.07), mm.under, 'thigh' + sd, 0.95);
-      seg('shin' + sd, 'foot' + sd, 0.1, 0.1, 0.7, V(0, 0, 0.04), mm.plate, 'shin' + sd, 0.5); }
-  }
-  if (has('gloves')) for (const sd of ['L', 'R']) { const hd = P('hand' + sd), fg = P('f_middle01' + sd) || P('f_index01' + sd);
-    if (hd && B['hand' + sd]) { const dir = fg ? fg.clone().sub(hd) : V(0, -0.08, 0); const len = Math.max(0.06, dir.length() * 1.6); const g = new THREE.Group();
-      const back = cb(0.085, len, 0.04, mm.plate, 0.008); g.add(back); const kn = cb(0.09, 0.022, 0.05, mm.under, 0.006); kn.position.y = len * 0.5; g.add(kn); const cuff = cb(0.08, 0.04, 0.08, mm.plate, 0.008); cuff.position.y = -len * 0.55; g.add(cuff);
-      g.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize()); put(g, hd.clone().addScaledVector(dir, 0.5), 'hand' + sd); } }
-  if (has('boots')) {
-    // v12b: the real boot mesh (skinned, both feet) becomes glossy black armoured leather; plates are ankle guards + toe caps hugging it
-    const bm = new THREE.MeshPhysicalMaterial({ color: 0x0b0c0f, roughness: 0.22, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 2 });
-    for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; const gb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); if (gb.max.y < 0.32) m.material = bm; }
-    for (const sd of ['L', 'R']) { const ft = P('foot' + sd), to = P('toe' + sd); if (!ft || !B['foot' + sd]) continue;
-      const g = new THREE.Group(); for (const sx of [-1, 1]) { const gd = cb(0.016, 0.08, 0.09, mm.plate, 0.006); gd.position.set(sx * 0.058, 0, 0); g.add(gd); } const fr = cb(0.1, 0.07, 0.016, mm.plate, 0.006); fr.position.set(0, 0.005, 0.055 * fz); g.add(fr);
-      put(g, ft.clone().add(V(0, 0.035, -0.005)), 'foot' + sd);
-    }
-  }
+  // real plate carrier + clothes underneath re-finished black, keeping their texture detail
+  if (has('body')) for (const m of h.bodyMeshes || []) { if (!m.material || m.material === h.skinMaterial || m.userData.bala) continue; m.material = Array.isArray(m.material) ? m.material.map((x) => dark(x, 0x2b2d31, 0.82)) : dark(m.material, m.userData.vest ? 0x232528 : 0x2b2d31, m.userData.vest ? 0.78 : 0.84); }
+  if (has('gloves')) for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial || !m.userData.glove) continue; m.material = dark(m.material, 0x202225, 0.62); }
+  // boots: matte/satin black leather + nylon (no clearcoat), on both feet
+  if (has('boots')) for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; const gb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); if (gb.max.y < 0.32) m.material = dark(m.material, 0x232528, 0.64); }
+  if (has('carrier') && B.spine003) { for (const m of h.bodyMeshes || []) if (m.userData.vest) m.visible = false; const r = rigid('gear_carrier', 'carrier'); if (r) { refinish(r.src, { color: 0x1d1f22, rough: 0.8, metal: 0.02, clear: 0 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, P('spine003'), 'spine003'); } }
+  if (has('pack') && B.spine003) { const r = rigid('gear_pack', 'pack'); if (r) { refinish(r.src, { color: 0x1f2124, rough: 0.82, metal: 0.02, clear: 0 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, P('spine003'), 'spine003'); } }
 }

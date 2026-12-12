@@ -1,0 +1,13 @@
+<!doctype html><html><head><style>html,body{margin:0;background:#000}</style></head><body><script type="importmap">{"imports":{"three":"/lib/three.module.min.js","three/addons/":"/lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search); const W=600,H=600;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.toneMapping=THREE.ACESFilmicToneMapping; r.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0x30343a); s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),0.04).texture;
+const g=await new GLTFLoader().loadAsync(q.get('f')); const o=g.scene; s.add(o); o.rotation.y=+(q.get('ry')||0.6);
+const bb=new THREE.Box3().setFromObject(o); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3()); const R=Math.max(sz.x,sz.y,sz.z);
+const cam=new THREE.PerspectiveCamera(35,1,R/100,R*10); cam.position.set(c.x,c.y+R*0.15,c.z+R*1.7); cam.lookAt(c);
+const k=new THREE.DirectionalLight(0xffffff,2); k.position.set(1,2,2); s.add(k);
+r.render(s,cam); let tris=0, mats=new Set(), meshes=[]; o.traverse(m=>{if(m.isMesh){tris+=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3; mats.add(m.material.name); meshes.push(m.name)}});
+window.info=JSON.stringify({size:sz.toArray().map(v=>+v.toFixed(3)),tris,mats:[...mats],meshes:meshes.slice(0,20)}); window.done=true;
+</script></body></html>

@@ -203,3 +203,11 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Shaders: MED/HIGH lens grade pass (vignette, slight edge CA, grain); wet puddle shader on floor materials (all qualities).
 - v7check desktop + mobile: ERRORS 0. Shots notes/shots/v12-*.jpg.
 - v12b (Aidyn feedback): Obsidian helmet replaced by black knit balaclava (head+neck) + sleek high-cut gloss-black ballistic helmet (rails, ear cups, shroud, counterweight) with quad-tube panoramic NVG on the front mount. Gas mask fully suppressed with the helmet (head/neck gear + skinned hood/mask hidden); Customize GAS MASK shows "Can't wear a gas mask with this cosmetic" and locks the chips; Armory helmet/full-set cards show the same notice. Boots: real skinned boot mesh on BOTH feet turned glossy clearcoat black + ankle guards (old floating slabs removed). Armory/Customize preview: cool rim + spec key + low foot fill light, camera pulled back/up. Lab close-ups notes/shots/v12-obsidian-lab-full.png / -helmet.png. v7check desktop + mobile ERRORS 0.
+
+## v12c — real 3D armor models (local only, NOT pushed — waiting for Aidyn's OK on pictures)
+- Removed all procedural RoundedBox armor/helmet. Obsidian body = the real plate carrier/clothes already on the operator, re-tinted matte black (no clearcoat). Boots matte (rough 0.64, no clearcoat) on both feet.
+- Real GLB helmet (Mint "Military Combat Helmet", CC0) + procedural lathe quad-tube NVG (N / NVG button still works). Balaclava kept under the helmet; fixed black nose holes (zero normals in the shell → rebuilt radially; small boundary loops filled).
+- Extra Armory GEAR items: PC-7 plate carrier (Mint vest), tactical assault pack (Mint backpack), Spectre sci-fi helmet (Khronos SciFiHelmet, CC0, NVG), ranger-green ballistic helmet. All lazy-loaded via loadGear(), WebP textures, simplified (~0.5–1 MB each).
+- Gas mask still hidden with any helmet; notices in Customize + Armory.
+- Shots: notes/shots/v12c-obsidian-full.png, v12c-obsidian-helmet.png, v12c-extra-armor.png, v12c-armory-gear.jpg, v12c-customize-notice.jpg.
+- Known flaws: real vest has yellow "FBI" chest print; Mint models are AI-generated (CC0); carrier/pack are rigid (can clip in some animations); sci-fi helmet is bulky.

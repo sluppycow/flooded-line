@@ -91,7 +91,7 @@ export class Human {
   wearGLB(name, push = 0, key = name, tweak = null, tuck = null) { let parts = gearGeo(this.U, name, push); if (!parts) return null; const ms = [];
     if (tuck) { const tp = gearGeo(this.U, tuck, 0); let top = -9; if (tp) for (const { geo } of tp) { geo.computeBoundingBox(); top = Math.max(top, geo.boundingBox.max.y); } if (top > -9) parts = parts.map((pp) => ({ mat: pp.mat, geo: tuckGeo(pp.geo, top - 0.035, key + '|' + tuck) })); }
     for (const { geo, mat } of parts) { const mk = '_gm_' + key; let mm = mat; if (tweak) { mm = mat.userData[mk] || (mat.userData[mk] = tweak(mat.clone())); } ms.push(addSkinned(this, geo, mm)); } return ms; }
-  shell(name, mat, opts) { const g = shellGeo(this.U, name); return addSkinned(this, g, mat, opts); }
+  shell(name, mat, opts) { const g = shellGeo(this.U, name); const m = addSkinned(this, g, mat, opts); if (m) m.userData.shell = name; return m; }
   // ---------------- agent ----------------
   dressAgent(look) {
     // build in rest pose (identity transforms) then attach to bones
@@ -114,7 +114,7 @@ export class Human {
     if (GEAR && A.models.mc_pants) this.wearGLB('mc_pants', 0.003, 'pants', (m) => { m.color.setScalar(1.45); return m; }, BOOTS ? 'mc_boots' : null); else this.shell('pants', pantsM); if (!A.models.mc_knee) this.shell('kneestrap', texMat('acg_cloth', 0x1b1c1a, { rep: 40, ns: 1.2, key: 'web' }));
     for (const sd of ['L', 'R']) { if (A.models.mc_knee && !window.OLDKNEE) { const K = J['shin' + sd]; const kp = A.models.mc_knee.scene.clone(true); const KS = window.KS || [1.42, 1.0, 1.45]; kp.scale.set(KS[0] * (sd === 'R' ? -1 : 1), KS[1], KS[2]); kp.position.set(K.x, K.y + (window.KY ?? 0.0), K.z + (window.KZ ?? 0.005)); this.attach(kp, 'shin' + sd); } else this.attach(buildKneeCap(this.U, sd), 'shin' + sd); } if (BOOTS) this.wearGLB('mc_boots', 0.006, 'boots', (m) => { m.roughness = Math.max(m.roughness, 0.55); return m; }); else { this.shell('boots', leather); this.shell('lace', decalMat(laces(), { rough: 0.8 })); }
     this.shell('jacket', torso); if (SHORTG) this.wearGLB('mc_gloves_s', 0.0015, 'gloves_s'); else if (glove) this.shell('gloves', glove);
-    const MCV = GEAR && L.jacket !== 'parka' && !!A.models.mc_vest; if (MCV) this.wearGLB('mc_vest', 0.017, 'vest', (m) => { m.color.set(0x5f6553); m.roughness = 0.92; m.metalness = 0; return m; }); else if (L.jacket !== 'parka') this.shell('vest', vestM);
+    const MCV = GEAR && L.jacket !== 'parka' && !!A.models.mc_vest; if (MCV) (this.wearGLB('mc_vest', 0.017, 'vest', (m) => { m.color.set(0x5f6553); m.roughness = 0.92; m.metalness = 0; return m; }) || []).forEach((vm) => { vm.userData.vest = 1; }); else if (L.jacket !== 'parka') this.shell('vest', vestM);
     this.shell('belt', texMat('acg_leather', 0x18120e, { rep: 6, rough: 0.55, key: 'belt' }));
     if (!window.OLDMASK && A.models.mc_mask) this.shell('balaneck', balaM); else this.shell('bala', balaM);
     this.shell('cuff', torso); this.attach(buildCollar(this.U, torso), 'spine003');
@@ -183,6 +183,7 @@ export class Human {
     // drop-leg holster flush on the outside of the right thigh (rigid on the thigh bone), with a leg strap
     { const th = J.thighR; const hg = new THREE.Group(); const body = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.18, 0.1, 3, 0.012), holM); hg.add(body); const hood = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.04, 0.105, 2, 0.01), holM); hood.position.y = 0.08; hg.add(hood);
       hg.position.set(th.x - (window.HX ?? 0.118), th.y - 0.14, th.z + 0.005); hg.rotation.z = -0.05; this.attach(hg, 'thighR'); this.holster = hg; }
+    for (const bm of this.bodyMeshes || []) if (glove && bm.material === glove) bm.userData.glove = 1;
     try { dressArmor(this, L); } catch (e) { console.warn('armor', e); }
     this.model.rotation.y = 0; this.root.rotation.y = saveR;
     this.restartActions();

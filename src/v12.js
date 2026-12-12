@@ -7,6 +7,7 @@ import { R, setNVG } from './render.js';
 import { In } from './input.js';
 import { SFX } from './audio.js';
 import { WEAPONS } from './weapons.js';
+import { loadGear } from './armor.js';
 import { char, saveChar, loadout, saveLoadout } from './save.js';
 import * as UIm from './ui.js';
 const $ = (id) => document.getElementById(id);
@@ -31,12 +32,15 @@ const typeKey = (e) => e.elite ? (e.type === 'stalker' ? 'elder' : 'pale') : e.t
 export const GUN_PRICES = { pistol: 0, shotgun: 0, p8: 300, smg: 450, dbarrel: 600, carbine: 900, magnum: 1200, rifle: 1500, dmr: 2200 };
 const OBS = ['helmet', 'body', 'gloves', 'boots'];
 export const COSMETICS = [
-  { id: 'obs_set', name: 'OBSIDIAN MK-IV — FULL SET', price: 4200, set: OBS, desc: 'Jet-black angular ceramic-alloy plates, high-gloss clearcoat. Balaclava + sleek NVG helmet, full body armour, armoured gloves and boots. <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>', flag: true },
-  { id: 'obs_helmet', name: 'OBSIDIAN MK-IV HELMET + NVG', price: 1500, set: ['helmet'], desc: 'Black knit balaclava under a sleek high-cut gloss-black ballistic helmet with a quad-tube night vision mount. Unlocks NVG (N key / NVG button). <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>' },
-  { id: 'obs_body', name: 'OBSIDIAN MK-IV BODY ARMOUR', price: 2000, set: ['body'], desc: 'Chest, back, pauldrons, forearm, thigh and shin plates over a black technical suit.' },
-  { id: 'obs_gloves', name: 'OBSIDIAN MK-IV GLOVES', price: 600, set: ['gloves'], desc: 'Armoured gloves with knuckle and cuff plates.' },
-  { id: 'obs_boots', name: 'OBSIDIAN MK-IV BOOTS', price: 700, set: ['boots'], desc: 'Armoured boots with ankle guards.' },
-  { id: 'stealth', name: 'MATTE STEALTH PLATE CARRIER', price: 1200, set: ['body', 'gloves'], finish: 'matte', desc: 'Same plate layout in a non-reflective matte black. No shine, no glare.' },
+  { id: 'obs_set', name: 'OBSIDIAN MK-IV — FULL SET', price: 4200, set: OBS, desc: 'Real high-cut ballistic helmet in satin black with a quad-tube night-vision unit, black knit balaclava, the plate carrier and combat clothing refinished in black, black gloves and matte black boots. <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>', flag: true },
+  { id: 'obs_helmet', name: 'OBSIDIAN MK-IV HELMET + NVG', price: 1500, set: ['helmet'], desc: 'Real high-cut ballistic helmet (rails, shroud, chin straps) in satin black over a black knit balaclava, quad-tube NVG on the shroud. Unlocks NVG (N key / NVG button). <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>' },
+  { id: 'obs_body', name: 'OBSIDIAN MK-IV BODY ARMOUR', price: 2000, set: ['body'], desc: 'Your real plate carrier, shirt and trousers refinished in black (fabric and webbing detail kept).' },
+  { id: 'obs_gloves', name: 'OBSIDIAN MK-IV GLOVES', price: 600, set: ['gloves'], desc: 'Black tactical gloves.' },
+  { id: 'obs_boots', name: 'OBSIDIAN MK-IV BOOTS', price: 700, set: ['boots'], desc: 'Matte black leather and nylon combat boots.' },
+  { id: 'carrier', name: 'PC-7 PLATE CARRIER (3D MODEL)', price: 1200, set: ['carrier'], desc: 'Separate real plate-carrier model: front triple mag pouch, MOLLE cummerbund, padded shoulder straps. Matte black.' },
+  { id: 'pack', name: 'TACTICAL ASSAULT PACK (3D MODEL)', price: 800, set: ['pack'], desc: 'Real two-compartment MOLLE assault pack worn on the back. Matte black.' },
+  { id: 'scifi', name: 'SPECTRE SCI-FI HELMET', price: 2600, set: ['scifi'], desc: 'Futuristic sealed helmet (real PBR model) refinished in black, built-in night vision. Unlocks NVG. <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>' },
+  { id: 'rghelmet', name: 'RANGER-GREEN BALLISTIC HELMET', price: 900, set: ['rghelmet'], desc: 'Same real high-cut helmet in its original ranger-green finish, no NVG. <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>' },
   { id: 'urban', name: 'URBAN OPERATOR RIG', price: 400, look: { jacket: 'vest', gloves: 'black', head: 'cap', mask: 'm50', filter: 'black' }, desc: 'Plate carrier, navy combat shirt, twin-filter mask.' },
   { id: 'hazmat', name: 'HAZMAT / GAS MASK RECON', price: 500, look: { jacket: 'parka', mask: 'hood', head: 'none', filter: 'yellow', gloves: 'olive' }, desc: 'Rain shell, GP-5 rubber hood, hazard-yellow filter.' },
   { id: 'nightops', name: 'NIGHT-OPS VISOR', price: 900, look: { mask: 'full', jacket: 'ranger', gloves: 'black', head: 'cap' }, desc: 'Full-face visor with ranger-green plate carrier.' },
@@ -85,9 +89,11 @@ function wrap(C) { const od = C.prototype.damage; C.prototype.damage = function 
 // ---- elite variants for chapter 3+ ----
 function makeElites(g) { const ch = L.chapter || 1; if (ch < 3) return; let i = 0; for (const e of g.enemies) { if (!(e.type === 'crawler' || e.type === 'stalker') || e.elite) continue; if ((i++ % 2) === 0 || ch >= 5) { e.elite = true; e.hp *= e.type === 'stalker' ? 2.0 : 1.8; const r = (e.h && e.h.root) || e.root; if (r) r.scale.multiplyScalar(e.type === 'stalker' ? 1.12 : 1.15); (e.h && e.h.root || e.root)?.traverse((o) => { if (o.isMesh && o.material && o.material.color && !o.userData.el) { o.userData.el = 1; o.material = o.material.clone(); o.material.color.multiplyScalar(0.55); } }); } } }
 // ---- armour / look ----
-export function applyEquip() { const set = new Set(); let finish = null; for (const id of ECON.equip) { const c = COSMETICS.find((q) => q.id === id); if (!c) continue; if (c.set) { c.set.forEach((p) => set.add(p)); if (c.finish) finish = c.finish; } }
-  char.armor = [...set]; char.armorFinish = finish && !ECON.equip.some((id) => id.startsWith('obs_')) ? finish : null; saveChar(); if (game) { game.P.redress(); } refreshNvgBtn(); }
-export const hasNVG = () => (char.armor || []).includes('helmet');
+const SLOT = (p) => (p === 'helmet' || p === 'scifi' || p === 'rghelmet') ? 'head' : p;
+export function applyEquip() { const bySlot = {}; for (const id of ECON.equip) { const c = COSMETICS.find((q) => q.id === id); if (!c || !c.set) continue; for (const p of c.set) bySlot[SLOT(p)] = p; }
+  char.armor = Object.values(bySlot); delete char.armorFinish; if (char.armor.includes('body')) char.jacket = 'vest'; if (char.armor.includes('gloves')) char.gloves = 'black';
+  saveChar(); if (game) { game.P.redress(); } refreshNvgBtn(); }
+export const hasNVG = () => (char.armor || []).some((p) => p === 'helmet' || p === 'scifi');
 let nvgOn = false;
 export function toggleNVG(force) { const want = force !== undefined ? force : !nvgOn; if (want && !hasNVG()) { floater('NVG REQUIRES OBSIDIAN HELMET'); return; } nvgOn = want; setNVG(nvgOn); SFX.click && SFX.click(null, null, nvgOn ? 3200 : 900, 0.18, 0.05); if (nvgBtn) nvgBtn.classList.toggle('act', nvgOn); const led = game && game.P.h.nvgLed; if (led) led.material.color.set(nvgOn ? 0x7dffd8 : 0x38ffc0); }
 function refreshNvgBtn() { if (nvgBtn) nvgBtn.style.display = hasNVG() ? '' : 'none'; if (!hasNVG() && nvgOn) toggleNVG(false); }
@@ -102,7 +108,7 @@ function build() { const body = $('shopBody'); if (!body) return; body.innerHTML
       () => { if (!own) buy(p, () => { ECON.guns.push(id); loadout[slot] = id; saveLoadout(); }); else { loadout[slot] = id; saveLoadout(); build(); } if (game) { game.P.setLoadout(game.state === 'paused' ? game.P.state() : null); game.P.cur = W.slot === 'prim' ? 'prim' : 'side'; game.P.showGun(); } }, own ? (eq ? null : 'EQUIP') : 'BUY')); }
   if (tab === 'gear') for (const c of COSMETICS) { const own = ECON.cos.includes(c.id) || (c.set && c.set.every((p) => ECON.cos.includes('obs_' + p)) && c.id === 'obs_set'); const eq = ECON.equip.includes(c.id);
     body.appendChild(card((c.flag ? '★ ' : '') + c.name, c.desc, own ? (eq ? 'EQUIPPED' : 'OWNED') : `<span class="v12price">${c.price} COINS</span>`, (eq ? 'sel' : '') + (own ? '' : ' locked') + (c.flag ? ' flag' : ''),
-      () => { const equip = () => { if (c.look) { ECON.equip = ECON.equip.filter((q) => !COSMETICS.find((z) => z.id === q && z.look)); Object.assign(char, c.look); } if (c.set) { if (c.id === 'obs_set' || c.id === 'stealth') ECON.equip = ECON.equip.filter((q) => !q.startsWith('obs_') && q !== 'stealth'); else ECON.equip = ECON.equip.filter((q) => q !== 'obs_set' && q !== 'stealth'); }
+      () => { const equip = () => { if (c.look) { ECON.equip = ECON.equip.filter((q) => !COSMETICS.find((z) => z.id === q && z.look)); Object.assign(char, c.look); } if (c.set && !eq) { const mine = new Set(c.set.map(SLOT)); ECON.equip = ECON.equip.filter((q) => { const z = COSMETICS.find((y) => y.id === q); return !(z && z.set && z.set.some((pp) => mine.has(SLOT(pp)))); }); }
           if (eq) ECON.equip = ECON.equip.filter((q) => q !== c.id); else ECON.equip.push(c.id); save(); applyEquip(); build(); };
         if (!own) buy(c.price, () => { ECON.cos.push(c.id); if (c.id === 'obs_set') OBS.forEach((p) => ECON.cos.includes('obs_' + p) || ECON.cos.push('obs_' + p)); setTimeout(equip, 0); }); else equip(); }, own ? (eq ? 'UNEQUIP' : 'EQUIP') : 'BUY')); }
   if (tab === 'missions') { for (const ci of [1, 2, 3, 4, 5]) { const h = document.createElement('h3'); h.className = 'v12h'; h.textContent = ['', 'HARLOW LINE', 'CALDER YARD', 'DEEP PUMP STATION', 'OLD MERCER ST', 'OUTFALL'][ci]; body.appendChild(h);
@@ -173,6 +179,6 @@ export function initV12(g) { game = g; window.__econ = ECON; wrap(Enemy); wrap(B
     R.v12rim.position.set(P.x + (P.x > c.x ? 1.1 : -1.1), P.y + 1.9, P.z !== undefined ? -1.4 : -1.4); R.v12rim.intensity = 14; R.v12foot.position.set(c.x * 0.5 + P.x * 0.5, P.y + 0.35, c.z * 0.5 + 0.5); R.v12foot.intensity = 3;
     R.v12key.position.set(c.x * 0.6 + P.x * 0.4, P.y + 2.0, c.z * 0.6 + 0.6); R.v12key.intensity = 6; };
   // shaders: NVG IR illuminator lifts the dim bounce light so geometry reads through the tube
-  applyEquip(); hudCoins();
+  applyEquip(); hudCoins(); loadGear().then(() => { applyEquip(); if (game.state === 'char') game.P.redress(); });
   window.__v12 = { addCoins, toggleNVG, openArmory, ECON, applyEquip, complete: (id) => complete(MISSIONS.find((m) => m.id === id)) };
 }
