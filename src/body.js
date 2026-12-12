@@ -28,6 +28,22 @@ function vnoise(x, y, z) {
 }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+// normal-build arms: the UBC body has bodybuilder deltoids/biceps. Pull arm vertices radially toward the bone axis (shoulder cap, upper arm, forearm), blended so nothing tears.
+function slimArms(B, J, gender) { const P = B.geo.attributes.position; const f = (gender === 'female' ? 0.93 : 1) * 1; const SD = globalThis.ARMSLIM ?? [0.72, 0.80, 0.72]; // upper arm, forearm, shoulder cap
+  const v = new V3(), a = new V3(), b = new V3(), ab = new V3(), c = new V3(), d = new V3();
+  for (const sd of ['L', 'R']) { const S = J['upper_arm' + sd], E = J['forearm' + sd], W = J['hand' + sd], C = J['shoulder' + sd]; if (!S || !E || !W) continue; const sg = sd === 'L' ? 1 : -1; const reach = Math.abs(W.x);
+    for (let i = 0; i < P.count; i++) { const dn = B.dom[i] || ''; v.fromBufferAttribute(P, i); if (sg * v.x < Math.abs(S.x) - 0.075 || Math.abs(v.x) > reach + 0.02) continue; if (!/upperarm|lowerarm|clavicle|spine_03/.test(dn)) continue; if (/spine_03/.test(dn) && sg * v.x < Math.abs(S.x) - 0.02) continue;
+      // segment shoulder->elbow, elbow->wrist
+      const upper = v.y > E.y - 0.02 + 0 && Math.abs(v.x) < Math.abs(E.x) + 0.02 ? true : Math.abs(v.x) < Math.abs(E.x);
+      if (upper) { a.copy(S); b.copy(E); } else { a.copy(E); b.copy(W); }
+      ab.subVectors(b, a); let t = d.subVectors(v, a).dot(ab) / ab.lengthSq(); const tc = Math.min(1, Math.max(0, t)); c.copy(a).addScaledVector(ab, tc); d.subVectors(v, c);
+      let k;
+      if (upper) { // shoulder cap (t<0) eases in over the clavicle, biceps fullest at mid, tapers to the elbow
+        const cap = 1 - Math.min(1, Math.max(0, (-t) / 0.45)); const ease = Math.min(1, Math.max(0, (t + 0.45) / 0.45));
+        k = t < 0 ? 1 - (1 - SD[2]) * ease : 1 - (1 - SD[0]) * Math.min(1, 0.7 + 0.3 * Math.min(1, t / 0.2)) + (SD[0] - SD[0]) * 0; if (t >= 0.75) k = THREE.MathUtils.lerp(k, 1 - (1 - SD[1]) * 1, (t - 0.75) / 0.25); }
+      else { k = 1 - (1 - SD[1]) * (1 - sstep(0.6, 1, t)); }
+      k = Math.min(1, k * (gender === 'female' ? 1.05 : 1)); if (k >= 0.999) continue; d.multiplyScalar(k); v.copy(c).add(d); P.setXYZ(i, v.x, v.y, v.z); }
+  } P.needsUpdate = true; }
 export function parseUBC(gender, hipsY = 0.917) {
   if (cache[gender]) return cache[gender];
   const g = A.models['ubc_' + gender]; if (!g) return null;
@@ -46,7 +62,7 @@ export function parseUBC(gender, hipsY = 0.917) {
     if (!geo.attributes.normal) geo.computeVertexNormals();
     return { geo, dom, mat: mesh.material };
   };
-  const B = bake(body); const ex = extras.map(bake);
+  const B = bake(body); slimArms(B, J, gender); const ex = extras.map(bake);
   const res = { gender, k, J, body: B, extras: ex, shells: {} };
   return cache[gender] = res;
 }

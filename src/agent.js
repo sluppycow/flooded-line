@@ -101,7 +101,7 @@ export class Human {
     const L = { mask: 'gp5', filter: 'black', jacket: 'raid', head: 'cap', gloves: 'black', skin: 2, ...look };
     const R = this.rest; const J = this.U.J;
     // --- materials (PBR, CC0 ambientCG / Poly Haven) ---
-    const navy = texMat('acg_cloth', 0x4a5d8c, { rep: 26, ns: 0.7 }), shirtM = texMat('acg_cloth', 0x3e4c6c, { rep: 30, ns: 0.9, key: 'cshirt' }), rangerM = texMat('acg_cloth', 0x5c6448, { rep: 30, ns: 0.9, key: 'rshirt' }), parka = texMat('acg_cordura', 0x7a947a, { rep: 30, rough: 0.5, ns: 0.4, key: 'parka' }); if (!parka.userData.fixed) { parka.userData.fixed = 1; parka.color.multiplyScalar(1.9); parka.roughnessMap = null; parka.roughness = 0.8; parka.metalness = 0; parka.needsUpdate = true; }
+    const navy = texMat('acg_cloth', 0x4a5d8c, { rep: 26, ns: 0.7, rough: 0.82 }), shirtM = texMat('acg_cloth', 0x3e4c6c, { rep: 30, ns: 0.9, rough: 0.82, key: 'cshirt' }), rangerM = texMat('acg_cloth', 0x5c6448, { rep: 30, ns: 0.9, rough: 0.82, key: 'rshirt' }), parka = texMat('acg_cordura', 0x7a947a, { rep: 30, rough: 0.5, ns: 0.4, key: 'parka' }); if (!parka.userData.fixed) { parka.userData.fixed = 1; parka.color.multiplyScalar(1.9); parka.roughnessMap = null; parka.roughness = 0.8; parka.metalness = 0; parka.needsUpdate = true; }
     const pantsM = texMat('acg_cloth', 0xb8a888, { rep: 22, ns: 1.8, rough: 0.95, key: 'pants' }), vestM = texMat('acg_cloth', 0x6e7458, { rep: 34, ns: 1.0, key: 'vest' });
     const leather = texMat('acg_leather', 0x8a8070, { rep: 10, rough: 0.8, key: 'boot' }), rubber = texMat('acg_rubber', 0x777777, { rep: 10, rough: 0.7, key: 'pad' });
     const gcol = (CHAR_OPTIONS.gloves.find((g) => g[0] === L.gloves) || [])[2];

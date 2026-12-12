@@ -219,3 +219,9 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Balaclava: Taubin-smoothed face so the knit bridges over lips, nostrils and eye sockets; cylindrical UVs + procedural rib-knit diffuse/normal, roughness .92.
 - FBI patches hidden when Obsidian body or PC-7 carrier is worn.
 - Shots: notes/shots/v12d-obsidian-full.png, v12d-obsidian-helmet.png, v12d-extra-armor.png.
+
+## v12e — slimmer arms + featureless knit balaclava (local only, NOT pushed)
+- body.js slimArms(): upper arm x0.72, forearm x0.80, shoulder cap x0.72 radial pull toward bone axis (tapers back to 1.0 at the wrist so gloves meet cleanly). Shirt materials roughness 0.82.
+- Balaclava: face zone is replaced by a max-then-Gaussian radial blur (bridges nose/lips/sockets), radial shading normals, dark recessed eye slit via vertex colour, no shadow acne; rib-knit texture rough .92.
+- Real NVG search: no ungated, permissively licensed human-made GPNVG/PVS model found (see report). NVG is still procedural.
+- Shots: notes/shots/v12e-obsidian-full.png, v12e-obsidian-helmet.png, v12e-extra-armor.png.

@@ -4,7 +4,7 @@ import * as THREE from 'three'; import {A,loadAll} from '/src/assets.js'; import
 const q=new URLSearchParams(location.search); const W=+(q.get('W')||900),H=+(q.get('H')||900);
 const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=+(q.get("ex")||1.7); r.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
 const s=new THREE.Scene(); s.background=new THREE.Color(0x0b0d10); const pm=new THREE.PMREMGenerator(r); s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture; s.environmentIntensity=0.6;
-await loadAll('low'); await loadGear(); if(q.get('fit')) window.GEARFIT=JSON.parse(q.get('fit'));if(q.get("bc")) window.BALACOL=parseInt(q.get("bc"));if(q.get("bp")) window.BALAPLAIN=+q.get("bp");if(q.get("ns")) window.BALANOSH=1;window.GEARDBG=1;if(q.get("bs")) window.BALASHELL=q.get("bs");
+await loadAll('low'); await loadGear(); if(q.get('fit')) window.GEARFIT=JSON.parse(q.get('fit'));if(q.get("bc")) window.BALACOL=parseInt(q.get("bc"));if(q.get("bp")) window.BALAPLAIN=+q.get("bp");if(q.get("ns")) window.BALANOSH=1;window.GEARDBG=1;if(q.get("as")) window.ARMSLIM=JSON.parse(q.get("as"));if(q.get("bs")) window.BALASHELL=q.get("bs");
 const look=JSON.parse(q.get('look')||'{"mask":"gp5","head":"cap","jacket":"vest","gloves":"black","armor":["helmet","body","gloves","boots"]}');
 const h=new Human('agent',{look}); h.play('Idle_Loop'); h.update(0.5); h.root.rotation.y=+(q.get('ry')||0.5); s.add(h.root); h.root.updateMatrixWorld(true);
 const bb=new THREE.Box3().setFromObject(h.root); const c=bb.getCenter(new THREE.Vector3()); const hgt=bb.max.y-bb.min.y;
