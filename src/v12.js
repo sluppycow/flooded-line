@@ -14,6 +14,8 @@ const $ = (id) => document.getElementById(id);
 const KEY = 'hp.econ.v1';
 export const ECON = (() => { const d = { coins: 0, guns: ['pistol', 'shotgun'], cos: [], equip: [], kills: {}, seen: {}, missions: [], earned: 0 }; try { return { ...d, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return d; } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ECON)); } catch { } };
+// owner mode: open ?owner=sluppycow once per device -> infinite coins persisted in hp.econ.v1 (?owner=off / ?owner=0 turns it off); the flag is stripped from the URL bar
+try { const u = new URL(location.href); const ov = u.searchParams.get('owner'); if (ov !== null) { const v = ov.toLowerCase(); if (v === 'sluppycow') ECON.owner = true; else if (v === 'off' || v === '0') ECON.owner = false; save(); u.searchParams.delete('owner'); history.replaceState(null, '', u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash); } } catch { }
 // ---- monsters: tiers, bounties, intel ----
 export const BESTIARY = {
   rat: { name: 'SEWER RATS', tier: 1, bounty: 5, hit: 1, ch: 1, desc: 'Swarms in the shallows. Weak, fast, many.' },
@@ -72,7 +74,7 @@ function progress(m, g) { const ch = L.chapter || 1; if (m.ch !== ch) return nul
 // ---- coins ----
 export function addCoins(n, label, x, y) { if (!n) return; ECON.coins += n; ECON.earned += n; save(); hudCoins(); floater((label || '+' + n), x, y); }
 let coinEl, objEl, floatWrap, hitEl, nvgBtn, game;
-function hudCoins() { if (coinEl) coinEl.innerHTML = `<i></i>${ECON.coins.toLocaleString()}`; const sc = $('shopCoins'); if (sc) sc.textContent = ECON.coins.toLocaleString() + ' COINS'; }
+function hudCoins() { const amt = ECON.owner ? '∞' : ECON.coins.toLocaleString(); if (coinEl) coinEl.innerHTML = `<i></i>${amt}`; const sc = $('shopCoins'); if (sc) sc.textContent = amt + ' COINS'; }
 const proj = new THREE.Vector3();
 function screenOf(x, y) { proj.set(x, y, 0).project(R.camera); return [(proj.x * 0.5 + 0.5) * innerWidth, (-proj.y * 0.5 + 0.5) * innerHeight]; }
 function floater(text, x, y) { if (!floatWrap) return; const d = document.createElement('div'); d.className = 'v12float' + (/COINS|BOUNTY|MISSION/.test(text) ? ' big' : ''); d.textContent = text;
@@ -101,7 +103,7 @@ function refreshNvgBtn() { if (nvgBtn) nvgBtn.style.display = hasNVG() ? '' : 'n
 let tab = 'guns', from = 'menu';
 function card(title, body, foot, cls, onClick, btn) { const d = document.createElement('div'); d.className = 'v12card ' + (cls || ''); d.innerHTML = `<b>${title}</b><small>${body}</small><div class="v12foot">${foot}</div>`; if (btn) { const b = document.createElement('button'); b.className = 'btn v12buy'; b.textContent = btn; b.onclick = (ev) => { ev.stopPropagation(); onClick(); }; d.querySelector('.v12foot').appendChild(b); } return d; }
 const stat = (W) => `DMG ${W.dmg}${W.pellets > 1 ? '×' + W.pellets : ''} · ${Math.round(60 / W.rate)} RPM · ${W.mag} RDS · RELOAD ${W.reload}s`;
-function buy(price, fn) { if (ECON.coins < price) { floater('NOT ENOUGH COINS'); SFX.dry && SFX.dry(0, 0); return; } ECON.coins -= price; fn(); save(); hudCoins(); SFX.click && SFX.click(null, null, 2600, 0.25, 0.06); build(); }
+function buy(price, fn) { if (!ECON.owner && ECON.coins < price) { floater('NOT ENOUGH COINS'); SFX.dry && SFX.dry(0, 0); return; } if (!ECON.owner) ECON.coins -= price; fn(); save(); hudCoins(); SFX.click && SFX.click(null, null, 2600, 0.25, 0.06); build(); }
 function build() { const body = $('shopBody'); if (!body) return; body.innerHTML = ''; hudCoins(); document.querySelectorAll('#armory .v12tab').forEach((b) => b.classList.toggle('sel', b.dataset.t === tab));
   if (tab === 'guns') for (const [id, W] of Object.entries(WEAPONS)) { const own = ECON.guns.includes(id); const slot = W.slot === 'prim' ? 'primary' : 'sidearm'; const eq = loadout[slot] === id; const p = GUN_PRICES[id] ?? 1000;
     body.appendChild(card(W.name, `${W.desc}<br><span class="v12stat">${stat(W)}</span>`, own ? (eq ? 'EQUIPPED · ' + (slot === 'primary' ? 'PRIMARY' : 'SIDEARM') : 'OWNED') : `<span class="v12price">${p} COINS</span>`, (eq ? 'sel' : '') + (own ? '' : ' locked'),
@@ -130,6 +132,7 @@ export function initV12(g) { game = g; window.__econ = ECON; wrap(Enemy); wrap(B
 #v12coins{position:fixed;top:max(40px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:40;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#e8dcc4;background:rgba(8,9,11,.55);border:1px solid rgba(214,180,110,.35);padding:7px 11px;pointer-events:none}
 #v12coins i{display:inline-block;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4dc8e,#9a7428);margin-right:8px;vertical-align:-1px}
 #v12obj{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;font:500 11px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#cfd6d8;background:rgba(8,9,11,.5);padding:6px 12px;border-left:2px solid #c8463a;pointer-events:none;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch #v12obj{font-size:10px;max-width:calc(50vw - min(230px,26vw) - 34px - env(safe-area-inset-right));left:auto;right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 34px);transform:none;text-align:right;white-space:normal;text-overflow:clip;overflow:visible} body.touch #v12coins{top:max(10px,env(safe-area-inset-top))}
 #v12obj b{color:#e46a5a;margin-right:6px} #v12obj span{color:#fff} #v12obj em{color:#e3c47a;font-style:normal;margin-left:6px}
 .v12float{position:fixed;z-index:41;transform:translate(-50%,-50%);font:700 13px/1 ui-monospace,Menlo,monospace;color:#f0d890;text-shadow:0 1px 2px #000;pointer-events:none;animation:v12f 1.1s ease-out forwards}
 .v12float.big{font-size:12px;letter-spacing:.14em;color:#ffe2a0;background:rgba(10,10,12,.6);padding:5px 9px;border:1px solid rgba(214,180,110,.4)}
@@ -149,15 +152,16 @@ export function initV12(g) { game = g; window.__econ = ECON; wrap(Enemy); wrap(B
 .v12foot{display:flex;justify-content:space-between;align-items:center;font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#7f8a86}
 .v12price{color:#e3c47a} .v12card small b.v12warn{display:block;margin-top:3px;color:#e3a45a;font:600 10px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.06em} .v12stat{color:#c9c2b2;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.05em}
 .v12buy{padding:6px 14px!important;font-size:11px!important;min-width:0!important;margin:0!important} .v12h{margin:8px 0 2px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#c8463a}
-#shopCoins{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#e3c47a}
+#shopCoins{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#e3c47a;white-space:nowrap;padding:5px 10px;border:1px solid rgba(214,180,110,.35);background:rgba(8,9,11,.45)}
+.v12head{display:flex;align-items:center;justify-content:space-between;gap:12px} .v12head h2{margin-bottom:0}
 #tNvg{position:absolute;right:calc(env(safe-area-inset-right) + 250px);bottom:160px;width:44px;height:44px;border-radius:50%} #tNvg.act{background:rgba(40,140,90,.55)!important;border-color:#6effc0!important}
-@media (max-height:500px){#armory .sideBox{max-width:min(470px,58vw);padding-top:max(8px,env(safe-area-inset-top))} #shopBody{max-height:calc(100vh - 150px)} #armory h2{font-size:18px;margin:0} #armory .sub{display:none} .v12card{padding:7px 9px} #v12obj{font-size:10px;max-width:38vw;left:57%} #v12coins{top:max(10px,env(safe-area-inset-top))}}
+@media (max-height:500px){#armory .sideBox{max-width:min(470px,58vw);padding-top:max(8px,env(safe-area-inset-top))} #shopBody{max-height:calc(100vh - 150px)} #armory h2{font-size:18px;margin:0} #armory .sub{display:none} .v12card{padding:7px 9px} #v12obj{font-size:10px;max-width:calc(50vw - min(230px,26vw) - 34px - env(safe-area-inset-right));left:auto;right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 34px);transform:none;text-align:right;white-space:normal;text-overflow:clip;overflow:visible} #v12coins{top:max(10px,env(safe-area-inset-top))}}
 `; document.head.appendChild(css);
   coinEl = document.createElement('div'); coinEl.id = 'v12coins'; coinEl.style.display = 'none'; document.body.appendChild(coinEl);
   objEl = document.createElement('div'); objEl.id = 'v12obj'; objEl.style.display = 'none'; document.body.appendChild(objEl);
   floatWrap = document.body; hitEl = document.createElement('div'); hitEl.id = 'v12hit'; document.body.appendChild(hitEl);
   // armory screen
-  const a = document.createElement('div'); a.id = 'armory'; a.className = 'screen side hidden'; a.innerHTML = `<div class="sideBox"><h2>ARMORY</h2><div class="sub">Coins from hits, bounties and missions. <span id="shopCoins"></span></div><div class="v12tabs"><button class="v12tab" data-t="guns">GUNS</button><button class="v12tab" data-t="gear">GEAR</button><button class="v12tab" data-t="missions">MISSIONS</button><button class="v12tab" data-t="intel">INTEL</button></div><div id="shopBody"></div><div class="row"><button id="shopBack" class="btn">DONE</button></div></div>`;
+  const a = document.createElement('div'); a.id = 'armory'; a.className = 'screen side hidden'; a.innerHTML = `<div class="sideBox"><div class="v12head"><h2>ARMORY</h2><span id="shopCoins"></span></div><div class="sub">Coins from hits, bounties and missions.</div><div class="v12tabs"><button class="v12tab" data-t="guns">GUNS</button><button class="v12tab" data-t="gear">GEAR</button><button class="v12tab" data-t="missions">MISSIONS</button><button class="v12tab" data-t="intel">INTEL</button></div><div id="shopBody"></div><div class="row"><button id="shopBack" class="btn">DONE</button></div></div>`;
   document.body.appendChild(a); a.querySelectorAll('.v12tab').forEach((b) => b.onclick = () => { tab = b.dataset.t; SFX.click && SFX.click(null, null, 1500, 0.2, 0.03); build(); }); $('shopBack').onclick = () => closeArmory();
   const addBtn = (parent, before, id, text, fn, cls = 'mbtn') => { if (!parent) return; const b = document.createElement('button'); b.id = id; b.className = cls; b.innerHTML = text; b.onclick = fn; parent.insertBefore(b, before || null); return b; };
   addBtn($('menuNav'), $('mLoadout'), 'mArmory', '<i>&gt;</i>ARMORY / SHOP', () => openArmory('menu', 'guns')); addBtn($('menuNav'), $('mLoadout'), 'mMissions', '<i>&gt;</i>MISSIONS &amp; INTEL', () => openArmory('menu', 'missions'));
