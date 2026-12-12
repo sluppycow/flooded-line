@@ -225,3 +225,8 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Balaclava: face zone is replaced by a max-then-Gaussian radial blur (bridges nose/lips/sockets), radial shading normals, dark recessed eye slit via vertex colour, no shadow acne; rib-knit texture rough .92.
 - Real NVG search: no ungated, permissively licensed human-made GPNVG/PVS model found (see report). NVG is still procedural.
 - Shots: notes/shots/v12e-obsidian-full.png, v12e-obsidian-helmet.png, v12e-extra-armor.png.
+
+## v12f — hand-built GPNVG-18 + L4 G24 mount (local only, NOT pushed)
+- New src/nvg.js: 4 stepped lathe tubes (rear housing, main body, knurled focus ring, chamfered objective bezel with recessed domed coated lens, rubber eyecup), outer tubes splayed 13 deg, chamfered bridge/wings, IPD knobs, hex bolts, dovetail shoe, power port; 2-stage articulating mount with hinge pins, height wheel, breakaway lever and baseplate raycast-snapped to the helmet front shroud; rear ribbed battery pack + TubeGeometry cable snapped to the helmet's outer surface. Merged per material (6 draw calls). Falls back to the old NVG on error.
+- Removed the inner liner sphere (it showed through the cheek as a grey patch).
+- Shots: notes/shots/v12f-nvg-closeup.png, v12f-obsidian-full.png.

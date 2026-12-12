@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { A } from './assets.js';
 import { texMat } from './body.js';
+import { buildNVG } from './nvg.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const ARMOR_PIECES = ['helmet', 'body', 'gloves', 'boots', 'carrier', 'pack', 'scifi', 'rghelmet'];
 export const GEAR_MODELS = ['gear_helmet', 'gear_carrier', 'gear_pack', 'gear_scifi'];
@@ -116,10 +117,10 @@ export function dressArmor(h, look) {
     try { const km = !globalThis.BALAPLAIN ? knitMat() : globalThis.BALAPLAIN === 3 ? new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9 }) : globalThis.BALAPLAIN ? new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: globalThis.BALAPLAIN === 2 }) : texMat('acg_cloth', globalThis.BALACOL ?? 0x2a2c30, { rep: 46, ns: 1.6, key: 'bala_obs' }); km.polygonOffset = true; km.polygonOffsetFactor = -4; km.polygonOffsetUnits = -4; const bm = h.shell(globalThis.BALASHELL || 'bala', km); if (bm) { bm.userData.bala = 1; bm.receiveShadow = false; bm.castShadow = false; bm.geometry = fixNormals(wrapFace(fillHoles(bm.geometry), h.rest.head ? h.rest.head.y + (globalThis.EYEDY ?? 0.094) : 0)); } } catch (e) { console.warn('bala', e); }
     const hp = P('head');
     // knit liner inside the balaclava so its nostril/mouth openings never show through to the background
-    { const lm = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.95 }); const ln = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), lm); const LS = (globalThis.GEARFIT || {}).liner || [0.08, 0.105, 0.098, 0.075, 0.012]; ln.scale.set(LS[0], LS[1], LS[2]); const lg = new THREE.Group(); ln.position.set(0, LS[3], LS[4]); lg.add(ln); put(lg, hp.clone(), 'head'); }
+    if (globalThis.LINER) { const lm = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.95 }); const ln = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), lm); const LS = (globalThis.GEARFIT || {}).liner || [0.08, 0.105, 0.098, 0.075, 0.012]; ln.scale.set(LS[0], LS[1], LS[2]); const lg = new THREE.Group(); ln.position.set(0, LS[3], LS[4]); lg.add(ln); put(lg, hp.clone(), 'head'); }
     if (has('scifi')) { const r = rigid('gear_scifi', 'scifi'); if (r) { refinish(r.src, { color: 0x15171a, rough: 0.36, metal: 0.45, clear: 0.3 }); r.src.traverse((o) => { if (o.isMesh) { const sm = A.models.gear_scifi; } }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, hp, 'head'); h.armorHelmet = g; h.nvgLed = null; } }
     else { const r = rigid('gear_helmet', 'helmet'); if (r) { if (has('helmet')) refinish(r.src, { color: 0x141619, rough: 0.4, metal: 0.1, clear: 0.25 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer);
-      if (has('helmet')) { const nv = quadNVG(h); const NP = (globalThis.GEARFIT || {}).nvg || [0, 0.1, 0.128]; nv.position.set(NP[0], NP[1], NP[2]); g.add(nv); }
+      if (has('helmet')) { const NP = (globalThis.GEARFIT || {}).nvg || [0, 0.09, 0.162]; g.updateMatrixWorld(true); try { g.add(buildNVG(h, r.outer, NP, globalThis.NVGOPT || {})); } catch (e) { console.warn('nvg', e); const nv = quadNVG(h); nv.position.set(NP[0], NP[1], NP[2]); g.add(nv); } }
       put(g, hp, 'head'); h.armorHelmet = g; } }
   }
   // real plate carrier + clothes underneath re-finished black, keeping their texture detail
