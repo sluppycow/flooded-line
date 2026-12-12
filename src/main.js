@@ -22,7 +22,7 @@ async function boot() {
   await loadAll(settings.quality, (k) => { GBUI.setProgress(k * 0.9, 'Loading assets...'); });
   GBUI.setProgress(0.93, 'Building tunnels...'); await new Promise((r) => setTimeout(r, 30));
   { const q = new URLSearchParams(location.search); const ch = +(q.get('ch') || 0) || (loadProgress() && savedChapter()) || 1; buildLevel(R.scene, settings.quality, ch); const ci = chapterInfo(ch); document.querySelectorAll('.gb-kicker, .mkicker').forEach((e) => { e.textContent = ci.sub.replace(/ · /g, ' · '); }); const tg = document.querySelector('#menu .tag'); if (tg) tg.textContent = ci.tag; const mv = document.querySelector('.mver'); if (mv) mv.textContent = ci.n > 1 ? ci.name : 'HARLOW LINE · 02:41'; } initFX(R.scene); initReflect(L.waters, CT.rippleNormal());
-  const game = new Game(); window.__game = game; window.__loadout = loadout; window.__L = L; window.__R = R; await game.init();
+  const game = new Game(); window.__game = game; window.__loadout = loadout; window.__L = L; window.__R = R; await game.init(); try { (await import('./v12.js')).initV12(game); } catch (e) { console.error('v12', e); }
   window.gameReady = true;
   const q = new URLSearchParams(location.search);
   if (q.get('test')) { game.testStart(q); $('boot').classList.add('hidden'); }

@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { settings } from './save.js';
 import { L } from './level.js';
 export const R = { renderer: null, scene: null, camera: null, pool: [], spot: null, beam: null, composer: null, quality: 'low', t: 0 };
@@ -37,7 +38,13 @@ export function initRender(canvas) {
   const pm = new THREE.PMREMGenerator(r); const es = new THREE.Scene(); es.background = new THREE.Color(0x020304);
   const em = new THREE.MeshBasicMaterial({ color: 0xcfd8ff }); for (let i = 0; i < 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 3), em); b.position.set(-7 + i * 2, 4, -1); es.add(b); } const w = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xffb070 })); w.position.set(3, 3, 3); es.add(w);
   s.environment = pm.fromScene(es, 0.04).texture; s.environmentIntensity = 0.22;
-  if (q.bloom) { R.composer = new EffectComposer(r); R.composer.addPass(new RenderPass(s, R.camera)); R.composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.55, 0.6, 0.85)); R.composer.addPass(new OutputPass()); }
+  if (q.bloom) { R.composer = new EffectComposer(r); R.composer.addPass(new RenderPass(s, R.camera)); R.composer.addPass(new UnrealBloomPass(new THREE.Vector2(512, 512), 0.55, 0.6, 0.85));
+    // v12 MED/HIGH lens grade (linear HDR, before tone map): soft lens vignette, very slight lateral CA at the edges, sensor grain. Static - no shake.
+    R.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: { value: 0 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uT; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){ vec2 d = vUv - 0.5; float r2 = dot(d, d); vec2 o = d * r2 * 0.012; vec3 c; c.r = texture2D(tDiffuse, vUv + o).r; c.g = texture2D(tDiffuse, vUv).g; c.b = texture2D(tDiffuse, vUv - o).b;
+          c *= mix(1.0, 0.55, smoothstep(0.08, 0.55, r2)); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c += (h(vUv * 917.0 + fract(uT) * 37.0) - 0.5) * 0.025 * (0.25 + sqrt(l)); gl_FragColor = vec4(max(c, 0.0), 1.0); }` });
+    R.composer.addPass(R.grade); R.composer.addPass(new OutputPass()); }
   resize(); addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
   return R;
 }
@@ -90,4 +97,24 @@ function reflectPass(fx) {
   r.clippingPlanes = [RF.plane]; r.shadowMap.autoUpdate = false; r.setRenderTarget(RF.rt); r.clear(); r.render(R.scene, cam); r.setRenderTarget(prevRT); r.clippingPlanes = prevClip; r.shadowMap.autoUpdate = prevSh;
   RF.meshes.forEach((o, i) => o.m.visible = vis[i]); RF.mat.uniforms.uT.value = R.t; RF.on = true;
 }
-export function render(fx = 0) { if (settings.reflect && RF.rt) reflectPass(fx); else for (const o of RF.meshes) o.m.visible = false; if (R.composer) R.composer.render(); else R.renderer.render(R.scene, R.camera); }
+// v12 night vision: scene -> HalfFloat RT -> image-intensifier shader (gain curve, P43 green phosphor, grain, faint raster, tube vignette). Static image: no shake/jitter.
+const NV = { on: false, rt: null, q: null, cam: null, mat: null, hemi0: 0.14 };
+export function setNVG(on) { NV.on = on; if (R.hemi) { if (on) { NV.hemi0 = R.hemi.intensity; R.hemi.intensity = NV.hemi0 * 5; R.hemi.color.set(0x8aa0a8); } else { R.hemi.intensity = NV.hemi0; R.hemi.color.set(0x34424e); } } }
+export const nvgActive = () => NV.on;
+function nvgRender() { const r = R.renderer; const sz = r.getDrawingBufferSize(new THREE.Vector2());
+  if (!NV.rt || NV.rt.width !== sz.x || NV.rt.height !== sz.y) { NV.rt?.dispose(); NV.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, samples: R.quality === 'low' ? 0 : 4 }); }
+  if (!NV.mat) { NV.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); NV.mat = new THREE.ShaderMaterial({ uniforms: { tD: { value: null }, uT: { value: 0 }, uR: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D tD; uniform float uT; uniform vec2 uR; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ vec3 c = texture2D(tD, vUv).rgb; float l = dot(c, vec3(0.30, 0.59, 0.11));
+        l = 1.0 - exp(-l * 9.0);                        // intensifier gain: lifts the dark, compresses highlights (bright lights bloom out like real tubes)
+        vec2 px = vUv * uR; float g = h(floor(px / 1.5) + fract(uT * 13.7) * 91.0) - 0.5; l += g * 0.16 * (1.0 - l * 0.6);   // photon noise
+        l *= 0.94 + 0.06 * sin(px.y * 3.14159 * 0.5);   // faint raster
+        vec2 q = (vUv - 0.5) * vec2(uR.x / uR.y, 1.0); float v = smoothstep(0.92, 0.38, length(q)); l *= mix(0.12, 1.0, v); // tube vignette
+        vec3 col = vec3(0.30, 1.0, 0.42) * l; col += vec3(0.06, 0.10, 0.07) * smoothstep(0.75, 1.0, l);
+        gl_FragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0); }` });
+    NV.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), NV.mat); NV.q.frustumCulled = false; NV.s = new THREE.Scene(); NV.s.add(NV.q); }
+  const tm = r.toneMapping; r.setRenderTarget(NV.rt); r.render(R.scene, R.camera); r.setRenderTarget(null);
+  NV.mat.uniforms.tD.value = NV.rt.texture; NV.mat.uniforms.uT.value = performance.now() / 1000; NV.mat.uniforms.uR.value.copy(sz); r.toneMapping = THREE.NoToneMapping; r.render(NV.s, NV.cam); r.toneMapping = tm; }
+export function render(fx = 0) { if (settings.reflect && RF.rt) reflectPass(fx); else for (const o of RF.meshes) o.m.visible = false; if (NV.on) return nvgRender(); if (R.composer) { if (R.grade) R.grade.uniforms.uT.value = performance.now() / 1000; R.composer.render(); } else R.renderer.render(R.scene, R.camera); }

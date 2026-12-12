@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 export const WEAPONS = {
   pistol: { name: '9MM SERVICE PISTOL', slot: 'side', mag: 15, reserve: 45, dmg: 24, pellets: 1, spread: 0.012, rate: 0.17, auto: false, reload: 1.55, rack: 0.35, recoil: 0.2, kick: 0.035, snd: 'pistol', range: 60, desc: 'Reliable 15-round sidearm.', twoHand: true, casing: 'pistol' },
   p8: { name: '8-SHOT STEEL-FRAME PISTOL', slot: 'side', mag: 8, reserve: 32, dmg: 38, pellets: 1, spread: 0.016, rate: 0.3, auto: false, reload: 1.9, rack: 0.4, recoil: 0.28, kick: 0.045, snd: 'steel', range: 55, desc: 'Old-school steel service pistol with wood grips. Fewer rounds, hits harder, slower to reload.', twoHand: true, casing: 'pistol' },
+  dmr: { name: '7.62 SUPPRESSED DMR', slot: 'prim', mag: 20, reserve: 80, dmg: 58, pellets: 1, spread: 0.006, rate: 0.28, auto: false, reload: 2.4, rack: 0.5, recoil: 0.26, kick: 0.045, snd: 'ar', range: 120, desc: 'Heavy designated marksman rifle: 20-round 7.62, long suppressor, 4x optic. Slow, quiet, hits like a truck.', casing: 'r556', base: 'carbine' },
   carbine: { name: '5.56 CARBINE', slot: 'prim', mag: 30, reserve: 120, dmg: 22, pellets: 1, spread: 0.02, rate: 0.085, semiRate: 0.13, auto: true, modes: true, reload: 2.1, rack: 0.5, recoil: 0.1, kick: 0.022, snd: 'ar', range: 80, desc: 'M4-pattern carbine with weapon light and laser. 30-round magazine, full-auto or semi (V, or tap the gun name on a phone).', casing: 'r556' },
   magnum: { name: '.44 MAGNUM REVOLVER', slot: 'side', mag: 6, reserve: 24, dmg: 125, pellets: 1, spread: 0.007, rate: 0.85, auto: false, reload: 3.6, rack: 0, cyl: true, recoil: 0.75, kick: 0.13, snd: 'mag44', range: 75, desc: 'Heavy-barrel double-action .44 Magnum. One shot drops most creatures (not the tall one, not armoured scales). Six rounds; slow to fire, slow to reload: swing out, eject all six, reload.', twoHand: true, casing: 'm44', noEject: true },
   smg: { name: '.32 MACHINE PISTOL', slot: 'side', mag: 20, reserve: 100, dmg: 11, pellets: 1, spread: 0.03, rate: 0.072, semiRate: 0.13, auto: true, modes: true, reload: 2.0, rack: 0.45, recoil: 0.07, kick: 0.018, snd: 'smg', range: 40, desc: 'Compact vz. 61-pattern machine pistol with wire stock folded. 20 rounds, very fast full-auto or semi (V / tap the gun name), weak per hit.', twoHand: true, casing: 'pistol', smgFx: true },
@@ -69,6 +70,18 @@ function stanagMag(mat, plate) {
 }
 // returns { group, parts, grip, support, muzzle, eject, light, magPos }
 export function buildGun(id) {
+  if (id === 'dmr') { // v12: DMR = carbine receiver + long can suppressor + low-power optic, procedural PBR parts
+    const o = buildGun('carbine'); o.id = 'dmr'; const g = o.group; const blk = new THREE.MeshStandardMaterial({ color: 0x17181b, roughness: 0.42, metalness: 0.75 }); const ser = new THREE.MeshStandardMaterial({ color: 0x0e0f11, roughness: 0.28, metalness: 0.9 });
+    const mz = o.muzzle.clone(); const can = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.19, 20), blk); can.rotation.z = Math.PI / 2; can.position.set(mz.x + 0.09, mz.y, mz.z); can.castShadow = true; g.add(can);
+    for (const dx of [-0.092, 0.092]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.0196, 0.0196, 0.008, 20), ser); r.rotation.z = Math.PI / 2; r.position.set(can.position.x + dx, mz.y, mz.z); g.add(r); }
+    o.muzzle = new THREE.Vector3(mz.x + 0.19, mz.y, mz.z);
+    const top = o.slideTop ? o.slideTop.y : 0.1; const sc = new THREE.Group(); sc.position.set(-0.09, top + 0.035, 0); g.add(sc);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0145, 0.2, 18), ser); tube.rotation.z = Math.PI / 2; sc.add(tube);
+    for (const [x, r] of [[0.11, 0.021], [-0.1, 0.019]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(r, 0.0145, 0.05, 18), ser); b.rotation.z = x > 0 ? -Math.PI / 2 : Math.PI / 2; b.position.x = x; sc.add(b); }
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.019, 18), new THREE.MeshPhysicalMaterial({ color: 0x0a1418, roughness: 0.05, metalness: 0.2, clearcoat: 1, emissive: 0x06221c, emissiveIntensity: 0.6 })); lens.rotation.y = Math.PI / 2; lens.position.x = 0.136; sc.add(lens);
+    const tur = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.022, 12), blk); tur.position.set(0, 0.022, 0); sc.add(tur);
+    for (const x of [-0.05, 0.05]) { const ring = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.03, 0.032), blk); ring.position.set(x, -0.016, 0); sc.add(ring); }
+    return o; }
   const m = M(); const g = new THREE.Group(); const W = WEAPONS[id]; const out = { id, group: g, parts: {} };
   if ((id === 'pistol' || id === 'p45') && A.models.mc_pistol && !window.OLDPISTOL) {
     // MyChief CC0 Glock-17-style polymer pistol + compact weapon light on the rail (model space: +z forward -> gun +x)

@@ -1,0 +1,16 @@
+<!doctype html><html><head><base href="/"><style>html,body{margin:0;background:#000}</style></head><body><script>addEventListener("error",e=>{console.log('ERR '+e.message);window.done=true});addEventListener("unhandledrejection",e=>{console.log("REJ "+(e.reason&&e.reason.stack));window.done=true});</script><script type="importmap">{"imports":{"three":"/lib/three.module.min.js","three/addons/":"/lib/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import {A,loadAll} from '/src/assets.js'; import {Human} from '/src/agent.js'; import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const q=new URLSearchParams(location.search); const W=+(q.get('W')||900),H=+(q.get('H')||900);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(W,H); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0; r.outputColorSpace=THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const s=new THREE.Scene(); s.background=new THREE.Color(0x0b0d10); const pm=new THREE.PMREMGenerator(r); s.environment=pm.fromScene(new RoomEnvironment(),0.04).texture; s.environmentIntensity=0.35;
+await loadAll('low');
+const look=JSON.parse(q.get('look')||'{"mask":"gp5","head":"cap","jacket":"vest","armor":["helmet","body","gloves","boots"]}');
+const h=new Human('agent',{look}); h.play('Idle_Loop'); h.update(0.5); h.root.rotation.y=+(q.get('ry')||0.5); s.add(h.root); h.root.updateMatrixWorld(true);
+const bb=new THREE.Box3().setFromObject(h.root); const c=bb.getCenter(new THREE.Vector3()); const hgt=bb.max.y-bb.min.y;
+const cam=new THREE.PerspectiveCamera(30,W/H,0.05,50); const d=+(q.get('d')||4.2); cam.position.set(c.x, c.y+0.25+(+q.get('cy')||0), c.z+d); cam.lookAt(c.x,c.y+(+q.get('cy')||0),c.z);
+if(q.get('head')){cam.position.set(c.x,bb.max.y-0.15,c.z+1.2);cam.lookAt(c.x,bb.max.y-0.2,c.z);}
+const k=new THREE.DirectionalLight(0xdfe6ff,2.2); k.position.set(2,3,3); s.add(k); const rim=new THREE.DirectionalLight(0xff5a3a,3); rim.position.set(-3,2,-2); s.add(rim); const f=new THREE.HemisphereLight(0x8090a0,0x101010,0.4); s.add(f);
+const fl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({color:0x1a1c1e,roughness:0.35,metalness:0.1})); fl.rotation.x=-Math.PI/2; fl.position.y=bb.min.y; s.add(fl);
+r.render(s,cam); window.info=JSON.stringify({bb:[bb.min.toArray(),bb.max.toArray()].map(a=>a.map(x=>+x.toFixed(2))),parts:h.gearParts.length}); window.done=true;
+</script></body></html>

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { hoodTable, buildCap } from './cap.js';
+import { dressArmor } from './armor.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { R } from './render.js';
 import { A } from './assets.js';
@@ -182,6 +183,7 @@ export class Human {
     // drop-leg holster flush on the outside of the right thigh (rigid on the thigh bone), with a leg strap
     { const th = J.thighR; const hg = new THREE.Group(); const body = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.18, 0.1, 3, 0.012), holM); hg.add(body); const hood = new THREE.Mesh(new RoundedBoxGeometry(0.04, 0.04, 0.105, 2, 0.01), holM); hood.position.y = 0.08; hg.add(hood);
       hg.position.set(th.x - (window.HX ?? 0.118), th.y - 0.14, th.z + 0.005); hg.rotation.z = -0.05; this.attach(hg, 'thighR'); this.holster = hg; }
+    try { dressArmor(this, L); } catch (e) { console.warn('armor', e); }
     this.model.rotation.y = 0; this.root.rotation.y = saveR;
     this.restartActions();
   }
