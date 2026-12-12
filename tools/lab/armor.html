@@ -12,5 +12,5 @@ const cam=new THREE.PerspectiveCamera(30,W/H,0.05,50); const d=+(q.get('d')||4.2
 if(q.get('head')){cam.position.set(c.x,bb.max.y-0.15,c.z+1.2);cam.lookAt(c.x,bb.max.y-0.2,c.z);}
 const k=new THREE.DirectionalLight(0xdfe6ff,2.2); k.position.set(2,3,3); s.add(k); const rim=new THREE.DirectionalLight(0xff5a3a,3); rim.position.set(-3,2,-2); s.add(rim); const f=new THREE.HemisphereLight(0x8090a0,0x101010,0.4); s.add(f);
 const fl=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.MeshStandardMaterial({color:0x1a1c1e,roughness:0.35,metalness:0.1})); fl.rotation.x=-Math.PI/2; fl.position.y=bb.min.y; s.add(fl);
-r.render(s,cam); window.info=JSON.stringify({bb:[bb.min.toArray(),bb.max.toArray()].map(a=>a.map(x=>+x.toFixed(2))),parts:h.gearParts.length}); window.done=true;
+r.render(s,cam); window.info=JSON.stringify({names:h.bodyMeshes.map(m=>m.name+":"+(m.userData.key||"")+":"+(m.material.name||"")),gear:h.gearParts.map(m=>m.name).slice(0,40),bb:[bb.min.toArray(),bb.max.toArray()].map(a=>a.map(x=>+x.toFixed(2))),parts:h.gearParts.length}); window.done=true;
 </script></body></html>

@@ -31,8 +31,8 @@ const typeKey = (e) => e.elite ? (e.type === 'stalker' ? 'elder' : 'pale') : e.t
 export const GUN_PRICES = { pistol: 0, shotgun: 0, p8: 300, smg: 450, dbarrel: 600, carbine: 900, magnum: 1200, rifle: 1500, dmr: 2200 };
 const OBS = ['helmet', 'body', 'gloves', 'boots'];
 export const COSMETICS = [
-  { id: 'obs_set', name: 'OBSIDIAN MK-IV — FULL SET', price: 4200, set: OBS, desc: 'Jet-black angular ceramic-alloy plates, high-gloss clearcoat. Helmet with integrated quad-tube night vision, full body armour, armoured gloves and boots.', flag: true },
-  { id: 'obs_helmet', name: 'OBSIDIAN MK-IV HELMET + NVG', price: 1500, set: ['helmet'], desc: 'Angular sealed helmet with built-in quad-tube night vision. Unlocks NVG (N key / NVG button).' },
+  { id: 'obs_set', name: 'OBSIDIAN MK-IV — FULL SET', price: 4200, set: OBS, desc: 'Jet-black angular ceramic-alloy plates, high-gloss clearcoat. Balaclava + sleek NVG helmet, full body armour, armoured gloves and boots. <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>', flag: true },
+  { id: 'obs_helmet', name: 'OBSIDIAN MK-IV HELMET + NVG', price: 1500, set: ['helmet'], desc: 'Black knit balaclava under a sleek high-cut gloss-black ballistic helmet with a quad-tube night vision mount. Unlocks NVG (N key / NVG button). <b class="v12warn">Can\'t wear a gas mask with this cosmetic.</b>' },
   { id: 'obs_body', name: 'OBSIDIAN MK-IV BODY ARMOUR', price: 2000, set: ['body'], desc: 'Chest, back, pauldrons, forearm, thigh and shin plates over a black technical suit.' },
   { id: 'obs_gloves', name: 'OBSIDIAN MK-IV GLOVES', price: 600, set: ['gloves'], desc: 'Armoured gloves with knuckle and cuff plates.' },
   { id: 'obs_boots', name: 'OBSIDIAN MK-IV BOOTS', price: 700, set: ['boots'], desc: 'Armoured boots with ankle guards.' },
@@ -141,7 +141,7 @@ export function initV12(g) { game = g; window.__econ = ECON; wrap(Enemy); wrap(B
 .v12card b{font:600 12px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#e8e8ea} .v12card small{color:#98a0a6;font-size:11px;line-height:1.35}
 .v12card.sel{border-color:rgba(200,70,58,.7)} .v12card.locked b{color:#b8b4aa} .v12card.flag{border-color:rgba(120,255,200,.25);background:linear-gradient(90deg,rgba(10,14,13,.9),rgba(12,13,16,.78))}
 .v12foot{display:flex;justify-content:space-between;align-items:center;font:600 10px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#7f8a86}
-.v12price{color:#e3c47a} .v12stat{color:#c9c2b2;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.05em}
+.v12price{color:#e3c47a} .v12card small b.v12warn{display:block;margin-top:3px;color:#e3a45a;font:600 10px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.06em} .v12stat{color:#c9c2b2;font-family:ui-monospace,Menlo,monospace;font-size:10px;letter-spacing:.05em}
 .v12buy{padding:6px 14px!important;font-size:11px!important;min-width:0!important;margin:0!important} .v12h{margin:8px 0 2px;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.2em;color:#c8463a}
 #shopCoins{font:600 13px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:#e3c47a}
 #tNvg{position:absolute;right:calc(env(safe-area-inset-right) + 250px);bottom:160px;width:44px;height:44px;border-radius:50%} #tNvg.act{background:rgba(40,140,90,.55)!important;border-color:#6effc0!important}
@@ -167,6 +167,11 @@ export function initV12(g) { game = g; window.__econ = ECON; wrap(Enemy); wrap(B
   const orw = g.resetWorld.bind(g); g.resetWorld = (s) => { orw(s); makeElites(g); }; makeElites(g);
   const ofin = g.finish.bind(g); g.finish = () => { const m = MISSIONS.find((q) => q.ch === (L.chapter || 1) && q.kind === 'finish'); if (m) complete(m); ofin(); };
   const otm = g.toMenu.bind(g); g.toMenu = () => { if (nvgOn) toggleNVG(false); $('armory').classList.add('hidden'); otm(); };
+  // armory / customize preview: cool rim + soft spec key so the gloss black armour reads (only while previewing, off in play)
+  const ocl = g.charLights.bind(g); g.charLights = (on) => { ocl(on); if (!R.v12rim) { R.v12rim = new THREE.PointLight(0xbcd4ff, 0, 5, 1.6); R.v12key = new THREE.PointLight(0xffffff, 0, 5, 1.6); R.v12foot = new THREE.PointLight(0xdfe8ff, 0, 3, 1.8); R.scene.add(R.v12rim, R.v12key, R.v12foot); }
+    const P = g.P, c = R.camera.position; const arm = (char.armor || []).length > 0; if (!on || !arm) { R.v12rim.intensity = 0; R.v12key.intensity = 0; R.v12foot.intensity = 0; return; }
+    R.v12rim.position.set(P.x + (P.x > c.x ? 1.1 : -1.1), P.y + 1.9, P.z !== undefined ? -1.4 : -1.4); R.v12rim.intensity = 14; R.v12foot.position.set(c.x * 0.5 + P.x * 0.5, P.y + 0.35, c.z * 0.5 + 0.5); R.v12foot.intensity = 3;
+    R.v12key.position.set(c.x * 0.6 + P.x * 0.4, P.y + 2.0, c.z * 0.6 + 0.6); R.v12key.intensity = 6; };
   // shaders: NVG IR illuminator lifts the dim bounce light so geometry reads through the tube
   applyEquip(); hudCoins();
   window.__v12 = { addCoins, toggleNVG, openArmory, ECON, applyEquip, complete: (id) => complete(MISSIONS.find((m) => m.id === id)) };
