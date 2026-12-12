@@ -211,3 +211,11 @@ Game: 2.5D side-view flooded-subway horror shooter. Three.js r170. Repo target: 
 - Gas mask still hidden with any helmet; notices in Customize + Armory.
 - Shots: notes/shots/v12c-obsidian-full.png, v12c-obsidian-helmet.png, v12c-extra-armor.png, v12c-armory-gear.jpg, v12c-customize-notice.jpg.
 - Known flaws: real vest has yellow "FBI" chest print; Mint models are AI-generated (CC0); carrier/pack are rigid (can clip in some animations); sci-fi helmet is bulky.
+
+## v12d — Aidyn's preview fixes (local only, NOT pushed)
+- PC-7 carrier lowered/rescaled (w .54, y -0.03, depth x1.22, height x0.95): plates over chest/ribs, straps rest on shoulders (front, side, back checked).
+- Sleeves taper to the wrist (no flared cuff); cuff hem slimmed. Gloves: fuller shell (palm 5.8 mm, fingers 3.2 mm), gauntlet cuff over the sleeve end, raised knuckle ridge, coarse cordura normal (ns 1.5), roughness .84 (Obsidian gloves .84 too).
+- Knee pads slimmed on all outfits (scale 1.42/1.0/1.45 → 1.0/0.88/0.92).
+- Balaclava: Taubin-smoothed face so the knit bridges over lips, nostrils and eye sockets; cylindrical UVs + procedural rib-knit diffuse/normal, roughness .92.
+- FBI patches hidden when Obsidian body or PC-7 carrier is worn.
+- Shots: notes/shots/v12d-obsidian-full.png, v12d-obsidian-helmet.png, v12d-extra-armor.png.

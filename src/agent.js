@@ -105,14 +105,14 @@ export class Human {
     const pantsM = texMat('acg_cloth', 0xb8a888, { rep: 22, ns: 1.8, rough: 0.95, key: 'pants' }), vestM = texMat('acg_cloth', 0x6e7458, { rep: 34, ns: 1.0, key: 'vest' });
     const leather = texMat('acg_leather', 0x8a8070, { rep: 10, rough: 0.8, key: 'boot' }), rubber = texMat('acg_rubber', 0x777777, { rep: 10, rough: 0.7, key: 'pad' });
     const gcol = (CHAR_OPTIONS.gloves.find((g) => g[0] === L.gloves) || [])[2];
-    const glove = gcol ? texMat('acg_cordura', new THREE.Color(gcol).multiplyScalar(1.6).getHex(), { rep: 48, rough: 0.9, ns: 0.7, key: 'glove' + L.gloves }) : null; if (glove) { glove.roughnessMap = null; glove.roughness = 0.88; glove.needsUpdate = true; }
+    const glove = gcol ? texMat('acg_cordura', new THREE.Color(gcol).multiplyScalar(1.6).getHex(), { rep: 64, rough: 0.9, ns: 1.5, key: 'glove' + L.gloves }) : null; if (glove) { glove.roughnessMap = null; glove.roughness = 0.84; glove.metalness = 0; glove.needsUpdate = true; }
     const balaM = texMat('acg_cloth', 0x3a3c40, { rep: 30, key: 'bala' });
     const torso = L.jacket === 'raid' ? navy : L.jacket === 'parka' ? parka : L.jacket === 'ranger' ? rangerM : shirtM;
     const GEAR = !window.OLDGEAR; const BOOTS = GEAR && !!A.models.mc_boots; const SHORTG = L.gloves === 'short' && GEAR && !!A.models.mc_gloves_s;
     // --- body + clothing shells ---
     { const hp = []; if (!window.SHOWHEAD) hp.push('Head'); if (gcol) hp.push('hand_', 'index', 'middle', 'ring', 'pinky', 'thumb'); if (BOOTS) hp.push('foot_', 'ball_'); this.bodyBase(SKIN_MUL[L.skin] || SKIN_MUL[2], true, hp.length ? new RegExp('^(' + hp.join('|') + ')') : null); }
     if (GEAR && A.models.mc_pants) this.wearGLB('mc_pants', 0.003, 'pants', (m) => { m.color.setScalar(1.45); return m; }, BOOTS ? 'mc_boots' : null); else this.shell('pants', pantsM); if (!A.models.mc_knee) this.shell('kneestrap', texMat('acg_cloth', 0x1b1c1a, { rep: 40, ns: 1.2, key: 'web' }));
-    for (const sd of ['L', 'R']) { if (A.models.mc_knee && !window.OLDKNEE) { const K = J['shin' + sd]; const kp = A.models.mc_knee.scene.clone(true); const KS = window.KS || [1.42, 1.0, 1.45]; kp.scale.set(KS[0] * (sd === 'R' ? -1 : 1), KS[1], KS[2]); kp.position.set(K.x, K.y + (window.KY ?? 0.0), K.z + (window.KZ ?? 0.005)); this.attach(kp, 'shin' + sd); } else this.attach(buildKneeCap(this.U, sd), 'shin' + sd); } if (BOOTS) this.wearGLB('mc_boots', 0.006, 'boots', (m) => { m.roughness = Math.max(m.roughness, 0.55); return m; }); else { this.shell('boots', leather); this.shell('lace', decalMat(laces(), { rough: 0.8 })); }
+    for (const sd of ['L', 'R']) { if (A.models.mc_knee && !window.OLDKNEE) { const K = J['shin' + sd]; const kp = A.models.mc_knee.scene.clone(true); const KS = window.KS || [1.0, 0.88, 0.92]; kp.scale.set(KS[0] * (sd === 'R' ? -1 : 1), KS[1], KS[2]); kp.position.set(K.x, K.y + (window.KY ?? 0.0), K.z + (window.KZ ?? 0.005)); this.attach(kp, 'shin' + sd); } else this.attach(buildKneeCap(this.U, sd), 'shin' + sd); } if (BOOTS) this.wearGLB('mc_boots', 0.006, 'boots', (m) => { m.roughness = Math.max(m.roughness, 0.55); return m; }); else { this.shell('boots', leather); this.shell('lace', decalMat(laces(), { rough: 0.8 })); }
     this.shell('jacket', torso); if (SHORTG) this.wearGLB('mc_gloves_s', 0.0015, 'gloves_s'); else if (glove) this.shell('gloves', glove);
     const MCV = GEAR && L.jacket !== 'parka' && !!A.models.mc_vest; if (MCV) (this.wearGLB('mc_vest', 0.017, 'vest', (m) => { m.color.set(0x5f6553); m.roughness = 0.92; m.metalness = 0; return m; }) || []).forEach((vm) => { vm.userData.vest = 1; }); else if (L.jacket !== 'parka') this.shell('vest', vestM);
     this.shell('belt', texMat('acg_leather', 0x18120e, { rep: 6, rough: 0.55, key: 'belt' }));
@@ -167,7 +167,7 @@ export class Human {
     const s3 = J.spine003; let fz = s3.z + 0.15 + 0.035, bz = s3.z - 0.155 - 0.045;
     if (MCV) { /* patches sit on the MyChief carrier's real surface */ const vg0 = gearGeo(this.U, 'mc_vest', 0.017); let f = -9, b = 9; for (const { geo } of vg0) { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
         if (Math.abs(x + 0.065) < 0.05 && Math.abs(y - (s3.y + 0.06)) < 0.03) f = Math.max(f, z); if (Math.abs(x) < 0.1 && Math.abs(y - (s3.y - 0.02)) < 0.05) b = Math.min(b, z); } } if (f > -9) fz = f + 0.001; if (b < 9) bz = b - 0.001; }
-    const pm = decalMat(printTex('FBI'), { rough: 0.6 });
+    const pm = decalMat(printTex('FBI'), { rough: 0.6 }); pm.userData.fbi = 1;
     if (L.jacket !== 'parka') {
       const vg = new THREE.Group(); const pouchM = vestM;
       const pouch = (w, h, d) => { const g = new RoundedBoxGeometry(w, h, d, 2, 0.008); return new THREE.Mesh(g, pouchM); };

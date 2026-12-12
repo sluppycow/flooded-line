@@ -18,14 +18,14 @@ export function loadGear() { if (loading) return loading; const gl = new GLTFLoa
 const FIT = {
   helmet: { w: 0.262, p: [0, 0.095, -0.004], r: [0, 0, 0] },
   scifi: { w: 0.265, p: [0, 0.115, 0.018], r: [-0.28, 0, 0] },
-  carrier: { w: 0.5, p: [0, 0.07, 0.03], r: [0, 0, 0] },
+  carrier: { w: 0.54, p: [0, -0.03, 0.0], r: [0, 0, 0], sz: 1.22, sy: 0.95 },
   pack: { w: 0.36, p: [0, -0.07, -0.2], r: [0, Math.PI, 0] },
 };
 const fit = (k) => ({ ...FIT[k], ...((globalThis.GEARFIT || {})[k] || {}) });
 // clone a gear model, centre its bbox on the origin and scale it to a real-world width (m)
 function rigid(name, k) { const g = A.models[name]; if (!g) return null; const src = g.scene.clone(true); const F = fit(k);
   src.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(src); const c = bb.getCenter(V()); const sz = bb.getSize(V());
-  const s = F.w / sz.x; const inner = new THREE.Group(); src.position.sub(c); inner.add(src); inner.scale.setScalar(s); const outer = new THREE.Group(); outer.add(inner);
+  const s = F.w / sz.x; const inner = new THREE.Group(); src.position.sub(c); inner.add(src); inner.scale.set(s * (F.sx || 1), s * (F.sy || 1), s * (F.sz || 1)); const outer = new THREE.Group(); outer.add(inner);
   outer.rotation.set(F.r[0], F.r[1], F.r[2]); src.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.material = o.material.clone(); } }); return { outer, F, src }; }
 // satin black refinish that keeps the model's own normal / roughness / AO detail
 function refinish(root, { color = 0x16181b, rough = 0.42, metal = 0.12, keepMap = false, clear = 0.15 } = {}) { root.traverse((o) => { if (!o.isMesh) return; const s = o.material;
@@ -65,6 +65,35 @@ function fillHoles(src, maxLen = (globalThis.HOLEMAX ?? 0.45)) { const g = src.i
 function fixNormals(g) { if (!g.attributes.normal) g.computeVertexNormals(); const N = g.attributes.normal, P = g.attributes.position; let bad = 0; const n = new THREE.Vector3(), c = new THREE.Vector3(0, 1.62, 0.01), v = new THREE.Vector3();
   for (let i = 0; i < N.count; i++) { n.fromBufferAttribute(N, i); const l = n.length(); if (!(l > 0.5)) { v.fromBufferAttribute(P, i).sub(c); if (v.y < -0.12) v.y *= 0.3; v.normalize(); N.setXYZ(i, v.x, v.y, v.z); bad++; } else if (Math.abs(l - 1) > 1e-3) N.setXYZ(i, n.x / l, n.y / l, n.z / l); }
   N.needsUpdate = true; if (globalThis.GEARDBG) console.log('bala bad normals', bad); return g; }
+// stretched-cloth balaclava: Taubin-smooth the face so it bridges over lips, nostrils and eye sockets like knit pulled over a head
+function wrapFace(g) { const P = g.attributes.position, ix = g.index; if (!ix) return g; const n = P.count; const id = new Map(), canon = new Int32Array(n);
+  for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 1e4) + ',' + Math.round(P.getY(i) * 1e4) + ',' + Math.round(P.getZ(i) * 1e4); if (!id.has(k)) id.set(k, i); canon[i] = id.get(k); }
+  const nb = new Map(), ecount = new Map(); const link = (a, b) => { if (a === b) return; (nb.get(a) || nb.set(a, new Set()).get(a)).add(b); const k = a < b ? a + '_' + b : b + '_' + a; ecount.set(k, (ecount.get(k) || 0) + 0.5); };
+  for (let t = 0; t < ix.count; t += 3) { const a = canon[ix.getX(t)], b = canon[ix.getX(t + 1)], c = canon[ix.getX(t + 2)]; link(a, b); link(b, a); link(b, c); link(c, b); link(c, a); link(a, c); }
+  const fixed = new Set(); for (const [k, c] of ecount) if (c < 1.5) { const [a, b] = k.split('_'); fixed.add(+a); fixed.add(+b); }
+  const vs = [...nb.keys()]; const pos = new Map(vs.map((v) => [v, new THREE.Vector3().fromBufferAttribute(P, v)])); const o = new Map(vs.map((v) => [v, pos.get(v).clone()]));
+  let hy = 0, hz = -9, cnt = 0; for (const v of vs) { const q = pos.get(v); if (q.y > 1.4) { hy = Math.max(hy, q.y); hz = Math.max(hz, q.z); cnt++; } }
+  // weight: strong on the front of the face (below brow), fading over the skull/neck so the head shape is kept
+  const w = new Map(vs.map((v) => { const q = o.get(v); const face = THREE.MathUtils.smoothstep(q.z, hz - 0.075, hz - 0.035) * (1 - THREE.MathUtils.smoothstep(q.y, hy - 0.115, hy - 0.085)); return [v, fixed.has(v) ? 0 : face]; }));
+  const step = (lam) => { const nx = new Map(); for (const v of vs) { const wv = w.get(v); if (!wv) continue; const c = new THREE.Vector3(); let k = 0; for (const u of nb.get(v)) { c.add(pos.get(u)); k++; } c.multiplyScalar(1 / k).sub(pos.get(v)); nx.set(v, pos.get(v).clone().addScaledVector(c, lam * wv)); } for (const [v, q] of nx) pos.get(v).copy(q); };
+  const IT = globalThis.WRAPIT ?? 40; for (let i = 0; i < IT; i++) { step(0.6); step(-0.62); }
+  // never sink more than a few mm behind the original face (cloth sits on the nose tip / brow / chin), bridge outward over hollows
+  const lim = globalThis.WRAPIN ?? 0.006; for (const v of vs) { const q = pos.get(v), a = o.get(v); const d = q.clone().sub(a); if (d.z < -lim) q.z = a.z - lim; }
+  for (let i = 0; i < n; i++) { const q = pos.get(canon[i]); if (q) P.setXYZ(i, q.x, q.y, q.z); } P.needsUpdate = true;
+  // cylindrical knit UVs around the head (mirrored at front/back so there is no wrap seam): even stitch size everywhere, no stretched nostril/lip atlas islands
+  const cz = hz - 0.1, US = globalThis.KNITU ?? 4.3, VS = globalThis.KNITV ?? 0.095; const uv = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); uv[i * 2] = (Math.abs(Math.atan2(x, z - cz)) / Math.PI) * US; uv[i * 2 + 1] = y / VS; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.computeVertexNormals(); return g; }
+// procedural rib-knit fabric (diffuse + normal), tiled over the balaclava
+let _knit = null;
+function knitMat() { if (!_knit) { const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); const H = new Float32Array(S * S);
+    const cols = 16, rows = 22; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const u = (i / S) * cols, v = (j / S) * rows; const cu = u - Math.floor(u), cv = v - Math.floor(v); const side = cu < 0.5 ? cu * 2 : (1 - cu) * 2; // V-shaped stitch
+        const lean = Math.abs((cu < 0.5 ? cu : 1 - cu) * 2 - (1 - cv)) ; const loop = Math.max(0, 1 - lean * 2.2) * Math.sin(Math.PI * side); const gap = Math.pow(Math.sin(Math.PI * side), 0.6); H[j * S + i] = 0.65 * loop + 0.35 * gap * (0.85 + 0.15 * Math.sin(cv * Math.PI)) + 0.05 * (Math.random() - 0.5); }
+    const d = x.createImageData(S, S), nC = document.createElement('canvas'); nC.width = nC.height = S; const nx = nC.getContext('2d'); const nd = nx.createImageData(S, S);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const h = H[j * S + i], k = (j * S + i) * 4; const g = 22 + h * 34; d.data[k] = g; d.data[k + 1] = g * 1.02; d.data[k + 2] = g * 1.08; d.data[k + 3] = 255;
+      const hx = H[j * S + (i + 1) % S] - H[j * S + (i + S - 1) % S], hy = H[((j + 1) % S) * S + i] - H[((j + S - 1) % S) * S + i]; const v = new THREE.Vector3(-hx * 3.2, hy * 3.2, 1).normalize(); nd.data[k] = (v.x * 0.5 + 0.5) * 255; nd.data[k + 1] = (v.y * 0.5 + 0.5) * 255; nd.data[k + 2] = (v.z * 0.5 + 0.5) * 255; nd.data[k + 3] = 255; }
+    x.putImageData(d, 0, 0); nx.putImageData(nd, 0, 0); const rep = globalThis.KNITREP ?? 1; const mk = (cv, srgb) => { const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep * 1.15); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+    _knit = new THREE.MeshStandardMaterial({ map: mk(c, true), normalMap: mk(nC, false), normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.92, metalness: 0, color: globalThis.BALACOL ?? 0xb8bcc4 }); }
+  return _knit; }
 export function dressArmor(h, look) {
   const set = look.armor || []; if (!set.length) return; const has = (p) => set.includes(p); const B = h.bones; const P = (n) => h.rest[n] ? h.rest[n].clone() : null;
   const put = (g, pos, bone) => { g.position.copy(pos); h.model.add(g); h.attach(g, bone); return g; };
@@ -75,7 +104,7 @@ export function dressArmor(h, look) {
     for (const gp of h.gearParts) { let p = gp.parent; while (p && p !== B.head && p !== B.neck && p !== h.model) p = p.parent; if (p === B.head || p === B.neck) gp.visible = false; }
     for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; if (/^(balaneck|bala|hood|harness|strap)/.test(m.userData.shell || '') || m.material.alphaTest === 0.4) m.visible = false; }
     // black knit balaclava grown from the head surface (skinned, so it moves with the face)
-    try { const km = globalThis.BALAPLAIN === 3 ? new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9 }) : globalThis.BALAPLAIN ? new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: globalThis.BALAPLAIN === 2 }) : texMat('acg_cloth', globalThis.BALACOL ?? 0x2a2c30, { rep: 46, ns: 1.6, key: 'bala_obs' }); km.polygonOffset = true; km.polygonOffsetFactor = -4; km.polygonOffsetUnits = -4; const bm = h.shell(globalThis.BALASHELL || 'bala', km); if (bm) { bm.userData.bala = 1; if (globalThis.BALANOSH) bm.receiveShadow = false; bm.geometry = fixNormals(fillHoles(bm.geometry)); } } catch (e) { console.warn('bala', e); }
+    try { const km = !globalThis.BALAPLAIN ? knitMat() : globalThis.BALAPLAIN === 3 ? new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9 }) : globalThis.BALAPLAIN ? new THREE.MeshBasicMaterial({ color: 0xff0000, wireframe: globalThis.BALAPLAIN === 2 }) : texMat('acg_cloth', globalThis.BALACOL ?? 0x2a2c30, { rep: 46, ns: 1.6, key: 'bala_obs' }); km.polygonOffset = true; km.polygonOffsetFactor = -4; km.polygonOffsetUnits = -4; const bm = h.shell(globalThis.BALASHELL || 'bala', km); if (bm) { bm.userData.bala = 1; if (globalThis.BALANOSH) bm.receiveShadow = false; bm.geometry = fixNormals(wrapFace(fillHoles(bm.geometry))); } } catch (e) { console.warn('bala', e); }
     const hp = P('head');
     // knit liner inside the balaclava so its nostril/mouth openings never show through to the background
     { const lm = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.95 }); const ln = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), lm); const LS = (globalThis.GEARFIT || {}).liner || [0.08, 0.105, 0.098, 0.075, 0.012]; ln.scale.set(LS[0], LS[1], LS[2]); const lg = new THREE.Group(); ln.position.set(0, LS[3], LS[4]); lg.add(ln); put(lg, hp.clone(), 'head'); }
@@ -86,9 +115,11 @@ export function dressArmor(h, look) {
   }
   // real plate carrier + clothes underneath re-finished black, keeping their texture detail
   if (has('body')) for (const m of h.bodyMeshes || []) { if (!m.material || m.material === h.skinMaterial || m.userData.bala) continue; m.material = Array.isArray(m.material) ? m.material.map((x) => dark(x, 0x2b2d31, 0.82)) : dark(m.material, m.userData.vest ? 0x232528 : 0x2b2d31, m.userData.vest ? 0.78 : 0.84); }
-  if (has('gloves')) for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial || !m.userData.glove) continue; m.material = dark(m.material, 0x202225, 0.62); }
+  if (has('gloves')) for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial || !m.userData.glove) continue; m.material = dark(m.material, 0x202225, 0.84); }
   // boots: matte/satin black leather + nylon (no clearcoat), on both feet
   if (has('boots')) for (const m of h.bodyMeshes || []) { if (m.material === h.skinMaterial) continue; const gb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox); if (gb.max.y < 0.32) m.material = dark(m.material, 0x232528, 0.64); }
-  if (has('carrier') && B.spine003) { for (const m of h.bodyMeshes || []) if (m.userData.vest) m.visible = false; const r = rigid('gear_carrier', 'carrier'); if (r) { refinish(r.src, { color: 0x1d1f22, rough: 0.8, metal: 0.02, clear: 0 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, P('spine003'), 'spine003'); } }
+  // blacked-out kit: drop the yellow FBI patches (front + back) under the Obsidian body or the PC-7 carrier
+  if (has('body') || has('carrier')) h.root.traverse((o) => { if (o.isMesh && o.material && o.material.userData && o.material.userData.fbi) o.visible = false; });
+  if (has('carrier') && B.spine003) { for (const m of h.bodyMeshes || []) if (m.userData.vest || /^print/.test(m.userData.shell || '')) m.visible = false; const r = rigid('gear_carrier', 'carrier'); if (r) { refinish(r.src, { color: 0x1d1f22, rough: 0.8, metal: 0.02, clear: 0 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, P('spine003'), 'spine003'); } }
   if (has('pack') && B.spine003) { const r = rigid('gear_pack', 'pack'); if (r) { refinish(r.src, { color: 0x1f2124, rough: 0.82, metal: 0.02, clear: 0 }); r.outer.position.set(...r.F.p); const g = new THREE.Group(); g.add(r.outer); put(g, P('spine003'), 'spine003'); } }
 }
